@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Play · Ezra.Quest</title>
+<meta name="claude:search" content="The game screen of a dark neon arcade website: a slim top bar with a back button and a full-screen button, and the chosen browser game filling the rest of the window.">
+<meta name="theme-color" content="#07060f">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@600;700&display=swap" rel="stylesheet">
+<style>
+/* The game page: a thin console bar on top (back, name, full screen), the game fills everything else. */
+:root{color-scheme:dark;--bg:#07060f;--bar:#0f0d1f;--ink:#e9f6ff;--soft:#9fb3c8;--accent:#3ef0ff;--line:#3ef0ff38;--btnInk:#041014}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:600 16px/1.3 "Chakra Petch",system-ui,sans-serif;display:flex;flex-direction:column;height:100dvh;overflow:hidden}
+:focus-visible{outline:3px solid #f5c84b;outline-offset:2px}
+.bar{flex:none;display:flex;align-items:center;gap:10px;padding:6px max(10px,env(safe-area-inset-right)) 6px max(10px,env(safe-area-inset-left));padding-top:max(6px,env(safe-area-inset-top));background:var(--bar);border-bottom:1px solid var(--line)}
+.bar a,.bar button{display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:6px 14px;border-radius:10px;border:1px solid var(--line);background:transparent;color:var(--ink);font:inherit;text-decoration:none;cursor:pointer}
+.bar a:hover,.bar button:hover{border-color:var(--accent);box-shadow:0 0 14px color-mix(in srgb,var(--accent) 40%,transparent)}
+.name{flex:1;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--soft)}
+#fs[hidden]{display:none}
+.stage{flex:1;position:relative;background:#000}
+iframe{position:absolute;inset:0;width:100%;height:100%;border:0;display:block}
+.missing{position:absolute;inset:0;display:grid;place-items:center;text-align:center;padding:24px;color:var(--soft)}
+.missing a{color:var(--accent)}
+@media(max-width:420px){.bar .lbl{display:none}}
+</style>
+</head>
+<body>
+<nav class="bar">
+  <a href="index.html" id="back" aria-label="Back to all games">&#8592; <span class="lbl">All games</span></a>
+  <div class="name" id="name"></div>
+  <button id="fs" type="button" hidden aria-label="Full screen">&#x26F6; <span class="lbl">Full screen</span></button>
+</nav>
+<div class="stage" id="stage"></div>
+<script src="games.js"></script>
+<script>
+{
+  const games = Array.isArray(window.GAMES) ? window.GAMES : [];
+  const stage = document.getElementById('stage');
+  const nameEl = document.getElementById('name');
+  const fs = document.getElementById('fs');
+  const site = document.title.split('·').pop().trim();
+
+  function show() {
+    const id = decodeURIComponent(location.hash.slice(1));
+    const g = games.find(x => x.id === id);
+    stage.textContent = '';
+    if (!g) {
+      nameEl.textContent = '';
+      stage.innerHTML = '<div class="missing"><p>That game isn’t here (yet).<br><a href="index.html">Back to all games</a></p></div>';
+      return;
+    }
+    nameEl.textContent = g.title;
+    document.title = g.title + ' · ' + site;
+    const f = document.createElement('iframe');
+    f.src = 'games/' + encodeURIComponent(g.id) + '/index.html';
+    f.title = g.title;
+    f.allow = 'fullscreen; autoplay; gamepad';
+    f.allowFullscreen = true;
+    stage.appendChild(f);
+    f.addEventListener('load', () => { try { f.contentWindow.focus(); } catch (e) {} });
+  }
+  addEventListener('hashchange', show);
+  show();
+
+  const root = document.documentElement;
+  const canFs = !!(document.fullscreenEnabled || document.webkitFullscreenEnabled);
+  fs.hidden = !canFs;
+  fs.addEventListener('click', async () => {
+    try {
+      if (document.fullscreenElement || document.webkitFullscreenElement) {
+        await (document.exitFullscreen || document.webkitExitFullscreen).call(document);
+      } else {
+        await (root.requestFullscreen || root.webkitRequestFullscreen).call(root);
+      }
+    } catch (e) { fs.hidden = true; }
+  });
+}
+</script>
+</body>
+</html>

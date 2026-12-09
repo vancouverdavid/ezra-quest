@@ -1,0 +1,24 @@
+/* ============================================================
+   EZRA.QUEST — THE GAME LIST
+   Every tile on the home page comes from this list.
+
+   To add a game:
+   1. Put the game in its own folder:  games/<folder>/index.html
+   2. Put its tile picture in the same folder (tile.svg, tile.png or tile.jpg)
+   3. Copy one block below, paste it at the TOP of the list, fill it in.
+
+   showTitle: true  -> the arcade writes the game's name on the tile
+   showTitle: false -> use when the tile picture already has the name on it
+   added: the date it went up (YYYY-MM-DD). Shows a NEW badge for 3 weeks.
+   ============================================================ */
+
+window.GAMES = [
+  {
+    id: "jeff",
+    title: "Jeff vs. the Apocalypse",
+    teaser: "The last human alive. One antidote. A whole city of zombies in the way.",
+    tile: "games/jeff/tile.svg",
+    showTitle: true,
+    added: "2026-12-06"
+  }
+];
