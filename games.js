@@ -14,6 +14,14 @@
 
 window.GAMES = [
   {
+    id: "high-ground",
+    title: "High Ground",
+    teaser: "A notebook-doodle battle. Pick your army to suit the ground, from rivers and swamps to the Moon, then watch them fight.",
+    tile: "games/high-ground/tile.svg",
+    showTitle: true,
+    added: "2026-12-10"
+  },
+  {
     id: "spire-runner",
     title: "Spire Runner",
     teaser: "Fly a stealth jet through the neon canyons of 2090. Dodge, climb and dive past four bosses to reach the Spire.",
