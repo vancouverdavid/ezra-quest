@@ -149,14 +149,14 @@ h2.crash{color:#fff;text-shadow:0 0 18px var(--red),0 0 40px var(--mag)}
 .om .bar{grid-column:1/-1;height:4px;background:rgba(255,255,255,.12)}.om .bar i{display:block;height:100%;background:var(--gold)}
 .om.done{background:rgba(255,212,71,.14)}.om.done span:last-of-type{color:var(--gold);font-weight:800}
 .hangar{justify-content:space-between}
-.htop{display:flex;align-items:center;justify-content:space-between;width:min(940px,100%);gap:10px}
+.htop{flex:none;display:flex;align-items:center;justify-content:space-between;width:min(940px,100%);gap:10px}
 .htop h2{margin:0;font-size:clamp(28px,5vw,42px);font-style:italic;letter-spacing:.08em;text-shadow:0 0 18px var(--purple),0 2px 6px #000}
 .hpanel{width:min(940px,100%);max-height:min(56vh,560px);display:flex;flex-direction:column;background:rgba(10,4,28,.9);
   clip-path:polygon(16px 0,100% 0,100% calc(100% - 16px),calc(100% - 16px) 100%,0 100%,0 16px);box-shadow:inset 0 0 0 2px rgba(180,92,255,.5)}
-.tabs{display:flex;gap:4px;padding:10px 10px 0;overflow-x:auto;touch-action:pan-x}
+.tabs{flex:none;display:flex;gap:4px;padding:10px 10px 0;overflow-x:auto;touch-action:pan-x}   /* flex:none = the tab bar never gets squashed */
 .tabs button{flex:1;min-height:44px;border:0;background:rgba(180,92,255,.12);color:var(--dim);font-size:13px;letter-spacing:.12em;font-weight:800;white-space:nowrap;padding:0 12px}
 .tabs button.on{background:var(--purple);color:#fff}
-.cards{overflow-y:auto;touch-action:pan-y;-webkit-overflow-scrolling:touch;padding:12px;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,250px),1fr));gap:10px;text-align:left}
+.cards{flex:1 1 auto;min-height:0;overflow-y:auto;touch-action:pan-y;-webkit-overflow-scrolling:touch;padding:12px;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,250px),1fr));gap:10px;text-align:left}
 .card{background:rgba(180,92,255,.08);border-left:4px solid var(--c,var(--purple));padding:12px;display:flex;flex-direction:column;gap:6px;cursor:pointer}
 .card b{font-size:16px;letter-spacing:.1em}.card p{margin:0;color:var(--dim);font-size:13px;line-height:1.35}
 .card .val em{color:var(--cyan);font-style:normal}
