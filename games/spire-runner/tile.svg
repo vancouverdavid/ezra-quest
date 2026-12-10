@@ -1,0 +1,120 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300">
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#04020c"/>
+      <stop offset=".45" stop-color="#140734"/>
+      <stop offset=".62" stop-color="#3a1468"/>
+      <stop offset="1" stop-color="#2d0f57"/>
+    </linearGradient>
+    <linearGradient id="street" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#2d0f57"/>
+      <stop offset=".35" stop-color="#0d0624"/>
+      <stop offset="1" stop-color="#07041a"/>
+    </linearGradient>
+    <linearGradient id="trail" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#d9a8ff"/>
+      <stop offset="1" stop-color="#b45cff" stop-opacity="0"/>
+    </linearGradient>
+    <radialGradient id="beacon" cx=".5" cy=".5" r=".5">
+      <stop offset="0" stop-color="#ffffff"/>
+      <stop offset=".35" stop-color="#e3c4ff" stop-opacity=".8"/>
+      <stop offset="1" stop-color="#b45cff" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="engine" cx=".5" cy=".5" r=".5">
+      <stop offset="0" stop-color="#ffffff"/>
+      <stop offset=".4" stop-color="#c27bff"/>
+      <stop offset="1" stop-color="#b45cff" stop-opacity="0"/>
+    </radialGradient>
+    <filter id="neon" x="-50%" y="-50%" width="200%" height="200%">
+      <feGaussianBlur stdDeviation="2.2" result="b"/>
+      <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+  </defs>
+
+  <rect width="400" height="300" fill="url(#sky)"/>
+  <g fill="#fff" opacity=".6">
+    <circle cx="30" cy="22" r="1"/><circle cx="96" cy="40" r=".9"/><circle cx="150" cy="14" r="1.1"/>
+    <circle cx="262" cy="30" r="1"/><circle cx="330" cy="16" r="1.2"/><circle cx="374" cy="44" r=".9"/>
+  </g>
+
+  <!-- the Spire on the horizon -->
+  <rect x="198.6" y="0" width="2.8" height="60" fill="#b45cff" opacity=".35"/>
+  <path d="M196 175 L198.5 36 L201.5 36 L204 175 Z" fill="#1c0b40"/>
+  <g fill="none" stroke-width="1.4" filter="url(#neon)">
+    <ellipse cx="200" cy="160" rx="5.2" ry="1.2" stroke="#3ef0ff"/>
+    <ellipse cx="200" cy="135" rx="4.4" ry="1" stroke="#b45cff"/>
+    <ellipse cx="200" cy="110" rx="3.6" ry=".9" stroke="#3ef0ff"/>
+    <ellipse cx="200" cy="85" rx="2.8" ry=".8" stroke="#b45cff"/>
+    <ellipse cx="200" cy="62" rx="2" ry=".7" stroke="#3ef0ff"/>
+  </g>
+  <circle cx="200" cy="36" r="9" fill="url(#beacon)"/>
+
+  <!-- street with lanes converging on the Spire -->
+  <path d="M168 175 L232 175 L400 300 L0 300 Z" fill="url(#street)"/>
+  <g stroke-linecap="round" filter="url(#neon)">
+    <line x1="176" y1="175" x2="30" y2="300" stroke="#ff3fb4" stroke-width="2.2"/>
+    <line x1="224" y1="175" x2="370" y2="300" stroke="#ff3fb4" stroke-width="2.2"/>
+    <line x1="192" y1="175" x2="143" y2="300" stroke="#3ef0ff" stroke-width="1.6" stroke-dasharray="10 9"/>
+    <line x1="208" y1="175" x2="257" y2="300" stroke="#3ef0ff" stroke-width="1.6" stroke-dasharray="10 9"/>
+  </g>
+
+  <!-- left canyon wall -->
+  <g fill="#0c0620">
+    <path d="M0 60 L70 88 L70 300 L0 300 Z"/>
+    <path d="M70 110 L124 132 L124 300 L70 300 Z"/>
+    <path d="M124 140 L156 154 L156 230 L124 260 Z"/>
+    <path d="M156 150 L176 160 L176 180 L156 200 Z"/>
+  </g>
+  <g stroke-width="2" filter="url(#neon)" fill="none">
+    <path d="M70 88 L70 300" stroke="#3ef0ff"/>
+    <path d="M124 132 L124 260" stroke="#b45cff"/>
+    <path d="M156 154 L156 220" stroke="#ff3fb4"/>
+  </g>
+  <!-- right canyon wall -->
+  <g fill="#0c0620">
+    <path d="M400 50 L330 82 L330 300 L400 300 Z"/>
+    <path d="M330 104 L278 128 L278 300 L330 300 Z"/>
+    <path d="M278 138 L244 152 L244 230 L278 260 Z"/>
+    <path d="M244 148 L224 160 L224 180 L244 200 Z"/>
+  </g>
+  <g stroke-width="2" filter="url(#neon)" fill="none">
+    <path d="M330 82 L330 300" stroke="#ff3fb4"/>
+    <path d="M278 128 L278 260" stroke="#3ef0ff"/>
+    <path d="M244 152 L244 220" stroke="#b45cff"/>
+  </g>
+  <g fill="#ffb35c" opacity=".85">
+    <rect x="16" y="104" width="7" height="5"/><rect x="36" y="128" width="7" height="5"/><rect x="16" y="168" width="7" height="5"/><rect x="48" y="196" width="7" height="5"/>
+    <rect x="84" y="150" width="6" height="4"/><rect x="100" y="178" width="6" height="4"/><rect x="134" y="176" width="4" height="3"/>
+    <rect x="352" y="98" width="7" height="5"/><rect x="372" y="140" width="7" height="5"/><rect x="346" y="182" width="7" height="5"/>
+    <rect x="292" y="160" width="6" height="4"/><rect x="306" y="196" width="6" height="4"/><rect x="258" y="172" width="4" height="3"/>
+  </g>
+  <g fill="#5ef3ff" opacity=".8">
+    <rect x="36" y="150" width="7" height="5"/><rect x="16" y="230" width="7" height="5"/><rect x="88" y="214" width="6" height="4"/>
+    <rect x="372" y="206" width="7" height="5"/><rect x="352" y="124" width="7" height="5"/><rect x="296" y="226" width="6" height="4"/>
+  </g>
+  <rect x="104" y="120" width="3" height="22" fill="#ff3fb4" filter="url(#neon)"/>
+  <rect x="300" y="112" width="3" height="18" fill="#3ef0ff" filter="url(#neon)"/>
+
+  <!-- a red-banded tower blocking the middle lane up ahead -->
+  <rect x="193" y="150" width="14" height="40" fill="#1d0a22"/>
+  <g fill="#ff2f6e" filter="url(#neon)">
+    <rect x="193" y="158" width="14" height="2"/><rect x="193" y="170" width="14" height="2"/><rect x="193" y="182" width="14" height="2"/>
+  </g>
+
+  <!-- wingtip trails -->
+  <path d="M104 236 L36 300 L56 300 Z" fill="url(#trail)" opacity=".8"/>
+  <path d="M296 236 L364 300 L344 300 Z" fill="url(#trail)" opacity=".8"/>
+
+  <!-- the jet: a 2090 flying wing seen from behind -->
+  <path d="M200 196 L298 236 L272 244 L252 236 L228 246 L200 240 L172 246 L148 236 L128 244 L102 236 Z" fill="#221f33" stroke="#3a3552" stroke-width="1"/>
+  <path d="M200 206 C214 210 220 222 214 234 L200 238 L186 234 C180 222 186 210 200 206 Z" fill="#2c2840"/>
+  <ellipse cx="200" cy="214" rx="6" ry="4" fill="#3d1a8a" stroke="#8a5cff" stroke-width="1"/>
+  <g stroke="#c98bff" stroke-width="2" fill="none" stroke-linecap="round" filter="url(#neon)">
+    <path d="M200 197 L297 236"/><path d="M200 197 L103 236"/>
+    <path d="M297 237 L272 244 L252 237 L228 246 L200 240 L172 246 L148 237 L128 244 L103 237"/>
+  </g>
+  <circle cx="186" cy="243" r="7" fill="url(#engine)"/>
+  <circle cx="214" cy="243" r="7" fill="url(#engine)"/>
+  <circle cx="103" cy="236" r="3" fill="#fff" filter="url(#neon)"/>
+  <circle cx="297" cy="236" r="3" fill="#fff" filter="url(#neon)"/>
+</svg>

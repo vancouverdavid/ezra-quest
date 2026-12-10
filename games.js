@@ -14,6 +14,14 @@
 
 window.GAMES = [
   {
+    id: "spire-runner",
+    title: "Spire Runner",
+    teaser: "Fly a stealth jet through the neon canyons of 2090. Dodge, climb, dive and boost your way to the Spire.",
+    tile: "games/spire-runner/tile.svg",
+    showTitle: true,
+    added: "2026-12-09"
+  },
+  {
     id: "jeff",
     title: "Jeff vs. the Apocalypse",
     teaser: "The last human alive. One antidote. A whole city of zombies in the way.",
