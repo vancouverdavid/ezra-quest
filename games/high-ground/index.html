@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <title>High Ground</title>
-<meta name="claude:search" content="High Ground is a doodle-style army battle game drawn like ballpoint sketches on notebook paper. Pick a map, drop troops such as soldiers, archers, cavemen, jetpack troopers, a frog that swallows enemies, robots, a yeti, a lava monster and a giant monster named Greg, plus mines, then watch them fight. Ten maps from a farm field and river valley to a swamp, snowfield, city ruins, playground, underwater, a volcano and the Moon, where terrain blocks, slows or hurts different troops and archers on high ground shoot farther. An auto-battler in the spirit of battle simulators, with a vs-computer mode and a sandbox.">
+<meta name="claude:search" content="High Ground is a doodle-style army battle game drawn like ballpoint sketches on notebook paper. Pick a map, drop troops such as helmeted soldiers, archers, cavemen, jetpack troopers, a frog that swallows enemies, robots, a yeti, a lava monster and a giant monster named Greg, plus mines, then watch them fight. Ten maps from a farm field and river valley to a swamp, snowfield, city ruins, playground, underwater, a volcano and the Moon, where terrain blocks, slows or hurts different troops and archers on high ground shoot farther. An auto-battler in the spirit of battle simulators, with a vs-computer mode and a sandbox.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Patrick+Hand&family=Permanent+Marker&display=swap" rel="stylesheet">
@@ -44,13 +44,15 @@ button:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
 #cv{position:absolute;inset:0;width:100%;height:100%;touch-action:none;display:block}
 #rot{display:none;position:absolute;top:10px;left:50%;transform:translateX(-50%);color:#fbf8ee;font-size:16px;white-space:nowrap;pointer-events:none}
 @media (orientation:portrait) and (max-width:700px){#rot{display:block}}
-#toast{position:absolute;left:50%;bottom:14px;transform:translate(-50%,10px);background:var(--ink);color:#fff;padding:6px 16px;border-radius:16px;font-size:17px;opacity:0;transition:.2s;pointer-events:none;white-space:nowrap;max-width:94%;overflow:hidden;text-overflow:ellipsis}
+#toast{position:absolute;left:50%;top:12px;transform:translate(-50%,-10px);z-index:4;background:var(--ink);color:#fff;padding:6px 16px;border-radius:16px;font-size:17px;opacity:0;transition:.2s;pointer-events:none;white-space:nowrap;max-width:94%;overflow:hidden;text-overflow:ellipsis}
 #toast.on{opacity:1;transform:translate(-50%,0)}
 #banner{position:absolute;left:0;right:0;top:38%;text-align:center;pointer-events:none;opacity:0;transition:opacity .25s}
 #banner.on{opacity:1}
 #banner b{display:block;font:clamp(34px,7vw,64px)/1 "Permanent Marker",cursive;color:var(--red);text-shadow:3px 3px 0 #fff,-2px -2px 0 #fff,2px -2px 0 #fff,-2px 2px 0 #fff}
 #banner span{display:inline-block;margin-top:8px;background:rgba(251,248,238,.92);padding:2px 12px;border-radius:10px;font-size:19px}
-#tray{background:var(--paper);border-top:2px solid var(--edge);padding:4px max(10px,env(safe-area-inset-right)) calc(6px + env(safe-area-inset-bottom)) max(10px,env(safe-area-inset-left))}
+#tray{position:absolute;left:0;right:0;bottom:0;z-index:3;background:rgba(251,248,238,.97);box-shadow:0 -4px 14px rgba(0,0,0,.22);transition:transform .25s ease;border-top:2px solid var(--edge);padding:4px max(10px,env(safe-area-inset-right)) calc(6px + env(safe-area-inset-bottom)) max(10px,env(safe-area-inset-left))}
+#tray.away{transform:translateY(100%)}
+#trayTab{position:absolute;bottom:100%;left:max(12px,env(safe-area-inset-left));min-height:40px;padding:4px 16px;border:2px solid var(--edge);border-bottom:0;border-radius:12px 12px 0 0;background:var(--paper);font-size:17px}
 #info{font-size:16px;min-height:22px;padding:2px 4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #info b{color:var(--blue)}
 #trayRow{display:flex;gap:8px;align-items:stretch}
@@ -71,7 +73,7 @@ body.inmenu #bar,body.inmenu #tray{display:none}
   <header id="bar">
     <button class="btn" id="bMenu">Menu</button>
     <div id="where"><b id="mapName">Mountains</b><span id="modeName">Battle vs AI</span></div>
-    <div id="pts"><span class="pt blue"><span id="lB">You</span> <b id="pB">0</b> / 50</span><span class="pt red"><span id="lR">Enemy</span> <b id="pR">0</b> / 50</span></div>
+    <div id="pts"><span class="pt blue"><span id="lB">You</span> <b id="pB">0</b><span class="lim"> / 100</span></span><span class="pt red"><span id="lR">Enemy</span> <b id="pR">0</b><span class="lim"> / 100</span></span></div>
     <div class="ctl">
       <button class="btn go" id="bFight">Fight!</button>
       <button class="btn hidden" id="bPause">Pause</button>
@@ -81,6 +83,7 @@ body.inmenu #bar,body.inmenu #tray{display:none}
   </header>
   <main id="fieldWrap"><canvas id="cv"></canvas><div id="rot">Turn your device sideways for a bigger battlefield.</div><div id="toast"></div><div id="banner"><b id="banT"></b><span id="banS"></span></div></main>
   <footer id="tray">
+    <button id="trayTab" aria-controls="tray">▾ Hide</button>
     <div id="info"></div>
     <div id="trayRow">
       <div id="side" class="hidden"><button data-s="0" class="on">Blue</button><button data-s="1">Red</button></div>
@@ -133,8 +136,8 @@ body.inmenu #bar,body.inmenu #tray{display:none}
     <p class="wins">Battles won: <b id="winN">0</b></p>
     <details class="how"><summary>How to play</summary><ul>
       <li>Tap a troop card, then tap or drag on the map to drop troops.</li>
-      <li>Each army gets 50 points. Bigger troops cost more. Greg costs 10.</li>
-      <li>Press Fight! Troops battle on their own. You can drop reinforcements mid-battle until your 50 points run out.</li>
+      <li>In Battle vs AI each army gets 100 points. Bigger troops cost more, and Greg costs 10. Sandbox has no points limit.</li>
+      <li>Press Fight! Troops battle on their own. The troop tray slides away so you can see the whole battlefield; tap Troops to bring it back and drop reinforcements until your points run out.</li>
       <li>Mines and barrels go down before the battle. They blow up enemies who step on them, and set each other off.</li>
       <li>Cliffs block walkers. Cavemen climb, jetpacks fly, and Greg stomps right over.</li>
       <li>Archers on high ground (the tan plateaus and rooftops) shoot farther and hit more often.</li>
@@ -160,22 +163,22 @@ body.inmenu #bar,body.inmenu #tray{display:none}
 
 <script>
 {
-const CELL=20,GW=80,GH=45,WW=GW*CELL,WH=GH*CELL,LIMIT=50,ZONE=.3,STEP=1/60,SZ=1.4;
+const CELL=20,GH=45,WH=GH*CELL,ZONE=.3,STEP=1/60,SZ=1.4;let GW=80,WW=GW*CELL;
 const T={GRASS:0,CLIFF:1,HIGH:2,RAMP:3,OBST:4,DEEP:5,SHALLOW:6,SWAMP:7,SNOW:8,LAVA:9,SAND:10,TRAMP:11,SLIDE:12,BRIDGE:13,ICE:14};
 const WET=new Set([T.DEEP,T.SHALLOW,T.SWAMP]);
 const PAPER='#fbf8ee',INK=['#2346c8','#d2342a'],TINT=['#dfe6fb','#fbe0dc'];
 const TYPES={
- soldier:{name:'Soldier',cost:1,hp:100,dmg:13,reach:5,cd:.8,spd:44,r:7,h:26,prof:'walk',kind:'melee',good:'All-rounder, cheap',bad:'Gets wrecked by archers'},
- caveman:{name:'Caveman',cost:1,hp:70,dmg:11,reach:5,cd:.9,spd:48,r:7,h:27,prof:'climb',kind:'melee',good:'Climbs cliffs, super cheap',bad:'Weak, dies fast'},
- shortbow:{name:'Shortbow Archer',short:'Shortbow',cost:2,hp:60,dmg:7,range:150,cd:.55,spd:44,r:7,h:26,prof:'walk',kind:'ranged',proj:'arrow',good:'Shoots fast',bad:'Short range'},
- longbow:{name:'Longbow Archer',short:'Longbow',cost:3,hp:55,dmg:19,range:250,cd:1.8,spd:38,r:7,h:30,prof:'walk',kind:'ranged',proj:'arrow',close:45,good:'Huge range, even more on high ground',bad:'Slow to reload, useless up close'},
- jetpack:{name:'Jetpack Trooper',short:'Jetpack',cost:3,hp:50,dmg:7,range:105,cd:.5,spd:72,r:7,h:46,prof:'fly',kind:'ranged',proj:'bolt',good:'Flies over cliffs, water and lava',bad:'Fragile'},
+ soldier:{name:'Soldier',cost:1,hp:100,dmg:13,reach:5,cd:.8,spd:44,r:7,h:32,prof:'walk',kind:'melee',good:'All-rounder, cheap',bad:'Gets wrecked by archers'},
+ caveman:{name:'Caveman',cost:1,hp:70,dmg:11,reach:5,cd:.9,spd:48,r:7,h:31,prof:'climb',kind:'melee',good:'Climbs cliffs, super cheap',bad:'Weak, dies fast'},
+ shortbow:{name:'Shortbow Archer',short:'Shortbow',cost:2,hp:60,dmg:7,range:150,cd:.55,spd:44,r:7,h:31,prof:'walk',kind:'ranged',proj:'arrow',good:'Shoots fast',bad:'Short range'},
+ longbow:{name:'Longbow Archer',short:'Longbow',cost:3,hp:55,dmg:19,range:250,cd:1.8,spd:38,r:7,h:33,prof:'walk',kind:'ranged',proj:'arrow',close:45,good:'Huge range, even more on high ground',bad:'Slow to reload, useless up close'},
+ jetpack:{name:'Jetpack Trooper',short:'Jetpack',cost:3,hp:50,dmg:7,range:105,cd:.5,spd:72,r:7,h:48,prof:'fly',kind:'ranged',proj:'bolt',good:'Flies over cliffs, water and lava',bad:'Fragile'},
  frog:{name:'Chupafrog',cost:4,hp:230,dmg:16,reach:14,cd:1.3,spd:40,r:12,h:24,prof:'frog',kind:'frog',good:'Swallows enemies whole, swims',bad:'Slow while it digests'},
  underclock:{name:'Underclock',cost:2,hp:75,dmg:9,range:75,cd:.7,spd:50,r:7,h:27,prof:'robot',robot:1,kind:'ranged',proj:'zap',good:'Small zappy robot, cheap',bad:'Shorts out in water and swamp'},
  yeti:{name:'Yeti',cost:5,hp:620,dmg:30,reach:8,cd:1.3,spd:30,r:13,h:44,prof:'yeti',kind:'melee',lw:2,good:"Snow doesn't slow it, very tough",bad:'Slow everywhere, hurt badly by lava'},
  lava:{name:'Lava Monster',short:'Lava Monster',cost:5,hp:400,dmg:22,reach:7,cd:1.1,spd:36,r:12,h:44,prof:'lava',kind:'melee',lw:2,good:'Walks through lava and heals in it',bad:'Fizzles in water'},
  overclock:{name:'Overclock',cost:6,hp:520,dmg:26,range:185,cd:1.25,spd:30,r:14,h:52,prof:'robot',robot:1,armor:1,kind:'ranged',proj:'laser',lw:2.2,good:'Heavy lasers, arrows bounce off its armour',bad:'Shorts out in water, slow to turn'},
- greg:{name:'Greg',cost:10,hp:1500,dmg:42,reach:8,cd:1.7,spd:24,r:22,h:66,prof:'greg',kind:'stomp',lw:2.3,good:'Stomps through everything, even cliffs and rivers',bad:'Takes a fifth of your army'}
+ greg:{name:'Greg',cost:10,hp:1500,dmg:42,reach:8,cd:1.7,spd:24,r:22,h:66,prof:'greg',kind:'stomp',lw:2.3,good:'Stomps through everything, even cliffs and rivers',bad:'Slow, and a big bite out of your points'}
 };
 const ORDER=['soldier','caveman','shortbow','longbow','jetpack','frog','underclock','yeti','lava','overclock','greg'];
 const ITEMS={mine:{name:'Mine',cost:1,blast:44,dmg:90,trig:12,info:'Blows up the first enemy that steps on it. Flyers float over.'},
@@ -320,10 +323,16 @@ function genMap(id){
  if(id==='moon')deco.push({k:'earth',x:WW/2,y:62});
  if(id==='ruins'){/* rooftop ramps face west on the left, east on the right after mirroring */}
  const high=[];for(let i=0;i<g.length;i++)if(g[i]===T.HIGH)high.push(i);
- return {id,g,deco,high,look:LOOK[id],mod:LOOK[id].mod||null};
+ return {id,g,gw:80,deco,high,look:LOOK[id],mod:LOOK[id].mod||null};
 }
 const MAPDATA={};for(const m of MAPS)MAPDATA[m.id]=genMap(m.id);
 let map=MAPDATA.mountains;
+const MAPCACHE={};
+function resample(b,gw){if(gw===b.gw)return b;const g=new Uint8Array(gw*GH),f=b.gw/gw;for(let y=0;y<GH;y++)for(let x=0;x<gw;x++)g[y*gw+x]=b.g[y*b.gw+Math.min(b.gw-1,Math.floor((x+.5)*f))];
+ const s=gw/b.gw,deco=b.deco.map(d=>{const n={...d};if('x' in d)n.x=d.x*s;if('w' in d)n.w=d.w*s;if('x1' in d){n.x1=d.x1*s;n.x2=d.x2*s}return n});
+ const high=[];for(let i=0;i<g.length;i++)if(g[i]===T.HIGH)high.push(i);return {...b,g,gw,deco,high}}
+function getMap(id,gw){const k=id+'_'+gw;if(!MAPCACHE[k])MAPCACHE[k]=resample(MAPDATA[id],gw);return MAPCACHE[k]}
+function useMap(m){map=m;GW=m.gw;WW=GW*CELL}
 const ci=(x,y)=>clamp(Math.floor(y/CELL),0,GH-1)*GW+clamp(Math.floor(x/CELL),0,GW-1);
 
 /* ---------- pen (sketchy lines) ---------- */
@@ -341,7 +350,7 @@ function dot(x,y,r,col){X.fillStyle=col;X.beginPath();X.arc(x,y,r,0,6.283);X.fil
 const FILL={[T.HIGH]:'#f2dfb4',[T.RAMP]:'#f6e8c8',[T.DEEP]:'#93c2e8',[T.SHALLOW]:'#c4e1f4',[T.SWAMP]:'#bccb9b',[T.SNOW]:'#ffffff',[T.LAVA]:'#ff9440',[T.SAND]:'#f4e4ad',[T.TRAMP]:'#8fbcef',[T.SLIDE]:'#ffd84d',[T.BRIDGE]:'#e3c8a0',[T.ICE]:'#e0f0fb'};
 const EDGE={[T.CLIFF]:['#4b4740',1.9],[T.TRAMP]:['#d2342a',2.6],[T.SLIDE]:['#c88a00',1.6],[T.BRIDGE]:['#8b6a3e',1.6],[T.LAVA]:['#b5431b',1.6],[T.DEEP]:['#4f8fcb',1.4]};
 function drawTerrain(c,seed,m){
- X=c;const g=m.g,lk=m.look,sea=m.id==='sea';c.lineCap='round';c.lineJoin='round';
+ const GW=m.gw,WW=GW*CELL;X=c;const g=m.g,lk=m.look,sea=m.id==='sea';c.lineCap='round';c.lineJoin='round';
  c.fillStyle=lk.bg;c.fillRect(0,0,WW,WH);
  c.strokeStyle=lk.ln;c.lineWidth=1.3;for(let y=30;y<WH;y+=30){c.beginPath();c.moveTo(0,y);c.lineTo(WW,y);c.stroke()}
  for(let i=0;i<g.length;i++){const t=g[i];if(t===T.GRASS||t===T.OBST)continue;const x=(i%GW)*CELL,y=((i/GW)|0)*CELL;
@@ -396,7 +405,8 @@ function drawTerrain(c,seed,m){
 
 /* ---------- units ---------- */
 let units=[],mines=[],proj=[],fx=[],UID=0,spent=[0,0],fields=[{},{}];
-const state={screen:'menu',mode:'battle',menuMode:'battle',phase:'setup',demo:false,paused:false,speed:1,side:0,sel:'soldier',time:0,lastDmg:0,fieldT:0,shake:0,emptyT:[0,0],highSaid:false,snap:null,hover:null,cheat:false};
+const LIM=()=>state.mode==='sandbox'&&!state.demo?Infinity:100;
+const state={trayAway:false,screen:'menu',mode:'battle',menuMode:'battle',phase:'setup',demo:false,paused:false,speed:1,side:0,sel:'soldier',time:0,lastDmg:0,fieldT:0,shake:0,emptyT:[0,0],highSaid:false,snap:null,hover:null,cheat:false};
 function addUnit(type,team,x,y,pop){const t=TYPES[type];const u={id:++UID,type,team,x,y,hp:t.hp,max:t.hp,r:t.r*SZ,cd:Math.random()*.5,vx:0,vy:0,face:team?-1:1,walk:Math.random()*20,atk:0,tongue:0,hit:0,flat:0,dizzy:0,digest:0,belly:null,swallowed:false,dead:false,deadT:0,scan:0,tgt:null,spawn:pop?.3:0,stuck:false,inRange:false,air:null,bounceCd:0,short:0,turnT:0,lastCell:-1};units.push(u);spent[team]+=t.cost;return u}
 function addMine(kind,team,x,y){mines.push({id:++UID,kind,team,x,y,dead:false,fuse:null});spent[team]+=ITEMS[kind].cost}
 const isFly=u=>TYPES[u.type].prof==='fly';
@@ -415,7 +425,8 @@ function canPlace(type,team,x,y){
  const cell=map.g[ci(x,y)];
  if(!passable(t.prof,cell))return whyNot(t.prof,cell);
  if(state.mode==='battle'&&!state.demo&&team===0&&x>WW*ZONE)return 'Only in your zone (the blue side).';
- if(spent[team]+t.cost>LIMIT)return spent[team]>=LIMIT?'Out of points!':'Not enough points for '+(t.short||t.name)+'.';
+ if(units.length>=320)return 'The battlefield is full!';
+ if(spent[team]+t.cost>LIM())return spent[team]>=LIM()?'Out of points!':'Not enough points for '+(t.short||t.name)+'.';
  for(const u of units){if(u.dead||isFly(u)!==(t.prof==='fly'))continue;if(Math.hypot(u.x-x,u.y-y)<(u.r+t.r*SZ)*.9)return ''}
  return null;
 }
@@ -426,7 +437,7 @@ function canPlaceItem(kind,team,x,y){
  const cell=map.g[ci(x,y)];
  if(!passable('walk',cell)||cell===T.LAVA||cell===T.TRAMP||cell===T.SLIDE)return "A mine won't stay put there.";
  if(state.mode==='battle'&&!state.demo&&team===0&&x>WW*ZONE)return 'Only in your zone (the blue side).';
- if(spent[team]+it.cost>LIMIT)return 'Out of points!';
+ if(spent[team]+it.cost>LIM())return 'Out of points!';
  for(const m of mines)if(Math.hypot(m.x-x,m.y-y)<20)return '';
  return null;
 }
@@ -436,7 +447,7 @@ function aiArmy(team){
  const nm=Math.random()<.7?1+((Math.random()*3)|0):0,nb=Math.random()<.35?1:0;
  for(const kind of [...Array(nm).fill('mine'),...Array(nb).fill('barrel')])for(let k=0;k<60;k++){const f=Math.random()*.4*zw,x=team?x0+f:x1-f,y=rand(20,WH-20);
   if(canPlaceItem(kind,team,x,y)===null){addMine(kind,team,x,y);break}}
- let b=LIMIT-spent[team],greg=0,guard=0;const picks=[];
+ let b=LIM()-spent[team],greg=0,guard=0;const picks=[];
  while(b>0&&guard++<300){const opts=ORDER.filter(t=>TYPES[t].cost<=b&&!(t==='greg'&&greg));if(!opts.length)break;
   let tot=opts.reduce((s,t)=>s+w[t],0),r=Math.random()*tot,pick=opts[0];for(const t of opts){r-=w[t];if(r<=0){pick=t;break}}
   if(pick==='greg')greg=1;picks.push(pick);b-=TYPES[pick].cost}
@@ -574,7 +585,7 @@ function stepMines(dt){
   const it=ITEMS[m.kind];for(const u of units){if(u.dead||u.swallowed||u.air||u.team===m.team||isFly(u))continue;if(Math.hypot(u.x-m.x,u.y-m.y)<it.trig+u.r*.6){explode(m);break}}}
  mines=mines.filter(m=>!m.dead);
 }
-const canReinforce=s=>!state.demo&&(state.mode==='sandbox'||s===0)&&spent[s]<LIMIT;
+const canReinforce=s=>!state.demo&&(state.mode==='sandbox'||s===0)&&spent[s]<LIM();
 function step(dt){
  state.time+=dt;state.shake=Math.max(0,state.shake-dt*30);
  state.fieldT-=dt;if(state.fieldT<=0){state.fieldT=.35;for(const s of [0,1]){const need=new Set();for(const u of units)if(!u.dead&&u.team===s&&!isFly(u))need.add(TYPES[u.type].prof);fields[s]={};for(const p of need)fields[s][p]=dijkstra(s,p)}}
@@ -609,16 +620,41 @@ function finish(w,stale){
 }
 
 /* ---------- unit drawings ---------- */
-function stick(u){const s=Math.sin(u.walk*.32)*3.5;L(0,-7,-s,0);L(0,-7,s,0);L(0,-7,0,-15);O(0,-19,4,4,PAPER)}
+const SKIN=['#fde3c8','#f3c9a2','#dca577','#b07a4f','#7d5234'];
+const TEAMF=['#aebff4','#f5b6ad'];
+const skin=u=>SKIN[(u.id*7)%5];
 const swing=u=>u.atk>0?1-u.atk/.25:0;
+function legs(u,bare){const s=Math.sin(u.walk*.32)*3.2;X.lineWidth=2.3;L(-1.6,-9,-2.4-s,-1.5);L(1.6,-9,2.4+s,-1.5);X.lineWidth=1.3;const f=bare?skin(u):'#5b4632';O(-1.6-s,-.8,2.6,1.4,f);O(3.2+s,-.8,2.6,1.4,f)}
+function torso(fill){X.lineWidth=1.6;P([[-4.6,-18],[4.6,-18],[5.6,-8],[-5.6,-8]],fill,true)}
+function face(u,y){X.lineWidth=1.6;O(0,y,5.2,5.2,skin(u));dot(2.1,y-.6,.95,'#1d2433');dot(4.2,y-.6,.85,'#1d2433');X.lineWidth=1;L(2.4,y+2.2,4.4,y+1.8)}
+function hand(x,y,u){X.lineWidth=1.2;O(x,y,1.6,1.6,skin(u))}
 const DR={
- soldier(u){stick(u);const a=-1.3+swing(u)*1.6,hx=5,hy=-12;L(0,-13,hx,hy);X.lineWidth=2;L(hx,hy,hx+Math.cos(a)*11,hy+Math.sin(a)*11);X.lineWidth=1.3;O(-4,-11,3.4,4.4,TINT[u.team]);X.lineWidth=1.8;X.beginPath();X.arc(0,-19.4,4.7,Math.PI*1.05,Math.PI*1.95);X.stroke();L(-5.5,-19.5,5.5,-19.5)},
- caveman(u){stick(u);P([[-3,-15],[3,-15],[4.5,-8],[-4.5,-8]],'#e8c99a',true);P([[-4.5,-20],[-3.5,-25],[-1.5,-21.5],[.5,-26],[2,-21.5],[4,-25],[5,-20]]);
-  const a=-1.1+swing(u)*1.8,hx=5,hy=-12;L(0,-13,hx,hy);X.lineWidth=2.8;const ex=hx+Math.cos(a)*10,ey=hy+Math.sin(a)*10;L(hx,hy,ex,ey);X.lineWidth=1.6;O(ex,ey,3.4,3.2,'#c49a6c')},
- shortbow(u){stick(u);L(0,-13,7,-13);X.beginPath();X.arc(4,-13,7,-1.1,1.1);X.stroke();X.lineWidth=.9;const p=u.atk>0?-2:0;P([[4+Math.cos(-1.1)*7,-13+Math.sin(-1.1)*7],[6+p,-13],[4+Math.cos(1.1)*7,-13+Math.sin(1.1)*7]]);X.lineWidth=1.4;P([[-6,-17],[-3,-17],[-2,-9],[-5,-9]],TINT[u.team],true)},
- longbow(u){stick(u);P([[-5,-18.5],[0,-26.5],[5,-18.5]],TINT[u.team],true);L(0,-13,6,-13);X.beginPath();X.arc(1,-13,12,-1.15,1.15);X.stroke();X.lineWidth=.9;const p=u.atk>0?-3:0;P([[1+Math.cos(-1.15)*12,-13+Math.sin(-1.15)*12],[5+p,-13],[1+Math.cos(1.15)*12,-13+Math.sin(1.15)*12]])},
- jetpack(u,ink,now){const fl=hash(Math.floor(now*14)+u.id)*4;X.lineWidth=1.4;P([[-8,-17],[-3,-17],[-3,-7],[-8,-7]],'#cfcbc1',true);X.strokeStyle='#ff8a1f';X.lineWidth=2;P([[-7.5,-6],[-5.5,-1-fl],[-3.5,-6]]);X.strokeStyle='#ffc93c';L(-5.5,-6,-5.5,-3-fl*.6);
-  X.strokeStyle=u.hit>0?'#ff7b00':ink;X.lineWidth=1.8;L(0,-7,-3,-1);L(0,-7,1.5,-.5);L(0,-7,0,-15);O(0,-19,4,4,PAPER);L(1,-20,5,-20);L(0,-13,7,-13);X.lineWidth=1.3;P([[6,-14.8],[11,-14.8],[11,-11.8],[6,-11.8]],'#9a9a9a',true)},
+ soldier(u,ink){const tf=TEAMF[u.team],a=-1.35+swing(u)*1.8;legs(u);X.lineWidth=2;L(-1,-16,-4,-12);torso(tf);X.lineWidth=1.3;L(-5.2,-11,5.2,-11);
+  face(u,-23);X.lineWidth=1.6;X.beginPath();X.moveTo(-5.8,-23.5);X.arc(0,-23.5,5.8,Math.PI,0);X.closePath();X.fillStyle='#c9ccd3';X.fill();X.stroke();
+  O(-1,-30.5,1.8,2.6,tf);
+  X.lineWidth=1.6;O(-4.5,-12.5,4.3,5.2,tf);L(-4.5,-16,-4.5,-9);L(-7,-12.5,-2,-12.5);
+  X.lineWidth=2;L(1.5,-16,5,-13);const bx=5+Math.cos(a)*13,by=-13+Math.sin(a)*13;X.strokeStyle='#7d838e';X.lineWidth=2.4;L(5,-13,bx,by);X.strokeStyle=ink;X.lineWidth=1.8;
+  const px=-Math.sin(a)*3,py=Math.cos(a)*3,gx=5+Math.cos(a)*2.5,gy=-13+Math.sin(a)*2.5;L(gx+px,gy+py,gx-px,gy-py);hand(5,-13,u)},
+ caveman(u,ink){const a=-1.1+swing(u)*1.9;legs(u,true);X.lineWidth=2;L(-1,-16,-4,-11);hand(-4,-11,u);
+  X.lineWidth=1.6;P([[-4,-18.5],[2,-18],[5.6,-8],[-5.6,-8]],'#e8a356',true);dot(-2,-14,1,'#8a5a2b');dot(2,-11,1,'#8a5a2b');dot(-1,-10,.9,'#8a5a2b');dot(3,-15,.9,'#8a5a2b');
+  face(u,-23);X.lineWidth=1.4;P([[-5.6,-22],[-6.8,-27],[-3.5,-26],[-2,-30],[.5,-27],[2.5,-30.5],[4,-27],[6.2,-27.5],[5.4,-24.5],[1,-26],[-3,-25.5]],'#5b3a1e',true);X.lineWidth=1.3;L(1,-25,5,-25.2);
+  X.lineWidth=2;L(1.5,-16,5,-13);const ex=5+Math.cos(a)*11,ey=-13+Math.sin(a)*11;X.strokeStyle='#8a5a2b';X.lineWidth=3;L(5,-13,ex,ey);X.strokeStyle=ink;X.lineWidth=1.5;O(ex,ey,3.6,3.3,'#b07c45');hand(5,-13,u)},
+ shortbow(u,ink){const tf=TEAMF[u.team];legs(u);X.lineWidth=1.4;P([[-8,-20],[-4.5,-20],[-4,-10],[-7.5,-10]],'#a8743f',true);X.strokeStyle='#d2342a';L(-7.2,-20,-7.8,-23);L(-5.4,-20,-5,-23.5);X.strokeStyle=ink;
+  torso(tf);X.lineWidth=1.3;L(-5.2,-11,5.2,-11);face(u,-23);
+  X.lineWidth=1.5;P([[-5.4,-24],[5.4,-24],[4,-28],[-3.5,-28.5]],tf,true);X.strokeStyle='#e0a400';X.lineWidth=1.6;L(-3,-28,-9,-31);X.strokeStyle=ink;
+  X.lineWidth=2;L(1.5,-16,11.5,-14);const p=u.atk>0?-2.5:0;X.strokeStyle='#8a5a2b';X.lineWidth=1.9;X.beginPath();X.arc(4,-14,8,-1.15,1.15);X.stroke();X.strokeStyle=ink;X.lineWidth=.9;
+  P([[4+Math.cos(-1.15)*8,-14+Math.sin(-1.15)*8],[6+p,-14],[4+Math.cos(1.15)*8,-14+Math.sin(1.15)*8]]);hand(11.5,-14,u)},
+ longbow(u,ink){const tf=TEAMF[u.team];legs(u);X.lineWidth=1.5;P([[-4,-18],[-9.5,-6.5],[-2,-8]],tf,true);torso(tf);X.lineWidth=1.3;L(-5.2,-11,5.2,-11);face(u,-23);
+  X.lineWidth=1.6;P([[-5.8,-21],[-5,-27.5],[0,-31.5],[5,-27],[6,-22.5],[3.5,-26],[-2.5,-26]],tf,true);
+  X.lineWidth=2;L(1.5,-16,13.5,-15);const p=u.atk>0?-4:0;X.strokeStyle='#8a5a2b';X.lineWidth=2.1;X.beginPath();X.arc(1,-15,13.5,-1.2,1.2);X.stroke();X.strokeStyle=ink;X.lineWidth=.9;
+  P([[1+Math.cos(-1.2)*13.5,-15+Math.sin(-1.2)*13.5],[4+p,-15],[1+Math.cos(1.2)*13.5,-15+Math.sin(1.2)*13.5]]);hand(14,-15,u)},
+ jetpack(u,ink,now){const fl=hash(Math.floor(now*14)+u.id)*4,tf=TEAMF[u.team];
+  X.lineWidth=1.4;P([[-10,-19],[-4,-19],[-4,-7],[-10,-7]],'#b8bcc6',true);P([[-10,-8],[-8,-8],[-8,-5],[-10,-5]],'#7d838e',true);P([[-6,-8],[-4,-8],[-4,-5],[-6,-5]],'#7d838e',true);
+  X.strokeStyle='#ff8a1f';X.lineWidth=2;P([[-10,-4.5],[-9,1+fl],[-8,-4.5]]);P([[-6,-4.5],[-5,1+fl*.8],[-4,-4.5]]);X.strokeStyle='#ffd35a';L(-9,-4,-9,-1+fl*.5);L(-5,-4,-5,-1+fl*.4);
+  X.strokeStyle=ink;X.lineWidth=2.2;L(-1.5,-9,-3.5,-2.5);L(1.5,-9,1,-2);X.lineWidth=1.3;O(-3.5,-2,2.2,1.3,'#5b4632');O(1.2,-1.6,2.2,1.3,'#5b4632');
+  torso('#e9ecf2');X.lineWidth=1.2;P([[-1.5,-18],[1.5,-18],[1.5,-8],[-1.5,-8]],tf,true);
+  X.lineWidth=1.6;O(0,-23,5.6,5.6,'#e9ecf2');P([[0,-25.5],[6,-25.5],[6,-21],[0,-21]],'#22b8ec',true);
+  X.lineWidth=2;L(1.5,-15,8,-14);X.lineWidth=1.3;P([[7,-16],[13,-16],[13,-12.5],[7,-12.5]],'#8d939e',true)},
  frog(u){const big=u.belly?1.28:1,hop=u.belly?0:Math.abs(Math.sin(u.walk*.16))*3;X.translate(0,-hop);
   O(-10,-3.5,5.5,3.6,'#a7d27f');O(0,-10,13*big,8.6*big,'#bfe39a');
   if(u.belly){X.save();X.globalAlpha=.55;X.lineWidth=1.2;L(-3,-6,-3,-13);O(-3,-15,2,2);L(-3,-10,-6,-8);X.restore()}
@@ -666,7 +702,7 @@ function drawUnit(c,u,boil,now){
  if(u.spawn>0){const k=1-u.spawn/.3;c.scale(.4+k*.6,.4+k*.6)}
  c.scale(u.face,1);if(u.flat>0)c.scale(1.25,.42);
  c.strokeStyle=u.hit>0?'#ff7b00':ink;c.lineWidth=ty.lw||1.8;c.lineCap='round';c.lineJoin='round';
- pen(u.id*97.31+boil*13.7,.6);DR[u.type](u,ink,now);c.restore();
+ pen(u.id*97.31+boil*13.7,.6);DR[u.type](u,u.hit>0?'#ff7b00':ink,now);c.restore();
 }
 function drawStatus(c,u,now){
  const ty=TYPES[u.type],top=u.y-ty.h*SZ*(u.flat>0?.45:1)-(u.air?30:0);
@@ -688,9 +724,11 @@ let DPR=1,view={s:1,ox:0,oy:0},terr=[],terrQ=0,terrMap=null;
 function layout(){
  DPR=Math.min(2,window.devicePixelRatio||1);const W=wrap.clientWidth,H=wrap.clientHeight;
  cv.width=Math.max(1,Math.round(W*DPR));cv.height=Math.max(1,Math.round(H*DPR));
- const m=W<600?4:10,s=Math.min((W-2*m)/WW,(H-2*m)/WH);view={s:Math.max(.05,s),ox:(W-WW*s)/2,oy:(H-WH*s)/2};
+ if(state.screen==='game'&&state.phase==='setup'){const gw=fitGW();if(Math.abs(gw-map.gw)>=3){const f=gw/map.gw;for(const u of units)u.x*=f;for(const q of mines)q.x*=f;useMap(getMap(map.id,gw))}}
+ const m=4,s=Math.min((W-2*m)/WW,(H-2*m)/WH);view={s:Math.max(.05,s),ox:(W-WW*s)/2,oy:(H-WH*s)/2};
  const q=clamp(view.s*DPR,.4,1.25);if(terrMap!==map||Math.abs(q-terrQ)/q>.15)buildTerrain(q);
 }
+function fitGW(){const W=wrap.clientWidth,H=wrap.clientHeight;if(!W||!H)return 80;return clamp(Math.round(GH*W/H),56,120)}
 function buildTerrain(q){terrQ=q;terrMap=map;terr=[0,1,2].map(k=>{const c=document.createElement('canvas');c.width=Math.ceil(WW*q);c.height=Math.ceil(WH*q);const x=c.getContext('2d');x.setTransform(q,0,0,q,0,0);drawTerrain(x,k+1,map);return c})}
 const roField=new ResizeObserver(layout);roField.observe(wrap);
 function render(now){
@@ -772,7 +810,7 @@ const up=()=>{down=false};cv.addEventListener('pointerup',up);cv.addEventListene
 
 /* ---------- tray & UI ---------- */
 const ICONSC={greg:1.45,frog:3.1,jetpack:2.1,yeti:2.1,lava:2.1,overclock:1.7};
-function iconFor(type,team){const c=document.createElement('canvas');c.width=112;c.height=112;const x=c.getContext('2d');const sc=(ICONSC[type]||3.3)/SZ;
+function iconFor(type,team){const c=document.createElement('canvas');c.width=112;c.height=112;const x=c.getContext('2d');const sc=(ICONSC[type]||2.9)/SZ;
  x.setTransform(sc,0,0,sc,type==='overclock'?46:56,type==='jetpack'?90:104);drawUnit(x,{id:ORDER.indexOf(type)+3,type,team,x:0,y:0,r:TYPES[type].r,face:1,walk:0,atk:0,tongue:0,hit:0,flat:0,spawn:0,short:0,dead:false},1,0);return c}
 function itemIcon(kind,team){const c=document.createElement('canvas');c.width=112;c.height=112;const x=c.getContext('2d');x.setTransform(3.2,0,0,3.2,56,kind==='mine'?66:92);drawMine(x,{id:kind==='mine'?2:3,kind,team,x:0,y:0},1,1);return c}
 function eraserIcon(){const c=document.createElement('canvas');c.width=112;c.height=112;const x=c.getContext('2d');X=x;x.setTransform(3,0,0,3,56,56);x.lineCap=x.lineJoin='round';pen(5,.6);x.strokeStyle='#1d2433';x.lineWidth=2;
@@ -791,12 +829,14 @@ function ui(){
  $('bFight').classList.toggle('hidden',!setup);$('bPause').classList.toggle('hidden',!fight);$('bSpeed').classList.toggle('hidden',!fight);
  $('bPause').textContent=state.paused?'Play':'Pause';$('bPause').classList.toggle('on',state.paused);$('bSpeed').textContent=state.speed+'×';
  $('bReset').textContent=setup?(B?'Clear my army':'Clear'):'Restart';
+ for(const e of document.querySelectorAll('.lim'))e.classList.toggle('hidden',!B);
+ $('tray').classList.toggle('away',state.trayAway);$('trayTab').textContent=state.trayAway?'▴ Troops':'▾ Hide';$('trayTab').setAttribute('aria-expanded',String(!state.trayAway));
  $('side').classList.toggle('hidden',B);for(const b of $('side').children)b.classList.toggle('on',+b.dataset.s===state.side);
  if(!setup&&(state.sel==='eraser'||ITEMS[state.sel]))state.sel='soldier';
  const team=placingTeam()??0;
  for(const b of $('cards').children){const k=b.dataset.t;b.classList.toggle('on',k===state.sel);
   if(k==='eraser'||ITEMS[k])b.classList.toggle('hidden',!setup);
-  if(k!=='eraser')b.disabled=spent[team]+(TYPES[k]||ITEMS[k]).cost>LIMIT}
+  if(k!=='eraser')b.disabled=spent[team]+(TYPES[k]||ITEMS[k]).cost>LIM()}
  const info=$('info');info.textContent='';const bb=document.createElement('b');
  if(state.sel==='eraser'){bb.textContent='Eraser';info.append(bb,': tap your troops or mines to remove them and get the points back.')}
  else if(ITEMS[state.sel]){const it=ITEMS[state.sel];bb.textContent=it.name;info.append(bb,' · '+it.cost+(it.cost>1?' points. ':' point. ')+it.info+' Place before the battle.')}
@@ -807,13 +847,13 @@ for(const b of $('side').children)b.addEventListener('click',()=>{state.side=+b.
 
 function snapshot(){return {u:units.filter(u=>!u.dead).map(u=>({type:u.type,team:u.team,x:u.x,y:u.y})),m:mines.filter(m=>!m.dead).map(m=>({kind:m.kind,team:m.team,x:m.x,y:m.y}))}}
 function restore(s){units=[];mines=[];proj=[];fx=[];spent=[0,0];for(const a of s.u)addUnit(a.type,a.team,a.x,a.y);for(const m of s.m)addMine(m.kind,m.team,m.x,m.y)}
-function toSetup(s){state.phase='setup';restore(s);state.paused=false;state.emptyT=[0,0];$('end').classList.add('hidden');ui()}
+function toSetup(s){state.phase='setup';state.trayAway=false;restore(s);state.paused=false;state.emptyT=[0,0];$('end').classList.add('hidden');ui()}
 function fight(){
  const has=[0,0];for(const u of units)if(!u.dead)has[u.team]++;
  if(!has[0]){toast(state.mode==='battle'?'Drop some troops in your zone first.':'Blue needs at least one troop.');return}
  if(!has[1]){toast('Red needs at least one troop.');return}
  state.snap=snapshot();state.phase='fight';state.time=0;state.lastDmg=0;state.fieldT=0;state.emptyT=[0,0];state.highSaid=false;state.paused=false;accum=0;
- banner('FIGHT!','',900);ui();
+ state.trayAway=true;banner('FIGHT!','',900);ui();
 }
 const EMPTY={u:[],m:[]};
 $('bFight').addEventListener('click',fight);
@@ -823,6 +863,7 @@ $('bReset').addEventListener('click',()=>{
  if(state.phase==='setup'){if(state.mode==='battle'){const s=snapshot();toSetup({u:s.u.filter(a=>a.team===1),m:s.m.filter(a=>a.team===1)})}else toSetup(EMPTY)}
  else toSetup(state.snap||EMPTY)});
 $('bMenu').addEventListener('click',showMenu);
+$('trayTab').addEventListener('click',()=>{state.trayAway=!state.trayAway;ui()});
 $('eAgain').addEventListener('click',()=>toSetup(state.snap||EMPTY));
 $('eNew').addEventListener('click',()=>{if(state.mode==='battle'){const s=state.snap||EMPTY;toSetup({u:s.u.filter(a=>a.team===0),m:s.m.filter(a=>a.team===0)});aiArmy(1);ui()}else toSetup(EMPTY)});
 $('eMenu').addEventListener('click',showMenu);
@@ -844,15 +885,15 @@ function buildMaps(){
 for(const b of document.querySelectorAll('.mode'))b.addEventListener('click',()=>{state.menuMode=b.dataset.m;for(const o of document.querySelectorAll('.mode'))o.classList.toggle('on',o===b)});
 let taps=0,tapT=0;$('title').addEventListener('click',()=>{const n=performance.now();taps=n-tapT<700?taps+1:1;tapT=n;if(taps>=7&&!state.cheat){state.cheat=true;$('byline').textContent='Test mode: every map is unlocked until you reload.';buildMaps()}});
 function startDemo(){
- state.demo=true;state.phase='setup';state.mode='sandbox';map=MAPDATA[MAPS[(Math.random()*MAPS.length)|0].id];layout();
+ state.demo=true;state.phase='setup';state.mode='sandbox';useMap(getMap(MAPS[(Math.random()*MAPS.length)|0].id,fitGW()));layout();
  units=[];mines=[];proj=[];fx=[];spent=[0,0];aiArmy(0);aiArmy(1);
  state.phase='fight';state.time=0;state.lastDmg=0;state.fieldT=0;state.emptyT=[0,0];state.paused=false;state.speed=1;
 }
 function showMenu(){state.screen='menu';document.body.classList.add('inmenu');$('end').classList.add('hidden');$('menu').classList.remove('hidden');buildMaps();state.hover=null;requestAnimationFrame(()=>{layout();startDemo()})}
 function startGame(mode,id){
- state.screen='game';state.demo=false;state.mode=mode;map=MAPDATA[id];
- document.body.classList.remove('inmenu');$('menu').classList.add('hidden');$('end').classList.add('hidden');
- units=[];mines=[];proj=[];fx=[];spent=[0,0];state.phase='setup';state.paused=false;state.speed=1;state.side=0;state.sel='soldier';state.snap=null;state.emptyT=[0,0];
+ state.screen='game';state.demo=false;state.mode=mode;
+ document.body.classList.remove('inmenu');useMap(getMap(id,fitGW()));$('menu').classList.add('hidden');$('end').classList.add('hidden');
+ units=[];mines=[];proj=[];fx=[];spent=[0,0];state.phase='setup';state.paused=false;state.speed=1;state.side=0;state.sel='soldier';state.snap=null;state.emptyT=[0,0];state.trayAway=false;
  const M=MAPS.find(m=>m.id===id);$('mapName').textContent=M.name;$('modeName').textContent=mode==='battle'?'Battle vs AI':'Sandbox';
  if(mode==='battle')aiArmy(1);
  buildCards();ui();requestAnimationFrame(layout);
