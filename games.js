@@ -16,7 +16,7 @@ window.GAMES = [
   {
     id: "spire-runner",
     title: "Spire Runner",
-    teaser: "Fly a stealth jet through the neon canyons of 2090. Dodge, climb, dive and boost your way to the Spire.",
+    teaser: "Fly a stealth jet through the neon canyons of 2090. Dodge, climb and dive past four bosses to reach the Spire.",
     tile: "games/spire-runner/tile.svg",
     showTitle: true,
     added: "2026-12-09"
