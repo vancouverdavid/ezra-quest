@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Ezra.Quest</title>
-<meta name="claude:search" content="A dark, neon-lit arcade website where each glowing tile opens a different browser game made by a young game designer. Looks like a rain-soaked futuristic city at night with a magical rune portal over the rooftops. Like a sci-fi mission-select screen or a game launcher.">
+<meta name="claude:search" content="A dark, neon-lit arcade website where each glowing tile opens a different browser game made by a young game designer. Looks like a rain-soaked futuristic city at night with a magical rune portal over the rooftops. Like a sci-fi mission-select screen or a game launcher. A retro glowing odometer near the bottom counts how many visitors have come.">
 <meta name="description" content="Browser games built by Ezra. Pick a mission and play.">
 <meta name="theme-color" content="#07060f">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -150,6 +150,41 @@ h1,h2{font-family:"Cinzel Decorative",Georgia,serif;font-weight:900;line-height:
 .tip strong{color:var(--ink)}
 .tip small{font-size:14px}
 </style>
+<style>
+.visits{display:flex;justify-content:center;padding-block:4px 30px}
+.odo{display:inline-flex;flex-direction:column;align-items:center;gap:9px;padding:14px 22px 12px;border:1px solid var(--line);border-radius:14px;background:var(--panel)}
+.odo .digits{display:flex;gap:5px}
+.odo .digits span{display:grid;place-items:center;width:30px;height:42px;font:700 26px/1 ui-monospace,Menlo,Consolas,monospace;border-radius:6px;background:#07060f;color:var(--cyan);text-shadow:0 0 10px #3ef0ffaa;box-shadow:inset 0 0 0 1px #3ef0ff40}
+.odo small{color:var(--soft);font-size:15px;font-weight:600}
+.odo img{height:22px;display:block}
+</style>
+<section class="visits wrap" id="visits" hidden>
+  <div class="odo"><div class="digits" id="digits" role="img"></div><small>pilots have visited Ezra.Quest</small></div>
+</section>
+<script>
+{
+  // Visitor counter: each browser is counted once (remembered in localStorage), later visits just read the total.
+  // Uses a free, no-signup counting service; no cookies. If it's unreachable the counter simply stays hidden.
+  const KEY = 'ezragames-ca-visitors', API = 'https://countapi.mileshilliard.com/api/v1/';
+  const box = document.getElementById('visits'), digits = document.getElementById('digits');
+  let seen = false; try { seen = localStorage.getItem('eq_counted') === '1'; } catch (e) {}
+  const remember = () => { try { localStorage.setItem('eq_counted', '1'); } catch (e) {} };
+  const show = n => {
+    if (!Number.isFinite(n) || n < 0) return fallback();
+    digits.innerHTML = [...String(n).padStart(5, '0')].map(d => `<span>${d}</span>`).join('');
+    digits.setAttribute('aria-label', `${n.toLocaleString()} visitors`); box.hidden = false;
+  };
+  const fallback = () => {
+    const img = new Image(); img.alt = 'Visitor count';
+    img.onload = () => { digits.replaceChildren(img); box.hidden = false; };
+    img.src = API + 'get/' + KEY + '/shield?text=visitors';
+  };
+  fetch(API + (seen ? 'get/' : 'hit/') + KEY, { cache: 'no-store' })
+    .then(r => r.ok ? r.json() : Promise.reject(r.status))
+    .then(d => { remember(); show(parseInt(d.value, 10)); })
+    .catch(() => { remember(); fallback(); });
+}
+</script>
 <footer class="tip wrap">
   <p><strong>Play it like an app:</strong> on an iPad or iPhone, tap Share, then Add to Home Screen.</p>
   <small>Games by Ezra · ezragames.ca</small>
