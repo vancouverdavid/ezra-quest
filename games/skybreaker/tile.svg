@@ -1,0 +1,117 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300">
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#2f5f93"/>
+      <stop offset=".55" stop-color="#8fb4d4"/>
+      <stop offset=".72" stop-color="#cfe0ee"/>
+    </linearGradient>
+    <radialGradient id="sun" cx=".5" cy=".5" r=".5">
+      <stop offset="0" stop-color="#fff6dc"/>
+      <stop offset=".3" stop-color="#ffe2a8" stop-opacity=".85"/>
+      <stop offset="1" stop-color="#ffd38a" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="water" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#4b6f88"/>
+      <stop offset="1" stop-color="#1b2c3b"/>
+    </linearGradient>
+    <radialGradient id="burn" cx=".5" cy=".5" r=".5">
+      <stop offset="0" stop-color="#ffffff"/>
+      <stop offset=".35" stop-color="#ffc27a"/>
+      <stop offset="1" stop-color="#ff8a3a" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="boom" cx=".5" cy=".5" r=".5">
+      <stop offset="0" stop-color="#fff3c4"/>
+      <stop offset=".45" stop-color="#ffa040"/>
+      <stop offset="1" stop-color="#ff6a20" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="smoke" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#ffffff" stop-opacity="0"/>
+      <stop offset="1" stop-color="#ffffff" stop-opacity=".85"/>
+    </linearGradient>
+  </defs>
+
+  <!-- sky and low arctic sun -->
+  <rect width="400" height="300" fill="url(#sky)"/>
+  <circle cx="92" cy="128" r="70" fill="url(#sun)"/>
+
+  <!-- far mountains -->
+  <path d="M0 165 L38 120 L62 140 L96 96 L128 136 L150 118 L182 150 L214 104 L246 140 L270 112 L300 146 L334 92 L366 132 L400 110 L400 190 L0 190 Z" fill="#a9bed0"/>
+  <path d="M96 96 L108 112 L100 110 L92 118 L86 108 Z M214 104 L226 120 L216 117 L208 124 L203 116 Z M334 92 L348 110 L336 106 L328 114 L322 106 Z" fill="#f4f8fb"/>
+
+  <!-- near fjord walls -->
+  <path d="M0 140 L44 96 L70 126 L104 172 L136 214 L0 300 Z" fill="#5d6a76"/>
+  <path d="M44 96 L62 118 L50 116 L38 128 L30 112 Z" fill="#eef4f8"/>
+  <path d="M0 196 L70 126 L104 172 L136 214 L0 300 Z" fill="#46525d"/>
+  <path d="M400 128 L356 94 L322 140 L290 186 L262 220 L400 300 Z" fill="#646f7b"/>
+  <path d="M356 94 L372 112 L360 110 L348 122 L342 108 Z" fill="#eef4f8"/>
+  <path d="M400 190 L322 140 L290 186 L262 220 L400 300 Z" fill="#4a5661"/>
+
+  <!-- snowy banks and the fjord -->
+  <path d="M0 230 L150 188 L250 188 L400 236 L400 300 L0 300 Z" fill="#e2eaf1"/>
+  <path d="M150 188 L250 188 L330 300 L70 300 Z" fill="url(#water)"/>
+  <path d="M168 214 l14 -3 l10 3 l-12 3 z M218 236 l18 -4 l14 4 l-16 4 z M150 258 l20 -4 l16 5 l-20 4 z" fill="#e9f3fb" opacity=".9"/>
+  <!-- pines -->
+  <g fill="#2b4636">
+    <path d="M34 238 l8 -26 l8 26 z M58 232 l6 -20 l6 20 z M112 210 l5 -16 l5 16 z M300 214 l5 -17 l5 17 z M340 236 l8 -26 l8 26 z M366 244 l7 -22 l7 22 z"/>
+  </g>
+  <g fill="#f2f6fa">
+    <path d="M38 222 l4 -10 l4 10 z M61 220 l3 -8 l3 8 z M344 222 l4 -10 l4 10 z"/>
+  </g>
+
+  <!-- enemy fighter going down in flames, pilot safely under a chute -->
+  <circle cx="290" cy="96" r="20" fill="url(#boom)"/>
+  <path d="M270 92 L286 88 L296 94 L282 98 Z M282 88 L292 80 L290 90 Z" fill="#2c3138"/>
+  <path d="M296 94 q18 10 34 -2" fill="none" stroke="#3a3d42" stroke-width="6" stroke-linecap="round" opacity=".5"/>
+  <g transform="translate(318 58)">
+    <path d="M-11 0 a11 8 0 0 1 22 0 z" fill="#ff7a1a"/>
+    <path d="M-11 0 L0 14 L11 0 M-4 0 L0 14 L4 0" fill="none" stroke="#3a3d42" stroke-width=".8"/>
+    <rect x="-1.6" y="13" width="3.2" height="5" rx="1" fill="#3c4a38"/>
+  </g>
+
+  <!-- second bandit ahead, with missile smoke curving in -->
+  <path d="M232 120 L244 116 L252 121 L242 124 Z M241 116 L248 110 L247 118 Z" fill="#2c3138"/>
+  <path d="M206 168 C 214 150, 226 132, 240 122" fill="none" stroke="url(#smoke)" stroke-width="4" stroke-linecap="round"/>
+  <circle cx="240" cy="122" r="3" fill="#fff2c0"/>
+
+  <!-- tracers -->
+  <path d="M188 160 L170 116 M212 160 L224 118" stroke="#fff0b0" stroke-width="2" stroke-linecap="round" opacity=".9"/>
+
+  <!-- Ezra's CF-18 Hornet, seen from behind and banking -->
+  <g transform="translate(200 168) rotate(-12)">
+    <!-- wings -->
+    <path d="M-8 4 L-86 22 L-88 28 L-10 16 Z" fill="#8f99a2"/>
+    <path d="M8 4 L86 22 L88 28 L10 16 Z" fill="#7f8992"/>
+    <!-- wingtip missiles -->
+    <rect x="-94" y="19" width="10" height="4" rx="2" fill="#f4f6f8"/>
+    <rect x="84" y="19" width="10" height="4" rx="2" fill="#f4f6f8"/>
+    <!-- tailplanes -->
+    <path d="M-12 18 L-40 28 L-40 32 L-12 26 Z M12 18 L40 28 L40 32 L12 26 Z" fill="#6b747c"/>
+    <!-- fuselage + engines -->
+    <ellipse cx="0" cy="10" rx="16" ry="12" fill="#98a2ab"/>
+    <circle cx="-8" cy="18" r="7.5" fill="#3b3f44"/>
+    <circle cx="8" cy="18" r="7.5" fill="#3b3f44"/>
+    <circle cx="-8" cy="18" r="12" fill="url(#burn)"/>
+    <circle cx="8" cy="18" r="12" fill="url(#burn)"/>
+    <circle cx="-8" cy="18" r="3.4" fill="#ffffff"/>
+    <circle cx="8" cy="18" r="3.4" fill="#ffffff"/>
+    <!-- canopy -->
+    <ellipse cx="0" cy="-2" rx="6" ry="4.5" fill="#18222e"/>
+    <!-- twin canted tails with maple leaves -->
+    <path d="M-6 6 L-20 -26 L-14 -27 L-1 4 Z" fill="#8a949d"/>
+    <path d="M6 6 L20 -26 L14 -27 L1 4 Z" fill="#7d8790"/>
+    <path d="M-13 -14 l1.2 -3 l1 1.5 l1.4 -1 l-.2 2 l1.6 .2 l-1.4 1.2 l.6 1.4 l-1.6 -.4 l-.2 1.8 l-1 -1.6 l-1.2 1 l.2 -1.6 l-1.6 -.6 l1.6 -.8 z" fill="#d52b1e"/>
+    <path d="M13 -14 l1.2 -3 l1 1.5 l1.4 -1 l-.2 2 l1.6 .2 l-1.4 1.2 l.6 1.4 l-1.6 -.4 l-.2 1.8 l-1 -1.6 l-1.2 1 l.2 -1.6 l-1.6 -.6 l1.6 -.8 z" fill="#d52b1e"/>
+    <!-- RCAF roundels -->
+    <g transform="translate(-54 17)"><circle r="5.5" fill="#24408f"/><circle r="4" fill="#f4f6f8"/><circle r="1.9" fill="#d52b1e"/></g>
+    <g transform="translate(54 17)"><circle r="5.5" fill="#24408f"/><circle r="4" fill="#f4f6f8"/><circle r="1.9" fill="#d52b1e"/></g>
+    <!-- nav lights -->
+    <circle cx="-88" cy="25" r="2.5" fill="#ff4040"/><circle cx="88" cy="25" r="2.5" fill="#40ff70"/>
+  </g>
+
+  <!-- falling snow -->
+  <g fill="#ffffff" opacity=".85">
+    <circle cx="30" cy="40" r="1.4"/><circle cx="76" cy="70" r="1"/><circle cx="140" cy="30" r="1.2"/><circle cx="170" cy="80" r="1"/>
+    <circle cx="252" cy="44" r="1.3"/><circle cx="360" cy="40" r="1.1"/><circle cx="384" cy="86" r="1.4"/><circle cx="20" cy="110" r="1"/>
+    <circle cx="120" cy="150" r="1.2"/><circle cx="276" cy="150" r="1"/><circle cx="350" cy="170" r="1.3"/><circle cx="60" cy="180" r="1.1"/>
+  </g>
+</svg>

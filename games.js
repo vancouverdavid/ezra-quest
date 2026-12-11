@@ -14,6 +14,14 @@
 
 window.GAMES = [
   {
+    id: "skybreaker",
+    title: "Skybreaker",
+    teaser: "Fly a Canadian Hornet up a frozen fjord, dogfight with missiles and flares, then bomb the Director's Blackout Array. Earn coins for new jets, up to the legendary B-2.",
+    tile: "games/skybreaker/tile.svg",
+    showTitle: true,
+    added: "2026-12-10"
+  },
+  {
     id: "high-ground",
     title: "High Ground",
     teaser: "A notebook-doodle battle. Pick your army to suit the ground, from rivers and swamps to the Moon, then watch them fight.",
