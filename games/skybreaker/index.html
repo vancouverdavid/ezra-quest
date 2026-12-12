@@ -6,7 +6,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="theme-color" content="#0b1420">
 <title>Skybreaker</title>
-<meta name="claude:search" content="Skybreaker is a 3D jet dogfighting game played in the browser. The player types or rolls a random call sign, then flies a grey fighter jet with maple-leaf markings through a snowy low-poly fjord, shooting down waves of enemy fighters whose pilots parachute to safety. It plays like an arcade rail shooter in the style of Star Fox, with touch controls for tablets and keyboard controls for computers. Players lock on with homing missiles and dodge enemy missiles with flares and barrel rolls. The mission ends with a bomb run: a bombsight window slides up and the player lines up a falling bomb on a giant enemy radar dish. Coins earned in missions buy new jets and upgrades in a hangar, and a campaign map shows the missions.">
+<meta name="claude:search" content="Skybreaker is a 3D jet dogfighting game played in the browser. The player types or rolls a random call sign, then flies a grey fighter jet with maple-leaf markings through a snowy low-poly fjord, shooting down waves of enemy fighters whose pilots parachute to safety. It plays like an arcade rail shooter in the style of Star Fox, with touch controls for tablets and keyboard controls for computers. Players lock on with homing missiles and dodge enemy missiles with flares and barrel rolls. The mission ends with a bomb run: a bombsight window slides up and the player lines up a falling bomb on a giant enemy target. A four-mission campaign runs from a frozen fjord through volcano islands and a desert canyon to a flying-fortress boss above the clouds. Coins earned in missions buy new jets and upgrades in a hangar, and a campaign map shows the missions.">
 
 <style>
   :root { --ice:#9fe3ff; --ice2:#d9f4ff; --red:#ff4d4d; --maple:#d52b1e; --panel:rgba(8,16,28,.82); --line:rgba(159,227,255,.28); }
@@ -202,7 +202,8 @@
 <div id="settings" class="screen hidden">
   <div class="card">
     <h2>SETTINGS</h2>
-    <div class="toggle"><span>Sound</span><button id="tSound"></button></div>
+    <div class="toggle"><span>Sound effects</span><button id="tSound"></button></div>
+    <div class="toggle"><span>Music</span><button id="tMusic"></button></div>
     <div class="toggle"><span>Invert up / down<br><small style="color:#9fb3c4;font-weight:400">Pilot style: push up to dive</small></span><button id="tInvert"></button></div>
     <div class="toggle"><span>Graphics</span><button id="tGfx"></button></div>
     <div class="ctlhead">TOUCH CONTROLS</div>
@@ -292,7 +293,7 @@ const store = {
   get(k, d) { try { const v = localStorage.getItem('skybreaker_' + k); return v === null ? d : JSON.parse(v); } catch (e) { return d; } },
   set(k, v) { try { localStorage.setItem('skybreaker_' + k, JSON.stringify(v)); } catch (e) {} }
 };
-const settings = Object.assign({ invert: false, sound: true, gfx: 'high' }, store.get('settings', {}));
+const settings = Object.assign({ invert: false, sound: true, music: true, gfx: 'high' }, store.get('settings', {}));
 const saveSettings = () => store.set('settings', settings);
 
 /* =========================================================
@@ -340,6 +341,7 @@ function initAudio() {
     const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
     const ctx = new AC(); audio.ctx = ctx;
     audio.master = ctx.createGain(); audio.master.gain.value = settings.sound ? 0.8 : 0; audio.master.connect(ctx.destination);
+    music.gain = ctx.createGain(); music.gain.gain.value = settings.music ? 0.5 : 0; music.gain.connect(audio.master); music.nextT = ctx.currentTime + 0.1;
     const len = ctx.sampleRate * 2, buf = ctx.createBuffer(1, len, ctx.sampleRate), d = buf.getChannelData(0);
     for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
     audio.noise = buf;
@@ -416,14 +418,13 @@ const sun = new THREE.DirectionalLight(0xfff1de, 2.3); scene.add(sun); scene.add
 const SUN_DIR = new THREE.Vector3(-0.42, 0.1, -1).normalize();
 const sky = new THREE.Mesh(new THREE.SphereGeometry(1300, 32, 16), new THREE.ShaderMaterial({
   side: THREE.BackSide, depthWrite: false, fog: false,
-  uniforms: { sunDir: { value: SUN_DIR } },
+  uniforms: { sunDir: { value: SUN_DIR }, horizon: { value: new THREE.Color(0.725, 0.812, 0.886) }, top: { value: new THREE.Color(0.36, 0.55, 0.76) }, sunCol: { value: new THREE.Color(1.0, 0.84, 0.62) } },
   vertexShader: `varying vec3 vDir; void main(){ vDir = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }`,
-  fragmentShader: `uniform vec3 sunDir; varying vec3 vDir;
+  fragmentShader: `uniform vec3 sunDir; uniform vec3 horizon; uniform vec3 top; uniform vec3 sunCol; varying vec3 vDir;
     void main(){ float h = vDir.y;
-      vec3 horizon = vec3(0.725,0.812,0.886); vec3 top = vec3(0.36,0.55,0.76);
       vec3 col = mix(horizon, top, smoothstep(0.0, 0.5, h));
       float s = max(dot(normalize(vDir), sunDir), 0.0);
-      col += vec3(1.0,0.84,0.62) * pow(s, 60.0) * 1.1 + vec3(1.0,0.78,0.55) * pow(s, 6.0) * 0.16;
+      col += sunCol * pow(s, 60.0) * 1.1 + sunCol * pow(s, 6.0) * 0.16;
       gl_FragColor = vec4(col, 1.0); }`
 }));
 sky.renderOrder = -1; scene.add(sky);
@@ -463,7 +464,10 @@ function fin(pts, thick, mat) {
   const m = plate(pts, thick, mat); m.geometry.rotateZ(Math.PI / 2); return m;
 }
 function lathe(profile, mat, sx = 1, sy = 1, seg = 12) { // profile [[radius, along]] nose at +along -> rotated to -z
-  const g = new THREE.LatheGeometry(profile.map(([r, y]) => new THREE.Vector2(r, y)), seg);
+  const pts = profile.slice();
+  if (pts[0][0] > 0.01) pts.unshift([0, pts[0][1]]);                       // close the tail end (no see-through tube)
+  if (pts[pts.length - 1][0] > 0.01) pts.push([0, pts[pts.length - 1][1]]); // and the nose end
+  const g = new THREE.LatheGeometry(pts.map(([r, y]) => new THREE.Vector2(r, y)), seg);
   g.rotateX(-Math.PI / 2); const m = new THREE.Mesh(g, mat); m.scale.set(sx, sy, 1); return m;
 }
 const LEAF = (() => {
@@ -505,6 +509,7 @@ function bake(root) {
     const pos = new Float32Array(n * 3), nor = new Float32Array(n * 3); let off = 0;
     for (const g of geos) { pos.set(g.attributes.position.array, off * 3); nor.set(g.attributes.normal.array, off * 3); off += g.attributes.position.count; }
     const bg = new THREE.BufferGeometry(); bg.setAttribute('position', new THREE.BufferAttribute(pos, 3)); bg.setAttribute('normal', new THREE.BufferAttribute(nor, 3));
+    if (mat.flatShading) { mat.side = THREE.DoubleSide; mat.needsUpdate = true; }
     root.add(new THREE.Mesh(bg, mat));
   }
 }
@@ -512,7 +517,8 @@ function bake(root) {
 /* ---------- shared jet parts ---------- */
 const jetMat = c => new THREE.MeshStandardMaterial({ color: c, roughness: 0.55, metalness: 0.25, flatShading: true });
 const GLASS = new THREE.MeshStandardMaterial({ color: 0x18222e, roughness: 0.12, metalness: 0.9 });
-const NOZ_MAT = new THREE.MeshStandardMaterial({ color: 0x3b3f44, roughness: 0.4, metalness: 0.8 });
+const NOZ_MAT = new THREE.MeshStandardMaterial({ color: 0x3b3f44, roughness: 0.4, metalness: 0.8, side: THREE.DoubleSide });
+const NOZ_WALL = new THREE.MeshBasicMaterial({ color: 0x1a1c1f, side: THREE.DoubleSide });
 function addBurners(root, list) {
   const burners = [];
   for (const [x, y, z, r] of list) {
@@ -523,6 +529,7 @@ function addBurners(root, list) {
     outer.position.set(x, y, z); inner.position.set(x, y, z); outer.userData.keep = inner.userData.keep = true;
     root.add(outer, inner); burners.push(outer, inner); addGlow(root, 0xffb070, r * 2.9, x, y, z + 0.15);
     const noz = new THREE.Mesh(new THREE.CylinderGeometry(r * 0.86, r * 0.74, 0.7, 10, 1, true).rotateX(Math.PI / 2), NOZ_MAT); noz.position.set(x, y, z - 0.3); root.add(noz);
+    const wall = new THREE.Mesh(new THREE.CircleGeometry(r * 0.8, 12), NOZ_WALL); wall.position.set(x, y, z - 0.55); root.add(wall);
   }
   root.userData.burners = burners;
 }
@@ -604,13 +611,14 @@ function makeHornet() {
   const body = new THREE.MeshStandardMaterial({ color: 0x8f99a2, roughness: 0.55, metalness: 0.25, flatShading: true });
   const dark = new THREE.MeshStandardMaterial({ color: 0x5f6870, roughness: 0.6, metalness: 0.3, flatShading: true });
   const glass = new THREE.MeshStandardMaterial({ color: 0x18222e, roughness: 0.12, metalness: 0.9 });
-  const metal = new THREE.MeshStandardMaterial({ color: 0x3b3f44, roughness: 0.4, metalness: 0.8 });
+  const metal = new THREE.MeshStandardMaterial({ color: 0x3b3f44, roughness: 0.4, metalness: 0.8, side: THREE.DoubleSide });
   const fus = lathe([[0.9, -6.2], [1.08, -5.6], [1.12, -4], [1.05, -2], [1.02, 1], [0.92, 3], [0.68, 4.8], [0.34, 6.2], [0.02, 7.3]], body, 1.25, 0.82);
   root.add(fus);
   const radome = lathe([[0.36, 6.15], [0.2, 6.8], [0.02, 7.32]], dark, 1.25, 0.82); root.add(radome);
   for (const s of [-1, 1]) {
     const nac = new THREE.Mesh(new THREE.CylinderGeometry(0.56, 0.5, 5.4, 10).rotateX(Math.PI / 2), body); nac.position.set(0.62 * s, -0.15, 3.9); root.add(nac);
     const noz = new THREE.Mesh(new THREE.CylinderGeometry(0.47, 0.4, 0.7, 10, 1, true).rotateX(Math.PI / 2), metal); noz.position.set(0.62 * s, -0.15, 6.85); root.add(noz);
+    const wall = new THREE.Mesh(new THREE.CircleGeometry(0.42, 12), new THREE.MeshBasicMaterial({ color: 0x1a1c1f, side: THREE.DoubleSide })); wall.position.set(0.62 * s, -0.15, 6.62); root.add(wall);
   }
   const wingR = [[0.9, -1.0], [6.3, 2.2], [6.3, 3.3], [0.9, 3.6]];
   root.add(plate(wingR, 0.13, body), plate(mirror(wingR), 0.13, body));
@@ -654,6 +662,53 @@ const WOLF_DARK = new THREE.MeshStandardMaterial({ color: 0x2c3138, roughness: 0
 const WOLF_RED = new THREE.MeshStandardMaterial({ color: 0xb01e26, roughness: 0.5, metalness: 0.2, flatShading: true });
 const WOLF_GLASS = new THREE.MeshStandardMaterial({ color: 0x9a6a18, roughness: 0.15, metalness: 0.9 });
 const matBlack = new THREE.MeshBasicMaterial({ color: 0x0b0d10, side: THREE.DoubleSide });
+const PAINT = { m1: [0x454c55, 0x2c3138, 0xb01e26, 0x9a6a18], m2: [0x2b2a2f, 0x151517, 0xff6a1a, 0xffa040], m3: [0xb89c6a, 0x5c4a2e, 0x3f6e3a, 0x2e5a7a], m4: [0x3d3252, 0x1c1726, 0xd4a017, 0xb050ff] };
+function paintEnemies(id) {
+  const P = PAINT[id] || PAINT.m1;
+  for (const e of enemies) { e.model.userData.body.color.setHex(P[0]); e.droneM.userData.body.color.setHex(P[1]); }
+  WOLF_DARK.color.setHex(P[1]); WOLF_RED.color.setHex(P[2]); WOLF_GLASS.color.setHex(P[3]);
+}
+/* ---------- Varrakan attack drone ---------- */
+function makeDrone() {
+  const root = new THREE.Group();
+  const body = new THREE.MeshStandardMaterial({ color: 0x3a3f36, roughness: 0.5, metalness: 0.4, flatShading: true, emissive: 0x000000 });
+  const core = new THREE.Mesh(new THREE.IcosahedronGeometry(0.9, 0), body); core.scale.set(1.3, 0.6, 1.3); root.add(core);
+  const rotorM = new THREE.MeshBasicMaterial({ color: 0xcfd6dd, transparent: true, opacity: 0.35, depthWrite: false, side: THREE.DoubleSide });
+  for (let k = 0; k < 4; k++) {
+    const a = Math.PI / 4 + k * Math.PI / 2;
+    const arm = new THREE.Mesh(new THREE.BoxGeometry(2.7, 0.18, 0.3), WOLF_DARK); arm.rotation.y = a; root.add(arm);
+    const rotor = new THREE.Mesh(new THREE.CircleGeometry(0.8, 14).rotateX(-Math.PI / 2), rotorM); rotor.position.set(Math.cos(a) * 1.35, 0.16, -Math.sin(a) * 1.35); root.add(rotor);
+  }
+  addGlow(root, 0xff2a2a, 1.8, 0, 0, -1.0);
+  root.scale.setScalar(1.15); root.userData.body = body; return root;
+}
+/* ---------- the rival mercenary's jet: black, forward-swept, purple ---------- */
+function makeRival() {
+  const root = new THREE.Group();
+  const body = new THREE.MeshStandardMaterial({ color: 0x1d1c26, roughness: 0.45, metalness: 0.5, flatShading: true, emissive: 0x000000 });
+  const purple = new THREE.MeshBasicMaterial({ color: 0xb14dff, side: THREE.DoubleSide });
+  root.add(lathe([[0.85, -5.6], [1.0, -4.6], [1.05, -2], [0.95, 1], [0.8, 3], [0.5, 4.8], [0.2, 6.4], [0.02, 7.6]], body, 1.15, 0.8));
+  const wingR = [[0.9, 1.4], [6.0, -1.4], [6.0, -0.5], [0.9, 3.8]];
+  root.add(plate(wingR, 0.14, body), plate(mirror(wingR), 0.14, body));
+  const strR = [[3.0, -0.05], [5.9, -1.3], [5.9, -0.95], [3.0, 0.45]];
+  const s1 = plate(strR, 0.18, purple), s2 = plate(mirror(strR), 0.18, purple); root.add(s1, s2);
+  const canR = [[0.6, -4.4], [2.2, -3.6], [2.2, -3.1], [0.6, -3.2]]; root.add(plate(canR, 0.1, body), plate(mirror(canR), 0.1, body));
+  for (const sx of [-1, 1]) {
+    const t = fin([[0, 3.0], [2.8, 4.8], [2.8, 5.6], [0, 6.0]], 0.12, body); t.position.set(1.0 * sx, 0.4, 0); t.rotation.z = -0.42 * sx; root.add(t);
+    const tip = fin([[2.0, 4.25], [2.82, 4.82], [2.82, 5.62], [2.0, 5.75]], 0.14, purple); tip.position.copy(t.position); tip.rotation.z = t.rotation.z; root.add(tip);
+  }
+  const canopy = new THREE.Mesh(new THREE.SphereGeometry(1, 14, 8), new THREE.MeshStandardMaterial({ color: 0x5a1a8a, roughness: 0.1, metalness: 0.9 }));
+  canopy.scale.set(0.45, 0.42, 1.3); canopy.position.set(0, 0.58, -3); root.add(canopy);
+  let flame = null;
+  for (const sx of [-0.55, 0.55]) {
+    const f = new THREE.Mesh(new THREE.ConeGeometry(0.45, 2.6, 10, 1, true).rotateX(Math.PI / 2).translate(0, 0, 1.3),
+      new THREE.MeshBasicMaterial({ color: 0xc070ff, transparent: true, opacity: 0.85, blending: THREE.AdditiveBlending, depthWrite: false }));
+    f.position.set(sx, 0, 6.5); f.userData.keep = true; root.add(f); flame = flame || f;
+    addGlow(root, 0xb14dff, 2.4, sx, 0, 6.8);
+  }
+  root.scale.setScalar(0.62); bake(root);
+  root.userData.body = body; root.userData.flame = flame; return root;
+}
 function makeWolfhound() {
   const root = new THREE.Group();
   const body = new THREE.MeshStandardMaterial({ color: 0x454c55, roughness: 0.55, metalness: 0.3, flatShading: true, emissive: 0x000000 });
@@ -674,6 +729,7 @@ function makeWolfhound() {
   }
   const canopy = new THREE.Mesh(new THREE.SphereGeometry(1, 14, 8), WOLF_GLASS); canopy.scale.set(0.45, 0.42, 1.3); canopy.position.set(0, 0.6, -2.8); root.add(canopy);
   const noz = new THREE.Mesh(new THREE.CylinderGeometry(0.62, 0.5, 0.9, 10, 1, true).rotateX(Math.PI / 2), WOLF_DARK); noz.position.set(0, 0, 6.1); root.add(noz);
+  const wall = new THREE.Mesh(new THREE.CircleGeometry(0.55, 12), new THREE.MeshBasicMaterial({ color: 0x1a1c1f, side: THREE.DoubleSide })); wall.position.set(0, 0, 5.8); root.add(wall);
   const flame = new THREE.Mesh(new THREE.ConeGeometry(0.5, 2.4, 10, 1, true).rotateX(Math.PI / 2).translate(0, 0, 1.2),
     new THREE.MeshBasicMaterial({ color: 0xff5a2a, transparent: true, opacity: 0.8, blending: THREE.AdditiveBlending, depthWrite: false }));
   flame.position.set(0, 0, 6.5); flame.userData.keep = true; root.add(flame);
@@ -686,38 +742,83 @@ function makeWolfhound() {
 /* =========================================================
    WORLD: the Frostmark fjord
    ========================================================= */
-const ground = new THREE.Mesh(new THREE.PlaneGeometry(1600, 2000).rotateX(-Math.PI / 2),
-  new THREE.MeshStandardMaterial({ color: 0xdfe7ee, roughness: 0.95 }));
+const groundMat = new THREE.MeshStandardMaterial({ color: 0xdfe7ee, roughness: 0.95 });
+const ground = new THREE.Mesh(new THREE.PlaneGeometry(1600, 2000).rotateX(-Math.PI / 2), groundMat);
 scene.add(ground);
-const water = new THREE.Mesh(new THREE.PlaneGeometry(56, 2000).rotateX(-Math.PI / 2),
-  new THREE.MeshStandardMaterial({ color: 0x35546a, roughness: 0.18, metalness: 0.45 }));
+const waterMat = new THREE.MeshStandardMaterial({ color: 0x35546a, roughness: 0.18, metalness: 0.45 });
+const water = new THREE.Mesh(new THREE.PlaneGeometry(56, 2000).rotateX(-Math.PI / 2), waterMat);
 water.position.y = 0.06; scene.add(water);
 
-function makeMountainGeo(seed) {
-  const rnd = mulberry32(seed);
-  let g = new THREE.ConeGeometry(1, 1, 10, 5, true); g.translate(0, 0.5, 0);
+// ---- every world's look: sky, fog, light, ground, terrain layout, particles ----
+const ENV = {
+  m1: { horizon: 0xb9cfe2, top: 0x5c8cc2, sun: 0xffd69e, fog: [150, 760], hemi: [0xe4efff, 0x7f8c99, 1.35], light: [0xfff1de, 2.3],
+    ground: [0xdfe7ee, 0.95, 0], water: [0x35546a, 0.18, 0.45], trees: true, floes: true, rocks: [0x5b6671, 1],
+    lay: { r: [34, 95], h: [70, 175], gap: 34, spread: 90, y: -2 }, part: { color: 0xffffff, size: 0.5, opacity: 0.9, fall: 5, drift: 3 } },
+  m2: { horizon: 0xc48a6c, top: 0x3a2f3e, sun: 0xff9a4a, fog: [110, 620], hemi: [0xffc9a0, 0x2a2020, 1.15], light: [0xffb070, 2.1],
+    ground: [0x1c2a33, 0.3, 0.35], water: null, trees: false, floes: false, rocks: [0x232326, 2.2], volcano: true,
+    lay: { r: [30, 85], h: [55, 150], gap: 36, spread: 130, y: -6 }, part: { color: 0x9a8f8a, size: 0.45, opacity: 0.8, fall: 2, drift: 6 } },
+  m3: { horizon: 0xf0d2a0, top: 0x4f8fcf, sun: 0xfff2c8, fog: [140, 700], hemi: [0xfff0d8, 0xb08850, 1.3], light: [0xfff0d0, 2.6],
+    ground: [0xd9b77a, 1, 0], water: [0xb48f58, 1, 0], trees: false, floes: false, rocks: [0xa86a3e, 1.3],
+    lay: { r: [22, 55], h: [35, 85], gap: 28, spread: 45, y: -1 }, part: { color: 0xe6c793, size: 0.35, opacity: 0.55, fall: 0.6, drift: 14 } },
+  m4: { horizon: 0xf6b48c, top: 0x3c2f6e, sun: 0xffcf8a, fog: [200, 900], hemi: [0xffe0d0, 0x8a6a9a, 1.3], light: [0xffd0a0, 2.4],
+    ground: [0xeadcec, 1, 0], water: null, trees: false, floes: false, rocks: null,
+    lay: { r: [30, 75], h: [18, 40], gap: 40, spread: 170, y: -12 }, part: { color: 0xffffff, size: 1.1, opacity: 0.35, fall: 0, drift: 0 } }
+};
+let curWorld = 'm1', FLOOR_Y = 0.06, shadowK = 1;
+const hexC = h => new THREE.Color(h);
+function faceColors(g, rnd, pickCol) {
+  const p = g.attributes.position, cols = new Float32Array(p.count * 3);
+  for (let i = 0; i < p.count; i += 3) {
+    const h = (p.getY(i) + p.getY(i + 1) + p.getY(i + 2)) / 3, c = pickCol(h, rnd());
+    for (let k = 0; k < 3; k++) { cols[(i + k) * 3] = c.r; cols[(i + k) * 3 + 1] = c.g; cols[(i + k) * 3 + 2] = c.b; }
+  }
+  g.setAttribute('color', new THREE.BufferAttribute(cols, 3)); g.computeVertexNormals(); return g;
+}
+function jagged(g, rnd, amtR, amtH) {
   const pos = g.attributes.position, cache = new Map();
   for (let i = 0; i < pos.count; i++) {
     const x = pos.getX(i), y = pos.getY(i), z = pos.getZ(i);
     const key = x.toFixed(3) + ',' + y.toFixed(3) + ',' + z.toFixed(3);
     let d = cache.get(key);
-    if (!d) { d = { r: 1 + (rnd() - 0.5) * 0.5, h: (y > 0.02 && y < 0.98) ? (rnd() - 0.5) * 0.12 : 0 }; cache.set(key, d); }
+    if (!d) { d = { r: 1 + (rnd() - 0.5) * amtR, h: (y > 0.02 && y < 0.98) ? (rnd() - 0.5) * amtH : 0 }; cache.set(key, d); }
     pos.setXYZ(i, x * d.r, y + d.h, z * d.r);
   }
-  g = g.toNonIndexed();
-  const p = g.attributes.position, cols = new Float32Array(p.count * 3), snowLine = 0.3 + rnd() * 0.25;
-  const rock = new THREE.Color(0x56616c), rock2 = new THREE.Color(0x6f7a84), snow = new THREE.Color(0xf2f6fa), snow2 = new THREE.Color(0xd6e2ee), c = new THREE.Color();
-  for (let i = 0; i < p.count; i += 3) {
-    const h = (p.getY(i) + p.getY(i + 1) + p.getY(i + 2)) / 3;
-    const n = rnd();
-    if (h > snowLine + (n - 0.5) * 0.18) c.copy(n > 0.5 ? snow : snow2); else c.copy(n > 0.5 ? rock : rock2);
-    for (let k = 0; k < 3; k++) { cols[(i + k) * 3] = c.r; cols[(i + k) * 3 + 1] = c.g; cols[(i + k) * 3 + 2] = c.b; }
-  }
-  g.setAttribute('color', new THREE.BufferAttribute(cols, 3));
-  g.computeVertexNormals();
-  return g;
+  return g.toNonIndexed();
 }
-const mtnGeos = [0, 1, 2, 3, 4, 5].map(i => makeMountainGeo(i * 977 + 13));
+const PAL = {
+  m1: { rock: [hexC(0x56616c), hexC(0x6f7a84)], cap: [hexC(0xf2f6fa), hexC(0xd6e2ee)] },
+  m2: { rock: [hexC(0x2a2b30), hexC(0x35363b)], ash: [hexC(0x4a4342), hexC(0x3a3537)], lava: [hexC(0xff5a1a), hexC(0xe0461a)] },
+  m3: { bands: [0xa4532f, 0xc06a3c, 0xd88f56, 0xb85f36, 0xe2ad6e].map(hexC), top: hexC(0xd9a868) },
+  m4: { hi: [hexC(0xfdf8fd), hexC(0xf3eaf6)], lo: [hexC(0xe2d1ea), hexC(0xd3bfdf)] }
+};
+function terrainGeo(w, seed) {
+  const rnd = mulberry32(seed);
+  if (w === 'm3') { // flat-topped desert mesa with coloured rock bands
+    const g = jagged(new THREE.CylinderGeometry(0.8, 1, 1, 9, 6).translate(0, 0.5, 0), rnd, 0.22, 0.05), P = PAL.m3, off = rnd() * 5;
+    return faceColors(g, rnd, (h, n) => h > 0.985 ? P.top : P.bands[Math.floor(h * 7 + off + n * 0.35) % 5]);
+  }
+  if (w === 'm4') { // a lumpy cumulus cloud heap
+    const parts = [];
+    for (let i = 0; i < 6; i++) {
+      const b = new THREE.IcosahedronGeometry(1, 1).toNonIndexed(), sc = 0.35 + rnd() * 0.35;
+      b.scale(sc * 1.3, sc, sc * 1.1); b.translate((rnd() - 0.5) * 1.3, sc * 0.55 + rnd() * 0.3, (rnd() - 0.5) * 1.0); parts.push(b);
+    }
+    let n = 0; for (const b of parts) n += b.attributes.position.array.length;
+    const arr = new Float32Array(n); let o = 0; for (const b of parts) { arr.set(b.attributes.position.array, o); o += b.attributes.position.array.length; }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(arr, 3));
+    const P = PAL.m4; return faceColors(g, rnd, (h, nn) => h > 0.45 ? P.hi[nn > 0.5 ? 0 : 1] : P.lo[nn > 0.5 ? 0 : 1]);
+  }
+  const g = jagged(new THREE.ConeGeometry(1, 1, 10, 5, true).translate(0, 0.5, 0), rnd, 0.5, 0.12);
+  if (w === 'm2') { // volcano: basalt, ash, glowing crater
+    const P = PAL.m2, top = 0.84 + rnd() * 0.06;
+    return faceColors(g, rnd, (h, n) => h > top ? P.lava[n > 0.5 ? 0 : 1] : h > 0.55 + n * 0.1 ? P.ash[n > 0.5 ? 0 : 1] : P.rock[n > 0.5 ? 0 : 1]);
+  }
+  const P = PAL.m1, sl = 0.3 + rnd() * 0.25;
+  return faceColors(g, rnd, (h, n) => h > sl + (n - 0.5) * 0.18 ? P.cap[n > 0.5 ? 0 : 1] : P.rock[n > 0.5 ? 0 : 1]);
+}
+const geoCache = {};
+const terrainGeos = id => geoCache[id] || (geoCache[id] = [0, 1, 2, 3, 4, 5].map(i => terrainGeo(id, i * 977 + 13)));
+let mtnGeos = terrainGeos('m1');
 const mtnMat = new THREE.MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: 0.92 });
 const treeGeo = new THREE.ConeGeometry(1.7, 6.5, 6).translate(0, 3.25, 0);
 const capGeo = new THREE.ConeGeometry(1.05, 2.6, 6).translate(0, 5.4, 0);
@@ -736,27 +837,34 @@ function setInst(mesh, i, x, y, z, sx, sy, sz, ry) {
   tmpM.compose(tmpP, tmpQ, tmpS); mesh.setMatrixAt(i, tmpM);
 }
 function layoutChunk(c) {
-  for (const m of c.mountains) {
-    const side = Math.random() < 0.5 ? -1 : 1;
-    const r = rand(34, 95), h = rand(70, 175) * (r < 50 ? 1.15 : 1);
+  const E = ENV[curWorld], L = E.lay;
+  c.mountains.forEach((m, i) => {
+    const side = Math.random() < 0.5 ? -1 : 1, r = rand(L.r[0], L.r[1]), h = rand(L.h[0], L.h[1]) * (curWorld === 'm1' && r < 50 ? 1.15 : 1);
     m.geometry = mtnGeos[(Math.random() * mtnGeos.length) | 0];
     m.scale.set(r, h, r * rand(0.8, 1.2));
-    m.position.set(side * (34 + r + rand(0, 90)), -2, -rand(0, CHUNK));
+    m.position.set(side * (L.gap + r + rand(0, L.spread)), L.y, -rand(0, CHUNK));
     m.rotation.y = rand(0, Math.PI * 2);
-  }
+    const gl = c.glows[i]; gl.visible = !!E.volcano;
+    if (E.volcano) { gl.position.set(m.position.x, L.y + h * 0.96, m.position.z); gl.scale.setScalar(r * 0.6); }
+  });
   for (let i = 0; i < TREES; i++) {
-    const side = Math.random() < 0.5 ? -1 : 1, x = side * rand(30, 85), z = -rand(0, CHUNK), s = rand(0.7, 1.5);
-    setInst(c.trees, i, x, 0, z, s, s * rand(0.9, 1.3), s, rand(0, 6));
-    setInst(c.caps, i, x, 0, z, s, s * rand(0.9, 1.3), s, rand(0, 6));
+    const side = Math.random() < 0.5 ? -1 : 1, x = side * rand(30, 85), z = -rand(0, CHUNK), sc = rand(0.7, 1.5);
+    setInst(c.trees, i, x, 0, z, sc, sc * rand(0.9, 1.3), sc, rand(0, 6));
+    setInst(c.caps, i, x, 0, z, sc, sc * rand(0.9, 1.3), sc, rand(0, 6));
   }
-  for (let i = 0; i < 18; i++) { const s = rand(1, 4.5); setInst(c.floes, i, rand(-24, 24), 0, -rand(0, CHUNK), s, 1, s * rand(0.6, 1.2), rand(0, 6)); }
-  for (let i = 0; i < 22; i++) { const s = rand(0.8, 2.6); const side = Math.random() < 0.5 ? -1 : 1; setInst(c.rocks, i, side * rand(27, 34), 0, -rand(0, CHUNK), s, s * 0.7, s, rand(0, 6)); }
+  for (let i = 0; i < 18; i++) { const sc = rand(1, 4.5); setInst(c.floes, i, rand(-24, 24), 0, -rand(0, CHUNK), sc, 1, sc * rand(0.6, 1.2), rand(0, 6)); }
+  const rs = E.rocks ? E.rocks[1] : 1, far = curWorld === 'm2' ? 22 : 0;
+  for (let i = 0; i < 22; i++) { const sc = rand(0.8, 2.6) * rs; const side = Math.random() < 0.5 ? -1 : 1; setInst(c.rocks, i, side * rand(27, 34 + far), 0, -rand(0, CHUNK), sc, sc * (curWorld === 'm2' ? 1.6 : 0.7), sc, rand(0, 6)); }
   c.trees.instanceMatrix.needsUpdate = c.caps.instanceMatrix.needsUpdate = c.floes.instanceMatrix.needsUpdate = c.rocks.instanceMatrix.needsUpdate = true;
 }
 for (let k = 0; k < NCH; k++) {
   const group = new THREE.Group(); scene.add(group);
-  const c = { group, mountains: [] };
-  for (let i = 0; i < 7; i++) { const m = new THREE.Mesh(mtnGeos[0], mtnMat); group.add(m); c.mountains.push(m); }
+  const c = { group, mountains: [], glows: [] };
+  for (let i = 0; i < 7; i++) {
+    const m = new THREE.Mesh(mtnGeos[0], mtnMat); group.add(m); c.mountains.push(m);
+    const gl = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: 0xff6a2a, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, opacity: 0.85 }));
+    gl.visible = false; group.add(gl); c.glows.push(gl);
+  }
   c.trees = new THREE.InstancedMesh(treeGeo, treeMat, TREES);
   c.caps = new THREE.InstancedMesh(capGeo, capMat, TREES);
   c.floes = new THREE.InstancedMesh(floeGeo, floeMat, 18);
@@ -766,7 +874,7 @@ for (let k = 0; k < NCH; k++) {
   layoutChunk(c); chunks.push(c);
 }
 
-// falling snow
+// falling snow / ash / dust / cloud wisps
 const SNOWN = 1800;
 const snowPos = new Float32Array(SNOWN * 3);
 for (let i = 0; i < SNOWN; i++) { snowPos[i * 3] = rand(-90, 90); snowPos[i * 3 + 1] = rand(0, 55); snowPos[i * 3 + 2] = rand(-260, 20); }
@@ -779,6 +887,22 @@ function applyGfx() {
   snowGeo.setDrawRange(0, settings.gfx === 'high' ? SNOWN : 600);
   for (const c of chunks) { c.trees.count = c.caps.count = settings.gfx === 'high' ? TREES : 28; }
   resize();
+}
+function setRaw(col, hex) { col.setRGB(((hex >> 16) & 255) / 255, ((hex >> 8) & 255) / 255, (hex & 255) / 255); }
+function applyWorld(id) {
+  curWorld = ENV[id] ? id : 'm1'; const E = ENV[curWorld], U = sky.material.uniforms;
+  setRaw(U.horizon.value, E.horizon); setRaw(U.top.value, E.top); setRaw(U.sunCol.value, E.sun);
+  scene.fog.color.setHex(E.horizon); FOG.setHex(E.horizon); scene.fog.near = E.fog[0]; scene.fog.far = E.fog[1];
+  hemi.color.setHex(E.hemi[0]); hemi.groundColor.setHex(E.hemi[1]); hemi.intensity = E.hemi[2];
+  sun.color.setHex(E.light[0]); sun.intensity = E.light[1];
+  ground.position.y = curWorld === 'm4' ? -16 : 0; FLOOR_Y = ground.position.y + 0.06; shadowK = curWorld === 'm4' ? 0 : 1;
+  groundMat.color.setHex(E.ground[0]); groundMat.roughness = E.ground[1]; groundMat.metalness = E.ground[2];
+  water.visible = !!E.water; if (E.water) { waterMat.color.setHex(E.water[0]); waterMat.roughness = E.water[1]; waterMat.metalness = E.water[2]; }
+  if (E.rocks) rockMat.color.setHex(E.rocks[0]);
+  mtnGeos = terrainGeos(curWorld);
+  for (const c of chunks) { c.trees.visible = c.caps.visible = E.trees; c.floes.visible = E.floes; c.rocks.visible = !!E.rocks; layoutChunk(c); }
+  const P = E.part; snow.material.color.setHex(P.color); snow.material.size = P.size; snow.material.opacity = P.opacity;
+  paintEnemies(curWorld);
 }
 
 /* =========================================================
@@ -865,7 +989,7 @@ const SPEED = 72;
 const BOX = { x: 17, yMin: 5, yMax: 24 };
 const world = { z: 0 };
 const game = { state: 'title', t: 0, wave: 0, waveT: 0, spawnIdx: 0, between: 0, score: 0, kills: 0, shots: 0, hits: 0, damage: 0,
-  callsign: 'MAPLE HORNET', rival: 'DREAD JACKAL', menu: 'title', dieT: 0, manual: false, shakeAmt: 0, hintT: 0 };
+  callsign: 'MAPLE HORNET', rival: 'DREAD JACKAL', menu: 'title', mission: 'm1', stormT: 0, rivalOn: false, dieT: 0, manual: false, shakeAmt: 0, hintT: 0 };
 function shake(a) { game.shakeAmt = Math.min(1.2, game.shakeAmt + a); }
 
 const JETS = [
@@ -967,10 +1091,55 @@ for (let i = 0; i < 12; i++) {
   for (const s of [-1, 1]) { const m = new THREE.Mesh(MSL_GEO, MSL_MAT_E); m.position.set(1.7 * s, -0.4, 0.9); pylons.add(m); }
   bank.add(pylons);
   const turret = makeTurret(); turret.visible = false; root.add(turret);
-  enemies.push({ root, bank, model, pylons, turret, msl: false, mslLeft: 0, lockT: 0, lockCd: 0, shadow: makeBlob(), on: false, r: new THREE.Vector3(), v: new THREE.Vector3(), mode: '', t: 0, hp: 3, maxHp: 3,
+  const droneM = makeDrone(); droneM.visible = false; bank.add(droneM);
+  const rivalM = i === 11 ? makeRival() : null; if (rivalM) { rivalM.visible = false; bank.add(rivalM); }
+  enemies.push({ root, bank, model, pylons, turret, droneM, rivalM, flashMat: model.userData.body, off: null, pod: null, podDead: false, escapeAt: 0, rivalChecked: false, msl: false, mslLeft: 0, lockT: 0, lockCd: 0, shadow: makeBlob(), on: false, r: new THREE.Vector3(), v: new THREE.Vector3(), mode: '', t: 0, hp: 3, maxHp: 3,
     baseX: 0, baseY: 0, ph: 0, w: 1, amp: 6, closing: 50, fireCd: 0, burst: 0, burstT: 0, passes: 0, holdZ: -100, holdT: 0, flipT: 0, flipY: 0, flash: 0, smokeT: 0, firedBehind: false, kind: 'fighter' });
 }
-function freeEnemy() { return enemies.find(e => !e.on); }
+function freeEnemy() { return enemies.find((e, i) => !e.on && i < 11); } // slot 11 is kept for the rival
+function setBody(e, kind) {
+  e.kind = kind;
+  e.model.visible = kind === 'fighter';
+  e.droneM.visible = kind === 'drone';
+  if (e.rivalM) e.rivalM.visible = kind === 'rival';
+  e.bank.visible = kind !== 'aa' && kind !== 'engine';
+  e.turret.visible = kind === 'aa';
+  e.pylons.visible = kind === 'fighter' && e.msl;
+  e.shadow.visible = kind !== 'aa' && kind !== 'engine';
+  e.flashMat = kind === 'drone' ? e.droneM.userData.body : kind === 'rival' ? e.rivalM.userData.body : kind === 'fighter' ? e.model.userData.body : null;
+}
+function spawnSwarm(cx, cy, n, z0 = -430) {
+  let k = 0;
+  for (let i = 0; i < n; i++) {
+    const e = freeEnemy(); if (!e) break;
+    e.on = true; e.root.visible = true; e.t = 0; e.hp = e.maxHp = 1; e.passes = 0; e.flash = 0; e.burst = 0; e.msl = false; e.mslLeft = 0; e.lockT = 0;
+    setBody(e, 'drone'); e.mode = 'swarm'; e.ph = rand(0, 6.28);
+    e.baseX = clamp(cx + (i - (n - 1) / 2) * 4.6, -20, 20); e.baseY = clamp(cy + (i % 2 ? 2.5 : -1.5), 6, 23);
+    e.r.set(e.baseX, e.baseY, z0 - i * 7); e.v.set(0, 0, 0); e.closing = rand(56, 64) * game.diff.speed;
+    e.root.rotation.set(0, Math.PI, 0); e.bank.rotation.set(0, 0, 0); e.droneM.userData.body.emissive.setRGB(0, 0, 0); k++;
+  }
+  return k;
+}
+function spawnRival(showBanner = true) {
+  const e = enemies[11], M = MISSION(); if (e.on) despawn(e);
+  e.on = true; e.root.visible = true; e.t = 0; e.hp = e.maxHp = M.rivalHp; e.passes = 0; e.flash = 0; e.burst = 0; e.firedBehind = false;
+  e.ph = rand(0, 6.28); e.w = 1.6; e.amp = 9; e.v.set(0, 0, 0); e.root.rotation.set(0, 0, 0); e.bank.rotation.set(0, 0, 0);
+  e.msl = true; e.mslLeft = 99; e.lockT = 0; e.lockCd = 3; e.escapeAt = M.rivalEscape;
+  setBody(e, 'rival'); e.rivalM.userData.body.emissive.setRGB(0, 0, 0);
+  setTail(e); game.rivalOn = true;
+  const cs = esc(game.callsign), rv = esc(game.rival);
+  sayAll(M.rivalIntro(cs, rv));
+  if (showBanner) banner(rv, 'THE MERCENARY ACE');
+  return e;
+}
+function rivalEscape(e) {
+  e.mode = 'escape'; e.lockT = 0; e.burst = 0;
+  radio('RIVAL', MISSION().rivalRun(esc(game.callsign)), esc(game.rival)); callout(`${game.rival} IS RUNNING AWAY!`, '#c58bff');
+}
+function rivalFlares(e) {
+  for (let i = 0; i < 6; i++) emit(firePool, e.r.x, e.r.y, world.z + e.r.z, rand(-14, 14), rand(-8, 4), rand(-6, 20), 1.2, 1.6, 0.6, 0xfff0c0, 1, 6);
+  callout('RIVAL POPPED FLARES! USE GUNS', '#c58bff'); sfx.flare();
+}
 function spawnEnemy(type, x, y, hp, m = 0) {
   const e = freeEnemy(); if (!e) return null;
   e.on = true; e.root.visible = true; e.shadow.visible = true; e.t = 0; e.hp = e.maxHp = hp; e.passes = 0; e.flash = 0; e.burst = 0; e.firedBehind = false;
@@ -978,7 +1147,7 @@ function spawnEnemy(type, x, y, hp, m = 0) {
   e.root.rotation.set(0, 0, 0); e.bank.rotation.set(0, 0, 0);
   e.model.userData.body.emissive.setRGB(0, 0, 0);
   e.msl = !!m; e.mslLeft = m ? 2 : 0; e.lockT = 0; e.lockCd = rand(0.4, 1.4); e.pylons.visible = e.msl;
-  e.kind = 'fighter'; e.bank.visible = true; e.turret.visible = false;
+  setBody(e, 'fighter');
   if (type === 'head') { setHead(e, x, y, -440); }
   else if (type === 'tail') { setTail(e); }
   else if (type === 'cross') {
@@ -1019,7 +1188,7 @@ game.diff = DIFF[0];
    RADIO + BANNERS
    ========================================================= */
 const radioQ = []; let radioT = 0;
-const SPEAKERS = { COMMAND: '#9fe3ff', DIRECTOR: '#ff6b6b', RIVAL: '#c58bff', WINGMAN: '#9fffb0' };
+const SPEAKERS = { COMMAND: '#9fe3ff', DIRECTOR: '#ff6b6b', RIVAL: '#c58bff', WINGMAN: '#9fffb0', AXIS: '#ffb347' };
 function radio(who, text, label) { if (radioQ.length >= 2) radioQ.shift(); radioQ.push({ who, text, label: label || who }); }
 function updateRadio(dt) {
   radioT -= dt;
@@ -1133,8 +1302,8 @@ function updatePlayer(dt, inp) {
   if (player.x < -BOX.x) { player.x = -BOX.x; player.vx = Math.max(0, player.vx); }
   if (player.y > BOX.yMax) { player.y = BOX.yMax; player.vy = Math.min(0, player.vy); }
   if (player.y < BOX.yMin) { player.y = BOX.yMin; player.vy = Math.max(0, player.vy); }
-  if (target.on && target.group.visible) { // climb automatically to clear the dish
-    const f = clamp(1 - (Math.abs(target.z - world.z) - 25) / 45, 0, 1), floorY = lerp(BOX.yMin, FLOOR_NEAR_TARGET, f);
+  if (target.on && target.group.visible && target.mode !== 'boss') { // climb automatically to clear the target
+    const f = clamp(1 - (Math.abs(target.z - world.z) - 25) / 45, 0, 1), floorY = lerp(BOX.yMin, Math.min(BOX.yMax - 2, target.group.userData.floor + target.y), f);
     if (player.y < floorY) { player.y += (floorY - player.y) * Math.min(1, dt * 6); player.vy = Math.max(0, player.vy); }
   }
   // guns
@@ -1198,24 +1367,25 @@ function updateEnemies(dt) {
       steer(e, tx, ty, 2.0, dt);
       if (firing && e.r.z > -280 && e.r.z < -48) {
         e.fireCd -= dt;
-        if (e.fireCd <= 0) { e.burst = 3; e.burstT = 0; e.fireCd = rand(1.3, 2.3) * game.diff.fire; }
+        if (e.fireCd <= 0) { const rv = e.kind === 'rival'; e.burst = rv ? 5 : 3; e.burstT = 0; e.fireCd = rand(1.3, 2.3) * game.diff.fire * (rv ? 0.7 : 1); }
       }
       e.bank.rotation.z = clamp(e.v.x * 0.05, -0.9, 0.9);
       if (e.r.z > 40) {
         e.passes++;
-        if (e.passes < 2 && game.state === 'playing') setTail(e); else despawn(e);
+        if ((e.passes < 2 || e.kind === 'rival') && game.state === 'playing') setTail(e); else despawn(e);
         continue;
       }
     } else if (e.mode === 'overtake') {
-      e.r.z -= 36 * game.diff.speed * dt; e.v.z = -36;
+      const os = e.kind === 'rival' ? 50 : 36; e.r.z -= os * game.diff.speed * dt; e.v.z = -os;
       steer(e, e.baseX, e.baseY, 1.2, dt);
       if (firing && !e.firedBehind && e.r.z < 40) { e.firedBehind = true; e.burst = 3; e.burstT = 0; }
       e.bank.rotation.z = clamp(-e.v.x * 0.05, -0.9, 0.9);
-      if (e.r.z < e.holdZ + 10) { e.mode = 'hold'; e.holdT = rand(3.5, 6); e.baseX = rand(-14, 14); e.baseY = rand(8, 20); }
+      if (e.r.z < e.holdZ + 10) { e.mode = 'hold'; e.holdT = e.kind === 'rival' ? rand(2.2, 3.4) : rand(3.5, 6); e.baseX = rand(-14, 14); e.baseY = rand(8, 20); }
     } else if (e.mode === 'hold') {
       e.r.z += (e.holdZ - e.r.z) * Math.min(1, 1.5 * dt); e.v.z = 0;
-      if (Math.random() < dt * 0.5) { e.baseX = rand(-15, 15); e.baseY = rand(8, 21); }
-      steer(e, e.baseX + Math.sin(e.t * 1.3 + e.ph) * 6, e.baseY + Math.sin(e.t * 0.9 + e.ph) * 3, 1.4, dt);
+      const jk = e.kind === 'rival' ? 2 : 1;
+      if (Math.random() < dt * 0.5 * jk) { e.baseX = rand(-15, 15); e.baseY = rand(8, 21); }
+      steer(e, e.baseX + Math.sin(e.t * 1.3 * jk + e.ph) * 6 * jk, e.baseY + Math.sin(e.t * 0.9 * jk + e.ph) * 3 * jk, 1.4 * jk, dt);
       e.bank.rotation.z = clamp(-e.v.x * 0.06, -1, 1);
       e.holdT -= dt;
       if (e.holdT <= 0) { e.mode = 'flip'; e.flipT = 0; e.flipY = e.r.y; e.bank.rotation.z = 0; }
@@ -1229,19 +1399,31 @@ function updateEnemies(dt) {
       e.turret.userData.head.rotation.y = Math.atan2(player.x - e.r.x, Math.max(1, -e.r.z));
       if (firing && e.r.z > -290 && e.r.z < -60) { e.fireCd -= dt; if (e.fireCd <= 0) { e.burst = 3; e.burstT = 0; e.fireCd = rand(2.3, 3.5); } }
       if (e.r.z > 30) { despawn(e); continue; }
+    } else if (e.mode === 'swarm') { // drone swarm: formation, then a kamikaze dive at you
+      e.r.z += e.closing * dt; e.v.z = e.closing;
+      let tx = e.baseX + Math.sin(e.t * 2 + e.ph) * 2, ty = e.baseY + Math.cos(e.t * 1.6 + e.ph) * 1.5;
+      if (e.r.z > -90 && e.r.z < -6) { tx = lerp(tx, player.x, 0.55); ty = lerp(ty, player.y, 0.55); }
+      steer(e, tx, ty, 2.6, dt);
+      e.bank.rotation.z = clamp(e.v.x * 0.04, -0.6, 0.6); e.droneM.rotation.y += dt * 2;
+      if (e.r.z > 30) { despawn(e); continue; }
+    } else if (e.mode === 'attached') { // a Leviathan engine pod
+      e.r.set(boss.r.x + e.off.x, boss.r.y + e.off.y, boss.r.z + e.off.z); e.v.set(0, 0, 0);
+    } else if (e.mode === 'escape') { // the rival bugging out
+      e.v.set(0, 24, -110); e.r.addScaledVector(e.v, dt); e.root.rotation.set(0.45, 0, 0); e.bank.rotation.z += dt * 6;
+      if (e.r.z < -560) { despawn(e); game.rivalOn = false; continue; }
     } else if (e.mode === 'cross') {
       e.r.x += e.v.x * dt; e.r.z += e.v.z * dt; e.r.y += Math.sin(e.t * 1.7 + e.ph) * 3 * dt;
       e.root.rotation.set(0, e.v.x > 0 ? -Math.PI / 2 : Math.PI / 2, 0); e.bank.rotation.z = -0.35;
       if (Math.abs(e.r.x) > 82) { despawn(e); continue; }
     }
-    // burst fire
+    if (e.kind === 'rival' && e.escapeAt > 0 && e.hp <= e.escapeAt && e.mode !== 'escape') rivalEscape(e);
     // missile carriers: lock on, then launch
     if (e.msl && e.mslLeft > 0 && firing) {
       e.lockCd -= dt;
       const inWin = (e.mode === 'head' && e.r.z > -330 && e.r.z < -95) || (e.mode === 'overtake' && e.r.z < 92 && e.r.z > 22);
       if (inWin && e.lockCd <= 0 && (e.lockT > 0 || activeEMissiles() < 2)) {
         e.lockT += dt;
-        if (e.lockT >= (e.mode === 'overtake' ? 1.2 : 1.5) * player.stealth) { launchEnemyMissile(e); e.lockT = 0; e.lockCd = 4.5; e.mslLeft--; e.pylons.visible = e.mslLeft > 0; }
+        if (e.lockT >= (e.mode === 'overtake' ? 1.2 : e.kind === 'rival' ? 1.3 : 1.5) * player.stealth) { launchEnemyMissile(e); e.lockT = 0; e.lockCd = e.kind === 'rival' ? 6 : 4.5; e.mslLeft--; e.pylons.visible = e.mslLeft > 0; }
       } else e.lockT = 0;
     }
     if (e.burst > 0 && firing) {
@@ -1249,28 +1431,34 @@ function updateEnemies(dt) {
       if (e.burstT <= 0) { fireEnemy(e, e.mode === 'head' ? 3 : -2); e.burst--; e.burstT = 0.13; }
     }
     // ramming
-    if (player.alive && !player.roll.on && Math.abs(e.r.z) < 3.5 && Math.hypot(e.r.x - player.x, e.r.y - player.y) < 3.2) {
-      damagePlayer(30); killEnemy(e, false); continue;
+    if (player.alive && !player.roll.on && e.kind !== 'aa' && e.kind !== 'engine' && Math.abs(e.r.z) < 3.5 && Math.hypot(e.r.x - player.x, e.r.y - player.y) < 3.2) {
+      damagePlayer(e.kind === 'drone' ? 9 : 30); killEnemy(e, false); continue;
     }
     // visuals
     e.root.position.set(e.r.x, e.r.y, world.z + e.r.z);
     e.flash = Math.max(0, e.flash - dt * 6);
-    e.model.userData.body.emissive.setRGB(e.flash * 0.9, e.flash * 0.45, e.flash * 0.1);
+    if (e.flashMat) e.flashMat.emissive.setRGB(e.flash * 0.9, e.flash * 0.45, e.flash * 0.1);
     e.model.userData.flame.scale.z = 0.8 + Math.random() * 0.5;
-    if (e.hp <= 1) { e.smokeT -= dt; if (e.smokeT <= 0) { e.smokeT = 0.06; emit(smokePool, e.r.x, e.r.y, world.z + e.r.z, rand(-1, 1), rand(0, 2), (e.v.z - SPEED) * 0.8, 1, 0.8, 3.5, 0x3b3e42, 0.65); } }
-    const h = e.r.y; e.shadow.position.set(e.r.x, 0.14, world.z + e.r.z); e.shadow.scale.setScalar(2.6 + h * 0.05); e.shadow.material.opacity = 0.22 * (1 - h / 45);
+    if (e.rivalM) e.rivalM.userData.flame.scale.z = 0.8 + Math.random() * 0.5;
+    if (e.hp <= 1 || (e.kind === 'rival' && e.hp <= e.maxHp * 0.35)) { e.smokeT -= dt; if (e.smokeT <= 0) { e.smokeT = 0.06; emit(smokePool, e.r.x, e.r.y, world.z + e.r.z, rand(-1, 1), rand(0, 2), (e.v.z - SPEED) * 0.8, 1, 0.8, 3.5, 0x3b3e42, 0.65); } }
+    const h = e.r.y; e.shadow.position.set(e.r.x, 0.14, world.z + e.r.z); e.shadow.scale.setScalar(2.6 + h * 0.05); e.shadow.material.opacity = 0.22 * (1 - h / 45) * shadowK;
   }
 }
 const KILL_LINES = ['SPLASH ONE!', 'GOOD KILL!', 'BANDIT DOWN!', 'SPLASH!', 'NICE SHOOTING!'];
 function killEnemy(e, byPlayer = true, byMissile = false) {
   const wx = e.r.x, wy = e.r.y, wz = world.z + e.r.z, vz = (e.v.z - SPEED) * 0.7;
-  explode(wx, wy, wz, vz);
-  if (e.kind !== 'aa') spawnChute(wx, wy + 1, wz, vz * 0.3);
+  explode(wx, wy, wz, vz, e.kind === 'engine' || e.kind === 'rival');
+  if (e.kind === 'fighter' || e.kind === 'rival') spawnChute(wx, wy + 1, wz, vz * 0.3);
+  if (e.kind === 'engine' && e.pod) { e.pod.visible = false; e.podDead = true; }
+  if (e.kind === 'rival') { game.rivalOn = false; game.rivalBeaten = true; sayAll(MISSION().rivalDown(esc(game.callsign), esc(game.rival))); }
   despawn(e);
   if (byPlayer) {
-    game.kills++; if (byMissile) game.mslKills++; const pts = e.kind === 'aa' ? 75 : (e.mode === 'cross' ? 150 : 100) + (e.msl ? 50 : 0); game.score += pts;
-    callout(e.kind === 'aa' ? `AA SITE DOWN  +${pts}` : `${pick(KILL_LINES)}  +${pts}`);
-    if (game.kills === 1) radio('COMMAND', 'Splash one! And look, his chute opened. Nobody gets hurt on our watch.');
+    game.kills++; if (byMissile) game.mslKills++;
+    const pts = e.kind === 'aa' ? 75 : e.kind === 'drone' ? 40 : e.kind === 'engine' ? 400 : e.kind === 'rival' ? 1500 : (e.mode === 'cross' ? 150 : 100) + (e.msl ? 50 : 0);
+    game.score += pts;
+    const label = e.kind === 'aa' ? 'AA SITE DOWN' : e.kind === 'drone' ? 'DRONE DOWN' : e.kind === 'engine' ? 'ENGINE DOWN!' : e.kind === 'rival' ? `${game.rival} IS GOING DOWN!` : pick(KILL_LINES);
+    callout(`${label}  +${pts}`, e.kind === 'rival' ? '#c58bff' : undefined);
+    if (game.kills === 1 && e.kind === 'fighter') radio('COMMAND', 'Splash one! And look, his chute opened. Nobody gets hurt on our watch.');
   }
 }
 
@@ -1326,7 +1514,7 @@ function launchPlayerMissile(target, i = 0, n = 1) {
   if (player.missiles <= 0) return;
   const m = pMissiles[pMissiles.idx]; pMissiles.idx = (pMissiles.idx + 1) % pMissiles.length;
   player.gun = -player.gun;
-  m.on = true; m.life = 0; m.target = target; m.speed = 120 - i * 8; m.smokeT = 0;
+  m.on = true; m.life = 0; m.target = target; m.speed = 120 - i * 8; m.smokeT = 0; m.rivalChecked = false;
   m.r.set(player.x + player.gun * (1.2 + i * 0.5), player.y - 0.6 - i * 0.2, -1); m.v.set(player.gun * i * 6, -8, -120); m.m.visible = true;
   player.missiles--; game.mslFired++;
   if (i === 0) { callout(n > 1 ? `FOX TWO ×${n}!` : 'FOX TWO!', '#ffd24a'); sfx.launch(); }
@@ -1354,6 +1542,7 @@ function dropFlares() {
   for (const m of eMissiles) if (m.on && m.target === 'player' && Math.random() < 0.88) { m.target = 'flare'; m.flare = pick(made); fooled++; }
   if (fooled) dodged(fooled > 1 ? 'FLARES FOOLED THEM!' : 'FLARES WORKED!');
   for (const e of enemies) if (e.on && e.lockT > 0) { e.lockT = 0; e.lockCd = 2.2; }
+  if (game.phase === 'boss' && boss.lockT > 0) { boss.lockT = 0; boss.mslT = 3.5; }
 }
 function startRoll(dir) {
   const RL = player.roll; if (RL.on || RL.cd > 0 || !player.alive) return;
@@ -1389,7 +1578,7 @@ function updateWeapons(dt, inp) {
   if (!inp.msl) L.warned = false;
   if (L.target && !L.target.on) { L.target = null; L.t = 0; }
   // warnings
-  game.locking = enemies.some(e => e.on && e.lockT > 0);
+  game.locking = enemies.some(e => e.on && e.lockT > 0) || (game.phase === 'boss' && boss.lockT > 0);
   game.incoming = eMissiles.some(m => m.on && m.target === 'player');
   game.warnT -= dt;
   if (game.warnT <= 0) { if (game.incoming) { sfx.incoming(); game.warnT = 0.12; } else if (game.locking) { sfx.warnLock(); game.warnT = 0.5; } }
@@ -1411,7 +1600,8 @@ function updateMissiles(dt) {
   for (const m of pMissiles) {
     if (!m.on) continue;
     m.life += dt; m.speed = Math.min(310, m.speed + 420 * dt);
-    const t = m.target && m.target.on ? m.target : null;
+    let t = m.target && m.target.on ? m.target : null;
+    if (t && t.kind === 'rival' && !m.rivalChecked && Math.abs(t.r.z - m.r.z) < 70) { m.rivalChecked = true; if (Math.random() < 0.5) { rivalFlares(t); m.target = null; t = null; } }
     if (t) {
       const tt = Math.abs(t.r.z - m.r.z) / m.speed;
       tmpV2.set(t.r.x + t.v.x * tt, t.r.y + t.v.y * tt, t.r.z + t.v.z * tt).sub(m.r).normalize().multiplyScalar(m.speed);
@@ -1498,7 +1688,97 @@ function makeArray() {
   for (const x of [-14, 14]) { const t = new THREE.Mesh(new THREE.CylinderGeometry(2.2, 2.2, 3, 10), conc); t.position.set(x, ISLAND_TOP + 1.5, 15); g.add(t); }
   for (const x of [-23, 23]) { const sh = new THREE.Mesh(new THREE.BoxGeometry(6, 3, 4), dark); sh.position.set(x, ISLAND_TOP + 1.5, 4); g.add(sh); }
   for (const [x, z] of [[-4.5, -4.5], [4.5, -4.5], [-4.5, 4.5], [4.5, 4.5]]) addGlow(g, 0xff3030, 1.6, x, ISLAND_TOP + 4.3, z);
-  g.userData = { pivot, glow };
+  g.userData = { pivot, glow, floor: 17, boomY: 6, smokeY: ISLAND_TOP + 6, markY: ISLAND_TOP,
+    surfaceAt: (dx, dz) => Math.hypot(dx, dz) < ISLAND_R ? ISLAND_TOP : null,
+    reset() { pivot.rotation.x = 0.45; pivot.position.y = PIVOT_Y; glow.visible = true; },
+    anim(f) { pivot.rotation.x = 0.45 + f * 1.25; pivot.position.y = PIVOT_Y - f * 3.5; } };
+  return g;
+}
+const ringMat = new THREE.MeshBasicMaterial({ color: 0xff2a2a, transparent: true, opacity: 0.8, depthWrite: false, side: THREE.DoubleSide });
+function ring(parent, a, b, y) { const rg = new THREE.Mesh(new THREE.RingGeometry(a, b, 48).rotateX(-Math.PI / 2), ringMat); rg.position.y = y; parent.add(rg); return rg; }
+/* ---------- Obsidian Republic: the Tidal Wave torpedo ship ---------- */
+function makeShip() {
+  const g = new THREE.Group(), hull = new THREE.Group(); g.add(hull);
+  const steel = new THREE.MeshStandardMaterial({ color: 0x2c3038, flatShading: true, roughness: 0.6, metalness: 0.35 });
+  const deckM = new THREE.MeshStandardMaterial({ color: 0x4a4e57, flatShading: true, roughness: 0.8 });
+  const orange = new THREE.MeshStandardMaterial({ color: 0xff6a1a, flatShading: true, roughness: 0.5, emissive: 0x401000 });
+  const outline = [[0, -26], [6.5, -15], [6.5, 15], [5, 20], [-5, 20], [-6.5, 15], [-6.5, -15]];
+  const h1 = plate(outline, 4, steel); h1.position.y = 2; hull.add(h1);
+  const d1 = plate(outline.map(([x, z]) => [x * 0.9, z * 0.95]), 0.3, deckM); d1.position.y = 4.15; hull.add(d1);
+  const bridge = new THREE.Mesh(new THREE.BoxGeometry(7, 5, 7), steel); bridge.position.set(0, 6.5, 13); hull.add(bridge);
+  const top = new THREE.Mesh(new THREE.BoxGeometry(5, 2, 4), deckM); top.position.set(0, 10, 13.5); hull.add(top);
+  hull.add(rod(new THREE.Vector3(0, 11, 14), new THREE.Vector3(0, 14.5, 14), 0.2, steel));
+  const torp = new THREE.Mesh(new THREE.CylinderGeometry(1.7, 1.7, 20, 12).rotateX(Math.PI / 2), orange); torp.position.set(0, 6.1, -3); hull.add(torp);
+  const nose = new THREE.Mesh(new THREE.ConeGeometry(1.7, 4, 12).rotateX(-Math.PI / 2), orange); nose.position.set(0, 6.1, -15); hull.add(nose);
+  for (const z of [-8, -3, 2, 7]) { const band = new THREE.Mesh(new THREE.CylinderGeometry(1.75, 1.75, 0.6, 12).rotateX(Math.PI / 2), steel); band.position.set(0, 6.1, z); hull.add(band); }
+  const glows = [-8, -3, 2].map(z => addGlow(hull, 0x40e0ff, 3.4, 0, 8, z));
+  for (const x of [-2.4, 2.4]) { const rail = new THREE.Mesh(new THREE.BoxGeometry(0.6, 1.6, 22), steel); rail.position.set(x, 5, -3); hull.add(rail); }
+  ring(hull, 11.6, 12.6, 4.45); ring(hull, 6.8, 7.6, 4.45); ring(hull, 2.2, 3.0, 8.0);
+  const wakeM = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.45, depthWrite: false });
+  const wake = plate([[0, 19], [10, 80], [-10, 80]], 0.05, wakeM); wake.position.y = 0.12; g.add(wake);
+  g.userData = { floor: 16, boomY: 6, smokeY: 8, markY: 4.3,
+    surfaceAt: (dx, dz) => (Math.abs(dx) < 6.5 && dz > -26 && dz < 20) ? 4.3 : null,
+    reset() { hull.position.set(0, 0, 0); hull.rotation.set(0, 0, 0); for (const q of glows) q.visible = true; wake.visible = true; },
+    anim(f) { hull.rotation.z = f * 0.35; hull.rotation.x = -f * 0.12; hull.position.y = -f * 7; for (const q of glows) q.visible = false; wake.visible = f < 0.3; } };
+  return g;
+}
+/* ---------- Varrakan Dominion: the Hive drone factory ---------- */
+function makeHive() {
+  const g = new THREE.Group();
+  const conc = new THREE.MeshStandardMaterial({ color: 0xc9a46c, flatShading: true, roughness: 0.95 });
+  const domeM = new THREE.MeshStandardMaterial({ color: 0x2f3a2b, flatShading: true, roughness: 0.5, metalness: 0.3 });
+  const dark = new THREE.MeshStandardMaterial({ color: 0x3b3429, flatShading: true, roughness: 0.8 });
+  g.add(new THREE.Mesh(new THREE.CylinderGeometry(ISLAND_R - 6, ISLAND_R, ISLAND_TOP * 2, 6), conc));
+  const dome = new THREE.Mesh(new THREE.SphereGeometry(10, 6, 4, 0, Math.PI * 2, 0, Math.PI / 2), domeM); dome.position.y = ISLAND_TOP; g.add(dome);
+  const lights = [];
+  for (let k = 0; k < 8; k++) { const a = k * Math.PI / 4, el = 0.5; lights.push(addGlow(g, 0xffc040, 2.4, Math.cos(a) * 10 * Math.cos(el), ISLAND_TOP + 10 * Math.sin(el), Math.sin(a) * 10 * Math.cos(el))); }
+  const chimneys = [];
+  for (const x of [-16, 16]) { const c = new THREE.Group(); c.position.set(x, ISLAND_TOP, 9); const m = new THREE.Mesh(new THREE.CylinderGeometry(1.4, 1.8, 13, 8).translate(0, 6.5, 0), dark); c.add(m); g.add(c); chimneys.push(c); }
+  for (const [x, z] of [[-24, -14], [24, -14], [0, -26]]) { const pad = new THREE.Mesh(new THREE.CylinderGeometry(3, 3, 0.4, 6), dark); pad.position.set(x, ISLAND_TOP + 0.2, z); g.add(pad); addGlow(g, 0xff2a2a, 1.4, x, ISLAND_TOP + 0.6, z); }
+  const rings = new THREE.Group(); g.add(rings);
+  ring(rings, 2.2, 3.0, ISLAND_TOP + 10.05); ring(rings, 6.8, 7.6, ISLAND_TOP + Math.sqrt(100 - 7.2 * 7.2) + 0.1); ring(rings, 11.6, 12.6, ISLAND_TOP + 0.05);
+  g.userData = { floor: 19, boomY: 7, smokeY: 10, markY: ISLAND_TOP + 10, chimneys,
+    surfaceAt: (dx, dz) => { const d = Math.hypot(dx, dz); return d < 10 ? ISLAND_TOP + Math.sqrt(100 - d * d) * 0.97 : d < ISLAND_R ? ISLAND_TOP : null; },
+    reset() { dome.scale.set(1, 1, 1); for (const c of chimneys) c.rotation.set(0, 0, 0); for (const l of lights) l.visible = true; rings.visible = true; },
+    anim(f) { dome.scale.y = 1 - f * 0.8; chimneys[0].rotation.z = f * 1.2; chimneys[1].rotation.z = -f * 1.1; for (const l of lights) l.visible = f < 0.2; rings.visible = f < 0.05; } };
+  return g;
+}
+/* ---------- The Leviathan: the Axis flying fortress ---------- */
+function makeLeviathan() {
+  const g = new THREE.Group();
+  const hullM = new THREE.MeshStandardMaterial({ color: 0x3e3550, flatShading: true, roughness: 0.55, metalness: 0.35 });
+  const darkM = new THREE.MeshStandardMaterial({ color: 0x221d2c, flatShading: true, roughness: 0.6, metalness: 0.4 });
+  const goldM = new THREE.MeshStandardMaterial({ color: 0xd4a017, flatShading: true, roughness: 0.4, metalness: 0.6 });
+  g.add(lathe([[4, -48], [7, -40], [9, -25], [9.5, 0], [9, 25], [7, 38], [3, 46]], hullM, 1.25, 0.8, 10));
+  const deck = new THREE.Mesh(new THREE.BoxGeometry(16, 1.2, 64), darkM); deck.position.y = 7.6; g.add(deck);
+  const coreM = new THREE.MeshStandardMaterial({ color: 0xff3030, flatShading: true, roughness: 0.3, emissive: 0x801010 });
+  const core = new THREE.Mesh(new THREE.CylinderGeometry(3.6, 4.4, 2.2, 12), coreM); core.position.y = 9.3; g.add(core);
+  const coreGlow = addGlow(g, 0xff3030, 12, 0, 10.6, 0);
+  const tower = new THREE.Mesh(new THREE.BoxGeometry(6, 7, 8), hullM); tower.position.set(0, 11.7, -24); g.add(tower);
+  const towerTop = new THREE.Mesh(new THREE.BoxGeometry(8, 1.2, 4), goldM); towerTop.position.set(0, 15.6, -24); g.add(towerTop);
+  ring(g, 11.6, 12.6, 8.3); ring(g, 6.8, 7.6, 8.3); ring(g, 2.2, 3.0, 10.5);
+  const wingR = [[8, -12], [56, 10], [56, 18], [8, 20]];
+  g.add(plate(wingR, 1.6, hullM), plate(mirror(wingR), 1.6, hullM));
+  // Axis emblem: one stripe for each regime
+  [[0xb01e26, 30], [0xff6a1a, 34], [0x3f6e3a, 38]].forEach(([c, x]) => {
+    const m = new THREE.MeshBasicMaterial({ color: c }); const st = [[x, 4], [x + 3, 4.6], [x + 3, 12], [x, 11.4]];
+    const a = plate(st, 1.7, m), b = plate(mirror(st), 1.7, m); g.add(a, b);
+  });
+  for (const [x, z] of [[-9, -30], [9, -30], [-10, 0], [10, 0], [-9, 28], [9, 28]]) { const t = new THREE.Mesh(new THREE.BoxGeometry(2.4, 1.6, 2.4), darkM); t.position.set(x, 6.5, z); g.add(t); }
+  const podOffsets = [new THREE.Vector3(-14, -5, 12), new THREE.Vector3(14, -5, 12), new THREE.Vector3(-30, -5, 16), new THREE.Vector3(30, -5, 16)];
+  const pods = podOffsets.map(o => {
+    const pm = new THREE.MeshStandardMaterial({ color: 0x2a2433, flatShading: true, roughness: 0.5, metalness: 0.5, emissive: 0x000000 });
+    const pod = new THREE.Group(); pod.position.copy(o); pod.material = pm;
+    pod.add(new THREE.Mesh(new THREE.CylinderGeometry(3, 3, 12, 10).rotateX(Math.PI / 2), pm));
+    const ringM2 = new THREE.Mesh(new THREE.TorusGeometry(3.1, 0.5, 6, 14), goldM); ringM2.position.z = -6; pod.add(ringM2);
+    addGlow(pod, 0xff8a3a, 7, 0, 0, 6.5);
+    pod.add(rod(new THREE.Vector3(0, 2.6, 0), new THREE.Vector3(0, 5.2, 0), 0.6, darkM));
+    g.add(pod); return pod;
+  });
+  g.userData = { floor: 19, boomY: 8, smokeY: 10, markY: 8.3, pods, podOffsets,
+    surfaceAt: (dx, dz) => (Math.abs(dx) < 8 && Math.abs(dz) < 32) ? 8.3 : null,
+    reset() { g.rotation.set(0, 0, 0); for (const pd of pods) pd.visible = true; coreGlow.visible = true; },
+    anim(f) { g.rotation.z = f * 0.5; g.rotation.x = -f * 0.2; coreGlow.visible = f < 0.05; } };
   return g;
 }
 function makeTurret() {
@@ -1511,8 +1791,11 @@ function makeTurret() {
   for (const sx of [-1, 1]) { const b = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.16, 3, 6).rotateX(Math.PI / 2).translate(0, 0, 1.5), WOLF_DARK); b.position.x = 0.45 * sx; guns.add(b); }
   g.scale.setScalar(1.4); g.userData.head = head; return g;
 }
-const target = { group: makeArray(), z: 0, x: 0, hp: 100, destroyed: false, on: false, pass: 1, bombs: 2, wind: 0, flakT: 0, doneT: 0, boomN: 0, smokeT: 0 };
-target.group.visible = false; scene.add(target.group);
+const TMODELS = { array: makeArray(), ship: makeShip(), hive: makeHive(), leviathan: makeLeviathan() };
+for (const k in TMODELS) { TMODELS[k].visible = false; scene.add(TMODELS[k]); }
+const target = { kind: 'array', group: TMODELS.array, z: 0, x: 0, y: 0, y0: 0, vx: 0, vz: 0, t: 0, ph: 0, fallT: 0, mode: 'static', hp: 100, destroyed: false, on: false, pass: 1, bombs: 2,
+  wind: 0, baseWind: 0, gustT: 0, flakT: 0, doneT: 0, boomN: 0, smokeT: 0, after: false, droneT: 0 };
+const LEV_LOW = 3;
 const sight = { open: 0, announced: false };
 const sightCam = new THREE.PerspectiveCamera(50, 2, 1, 500);
 const bombObjs = [];
@@ -1533,39 +1816,51 @@ for (let i = 0; i < 3; i++) { const m = new THREE.Mesh(shockGeo, new THREE.MeshB
 for (let i = 0; i < 8; i++) { const m = new THREE.Mesh(blobGeo, new THREE.MeshBasicMaterial({ color: 0x1b1b1d, transparent: true, opacity: 0.7, depthWrite: false })); m.visible = false; scene.add(m); scorches.push(m); }
 shocks.idx = 0; scorches.idx = 0;
 
-function groundAt(x, z) { return target.on && Math.hypot(x - target.x, z - target.z) < ISLAND_R ? ISLAND_TOP : 0.06; }
+function groundAt(x, z) {
+  if (target.on && target.group.visible && !target.destroyed) { const sy = target.group.userData.surfaceAt(x - target.x, z - target.z); if (sy !== null) return sy + target.y; }
+  return FLOOR_Y;
+}
 function stepBomb(p, v, dt) { v.y -= G_BOMB * dt; v.z -= v.z * DRAG_BOMB * dt; v.x += target.wind * dt; p.addScaledVector(v, dt); }
-const predP = new THREE.Vector3(), predV = new THREE.Vector3();
+const predP = new THREE.Vector3(), predV = new THREE.Vector3(); let predT = 1;
 function predictImpact() {
   predP.set(player.x, player.y - 0.8, world.z); predV.set(player.vx * 0.5, player.vy * 0.2, -SPEED);
-  for (let i = 0; i < 360; i++) { stepBomb(predP, predV, 1 / 60); if (predP.y <= groundAt(predP.x, predP.z)) break; }
-  return predP;
+  let i = 0; for (; i < 360; i++) { stepBomb(predP, predV, 1 / 60); if (predP.y <= groundAt(predP.x, predP.z)) break; }
+  predT = i / 60; return predP;
 }
 function spawnTurret(x, y, wz) {
   const e = freeEnemy(); if (!e) return;
   e.on = true; e.root.visible = true; e.shadow.visible = false; e.t = 0; e.hp = e.maxHp = 3; e.flash = 0; e.burst = 0;
-  e.kind = 'aa'; e.mode = 'ground'; e.msl = false; e.mslLeft = 0; e.lockT = 0; e.pylons.visible = false;
-  e.bank.visible = false; e.turret.visible = true; e.root.rotation.set(0, 0, 0); e.model.userData.body.emissive.setRGB(0, 0, 0);
+  e.mode = 'ground'; e.msl = false; e.mslLeft = 0; e.lockT = 0; setBody(e, 'aa'); e.root.rotation.set(0, 0, 0); e.model.userData.body.emissive.setRGB(0, 0, 0);
   e.r.set(x, y, wz - world.z); e.v.set(0, 0, SPEED); e.fireCd = rand(0.6, 1.8);
 }
 function resetTarget() {
-  const u = target.group.userData; u.pivot.rotation.x = 0.45; u.pivot.position.y = PIVOT_Y; u.glow.visible = true;
-  target.hp = 100; target.destroyed = false; target.on = false; target.group.visible = false; target.pass = 1; sight.open = 0; sight.announced = false;
+  for (const k in TMODELS) { TMODELS[k].visible = false; TMODELS[k].userData.reset(); TMODELS[k].position.set(0, 0, 0); }
+  Object.assign(target, { hp: 100, destroyed: false, on: false, pass: 1, vx: 0, vz: 0, y: 0, y0: 0, t: 0, after: false, mode: 'static' });
+  sight.open = 0; sight.announced = false;
   for (const b of bombObjs) { b.on = false; b.m.visible = false; }
-  for (const s of scorches) s.visible = false;
+  for (const sc of scorches) sc.visible = false;
 }
+function useTarget(kind) { target.kind = kind; target.group = TMODELS[kind]; }
+function syncTarget() { target.group.position.set(target.x, target.y, target.z); }
 function placeTarget() {
-  target.z = world.z - 1000; target.x = 0; target.group.position.set(0, 0, target.z); target.group.visible = true; target.on = true;
-  target.bombs = player.bombsPerPass; target.wind = Math.round(rand(-8, 8)); target.flakT = 0;
+  const k = target.kind;
+  Object.assign(target, { z: world.z - 1000, x: 0, y: 0, y0: 0, t: 0, vx: 0, vz: 0, ph: rand(0, 6), mode: k === 'ship' ? 'ship' : 'static' });
+  if (k === 'leviathan') Object.assign(target, { z: world.z - 420, y: LEV_LOW, y0: LEV_LOW, mode: 'falling', fallT: 99, vz: -(SPEED - 50) });
+  target.on = true; target.group.visible = true; syncTarget();
+  target.bombs = player.bombsPerPass; target.gustT = 0; target.flakT = 0; target.droneT = 3;
+  target.baseWind = k === 'hive' ? Math.round(rand(5, 9)) * (Math.random() < 0.5 ? -1 : 1) : k === 'leviathan' ? 0 : Math.round(rand(-8, 8)); target.wind = target.baseWind;
   for (const e of enemies) if (e.on && e.kind === 'aa') despawn(e);
-  for (const [x, dz] of [[-20, -55], [21, -38], [-13, 24], [15, 30], [-31, 75], [31, 95]]) spawnTurret(x, Math.abs(x) < 26 || Math.abs(dz) < 34 ? ISLAND_TOP : 0.1, target.z + dz);
-  if (target.pass >= 2) spawnEnemy('tail', 0, 0, 3, 1);
+  const spots = k === 'array' ? [[-20, -55], [21, -38], [-13, 24], [15, 30], [-31, 75], [31, 95]]
+    : k === 'ship' ? [[-24, -40], [26, -10], [-28, 40], [24, 70], [-20, 110]]
+    : k === 'hive' ? [[-22, -30], [22, -30], [-24, 20], [24, 20], [0, 60], [-30, 95], [30, 95]] : [];
+  for (const [x, dz] of spots) spawnTurret(x, k === 'ship' ? 0.1 : (Math.hypot(x, dz) < ISLAND_R ? ISLAND_TOP : 0.1), target.z + dz);
+  if (target.pass >= 2) spawnEnemy('tail', 0, 0, k === 'leviathan' ? 5 : 3, 1);
 }
 function startBombRun() {
-  game.phase = 'bomb'; resetTarget(); placeTarget();
-  sfx.wave(); banner('TARGET ZONE', 'THE BLACKOUT ARRAY');
-  radio('DIRECTOR', 'The Blackout Array will switch off every city from here to the coast. You are too late.', 'THE DIRECTOR');
-  radio('COMMAND', 'There it is! Fly over the red rings. The yellow circle in your bombsight shows where your bomb will land.');
+  const M = MISSION();
+  game.phase = 'bomb'; resetTarget(); useTarget(M.target); placeTarget();
+  sfx.wave(); banner('TARGET ZONE', M.targetName);
+  sayAll(M.bombRadio(esc(game.callsign), esc(game.rival)));
 }
 function dropBomb() {
   if (game.phase !== 'bomb' || sight.open < 0.5 || target.bombs <= 0 || target.destroyed || game.bombCd > 0 || !player.alive || game.bombCam) return;
@@ -1589,14 +1884,13 @@ function bombImpact(b) {
   const label = ri === 3 ? 'BULLSEYE!!' : ri === 2 ? 'DIRECT HIT!' : ri === 1 ? 'CLOSE ENOUGH!' : pick(MISS_LINES);
   callout(pts ? `${label}  +${pts}` : label, col); game.slowT = pts ? 0.9 : 0.35;
   if (target.hp <= 0) destroyTarget();
-  else if (dmg) radio('COMMAND', `Hit! The array is down to ${target.hp}%. ${target.bombs ? 'Drop the other one!' : "We'll need another pass."}`);
+  else if (dmg) radio('COMMAND', `Hit! ${MISSION().hitWord} is down to ${target.hp}%. ${target.bombs ? 'Drop another one!' : "We'll need another pass."}`);
 }
 function destroyTarget() {
-  target.destroyed = true; target.doneT = 0; target.boomN = 0; target.group.userData.glow.visible = false;
-  const bonus = target.pass === 1 ? 1500 : 800; game.score += bonus; game.targetPass = target.pass;
+  target.destroyed = true; target.doneT = 0; target.boomN = 0; target.after = false;
+  const bonus = (target.pass === 1 ? 1500 : 800) * (target.kind === 'leviathan' ? 2 : 1); game.score += bonus; game.targetPass = target.pass;
   banner('TARGET DESTROYED', `+${bonus} BONUS`); sfx.win(); shake(1.2); game.cineT = 3.4; game.slowT = 1.4;
-  radio('COMMAND', "Target destroyed! Every city's lights stay on tonight. Now get out of there!");
-  radio('DIRECTOR', 'My beautiful dish! Honour Guard, after them!', 'THE DIRECTOR');
+  sayAll(MISSION().destroyRadio(esc(game.callsign), esc(game.rival)));
 }
 function flakBurst() {
   const x = player.x + rand(-14, 14), y = clamp(player.y + rand(-5, 9), 4, 30), z = world.z - rand(18, 70);
@@ -1632,6 +1926,17 @@ function updateBombRun(dt) {
   if (input.bombReq) { input.bombReq = false; dropBomb(); }
   updateBombFX(dt);
   const bombing = game.phase === 'bomb';
+  if (bombing && target.on && !target.destroyed) {
+    target.t += dt;
+    if (target.mode === 'ship') { const w = 0.35, A = 12; target.x = A * Math.sin(target.t * w + target.ph); target.vx = A * w * Math.cos(target.t * w + target.ph); target.vz = -14; target.z += target.vz * dt; }
+    else if (target.mode === 'falling') { target.fallT += dt; target.z += target.vz * dt; target.y = lerp(target.y0, LEV_LOW, smooth(Math.min(1, target.fallT / 4.5))); }
+    syncTarget();
+    if (target.kind === 'hive') {
+      target.gustT -= dt; if (target.gustT <= 0) { target.gustT = 2.2; target.wind = target.baseWind + Math.round(rand(-5, 5)); }
+      const relH = target.z - world.z;
+      if (game.state === 'playing' && relH > -520 && relH < -150) { target.droneT -= dt; if (target.droneT <= 0) { target.droneT = rand(3.2, 4.4); spawnSwarm(rand(-8, 8), rand(10, 18), 3, relH); } }
+    }
+  }
   const rel = target.z - world.z;
   const wantOpen = bombing && target.on && !target.destroyed && rel > -540 && rel < 40 && (target.bombs > 0 || bombObjs.some(b => b.on));
   sight.open += ((wantOpen ? 1 : 0) - sight.open) * Math.min(1, dt * 5);
@@ -1645,16 +1950,20 @@ function updateBombRun(dt) {
   }
   if (target.destroyed) {
     target.doneT += dt;
-    while (target.boomN < 7 && target.doneT > target.boomN * 0.28) { explode(target.x + rand(-12, 12), ISLAND_TOP + rand(2, 10), target.z + rand(-12, 12), 0, target.boomN % 2 === 0); target.boomN++; }
-    const u = target.group.userData, f = smooth(Math.min(1, target.doneT / 2.2));
-    u.pivot.rotation.x = 0.45 + f * 1.25; u.pivot.position.y = PIVOT_Y - f * 3.5;
-    if (target.doneT > 3.8) startWave(4);
+    const u = target.group.userData, big = target.kind === 'leviathan';
+    while (target.boomN < (big ? 12 : 7) && target.doneT > target.boomN * (big ? 0.22 : 0.28)) {
+      explode(target.x + rand(-14, 14) * (big ? 2 : 1), target.y + u.boomY + rand(-3, 4), target.z + rand(-14, 14) * (big ? 1.6 : 1), target.vz, target.boomN % 2 === 0); target.boomN++;
+    }
+    u.anim(smooth(Math.min(1, target.doneT / 2.4)));
+    if (big) { target.y -= dt * (4 + target.doneT * 6); target.z += target.vz * dt; syncTarget(); }
+    else if (target.mode === 'ship') { target.z += target.vz * 0.5 * dt; syncTarget(); }
+    if (target.doneT > 3.8 && !target.after && game.state === 'playing') { target.after = true; const M = MISSION(); if (M.escape) startWave(M.waves.length); else completeMission(); }
   }
 }
 function updateTargetSmoke(dt) {
   if (!target.on || !target.destroyed || !target.group.visible) return;
   target.smokeT -= dt;
-  if (target.smokeT <= 0) { target.smokeT = 0.07; emit(smokePool, target.x + rand(-4, 4), ISLAND_TOP + 6, target.z + rand(-4, 4), rand(-1, 1), rand(7, 11), rand(-1, 1), 3.5, 4, 16, Math.random() < 0.5 ? 0x2a2c30 : 0x45484d, 0.8); }
+  if (target.smokeT <= 0) { target.smokeT = 0.07; emit(smokePool, target.x + rand(-4, 4), target.y + target.group.userData.smokeY, target.z + rand(-4, 4), rand(-1, 1), rand(7, 11), rand(-1, 1), 3.5, 4, 16, Math.random() < 0.5 ? 0x2a2c30 : 0x45484d, 0.8); }
 }
 function drawSight() {
   const Rr = sightRect(), a = clamp(sight.open * 1.4, 0, 1);
@@ -1665,13 +1974,20 @@ function drawSight() {
   hx.strokeStyle = 'rgba(170,255,200,.45)'; hx.lineWidth = 1; hx.setLineDash([5, 7]);
   hx.beginPath(); hx.moveTo(cx, Rr.y); hx.lineTo(cx, Rr.y + Rr.h); hx.stroke(); hx.setLineDash([]);
   // target marker
+  const moving = Math.abs(target.vx) + Math.abs(target.vz) > 0.5, my = target.y + target.group.userData.markY;
+  const ip = predictImpact(), pp = sightProj(ip.x, ip.y, ip.z, Rr);
+  const lx = target.x + (moving ? target.vx * predT : 0), lz = target.z + (moving ? target.vz * predT : 0);
+  if (target.on && !target.destroyed && moving) {
+    const lp = sightProj(lx, my, lz, Rr);
+    hx.strokeStyle = '#ff6060'; hx.lineWidth = 2; hx.setLineDash([5, 5]); hx.beginPath(); hx.arc(lp.x, lp.y, 22, 0, Math.PI * 2); hx.stroke(); hx.setLineDash([]);
+    hx.font = '900 11px system-ui'; hx.fillStyle = '#ff8080'; hx.textAlign = 'center'; hx.fillText('LEAD', lp.x, lp.y - 28); hx.textAlign = 'left';
+  }
   if (target.on && !target.destroyed) {
-    const tp = sightProj(target.x, ISLAND_TOP, target.z, Rr);
+    const tp = sightProj(target.x, my, target.z, Rr);
     if (tp.y > Rr.y - 40 && tp.y < Rr.y + Rr.h + 40) { hx.strokeStyle = '#ff4040'; hx.lineWidth = 2; hx.beginPath(); hx.moveTo(tp.x - 18, tp.y); hx.lineTo(tp.x + 18, tp.y); hx.moveTo(tp.x, tp.y - 18); hx.lineTo(tp.x, tp.y + 18); hx.stroke(); }
   }
   // impact pipper
-  const ip = predictImpact(), pp = sightProj(ip.x, ip.y, ip.z, Rr);
-  const dT = Math.hypot(ip.x - target.x, ip.z - target.z), good = target.on && !target.destroyed && dT < 7.6 && target.bombs > 0;
+  const dT = Math.hypot(ip.x - lx, ip.z - lz), good = target.on && !target.destroyed && dT < 7.6 && target.bombs > 0;
   hx.strokeStyle = good ? '#5eff8a' : '#ffd24a'; hx.fillStyle = hx.strokeStyle; hx.lineWidth = 3;
   hx.setLineDash([4, 6]); hx.beginPath(); hx.moveTo(cx, Rr.y + Rr.h); hx.lineTo(pp.x, pp.y + 16); hx.stroke(); hx.setLineDash([]);
   hx.beginPath(); hx.arc(pp.x, pp.y, 15, 0, Math.PI * 2); hx.stroke(); hx.beginPath(); hx.arc(pp.x, pp.y, 2.5, 0, Math.PI * 2); hx.fill();
@@ -1693,46 +2009,274 @@ function drawSight() {
 }
 
 /* =========================================================
+   THE CAMPAIGN: four missions
+   ========================================================= */
+const S = (t, x, y, n) => ({ t, type: 'swarm', x, y, n });
+const R = t => ({ t, type: 'rival' });
+const C = 'COMMAND', D = 'DIRECTOR', RV = 'RIVAL', AX = 'AXIS';
+const MDEF = {
+  m1: { world: 'm1', target: 'array', targetName: 'THE BLACKOUT ARRAY', targetShort: 'BLACKOUT ARRAY', hitWord: 'The array', km: 40,
+    diff: { speed: 1, fire: 1, spread: 1 }, waves: WAVES.slice(0, 4), escape: WAVES[4], escapeSub: 'THE HONOUR GUARD IS AFTER YOU', escapeLabel: 'ESCAPE THE FJORD',
+    crash: 'the fjord', rivalHp: 14, rivalEscape: 6,
+    radio: [
+      (cs) => [[C, `${cs}, you're cleared into Frostmark airspace. The Director is building something nasty at the end of this fjord. Go find it.`], [C, 'Bandits ahead! Line up the crosshair and fire. Your guns lean toward targets close to it.']],
+      () => [[C, isTouch ? 'Missiles armed! Hold MSL on a bandit until the ring goes red, then let go. Fox two!' : 'Missiles armed! Hold J on a bandit until the tone goes solid, then let go. Fox two!'], [D, 'You are trespassing in the Frostmark Directorate. Turn back, or be turned into a snowman.', 'THE DIRECTOR']],
+      () => [[C, isTouch ? 'Bandits with an orange MSL tag carry missiles. Hear the lock warning? Tap FLARE or ROLL!' : 'Bandits with an orange MSL tag carry missiles. Hear the lock warning? Press F for flares or SHIFT to barrel roll!'], [C, 'Red arrows at the bottom mean bandits behind you. When you hear beeping, MOVE.']],
+      (cs, rv) => [[RV, `${cs}? Cute call sign. The Director pays me very well to ruin your day.`, rv]]
+    ],
+    escapeRadio: (cs, rv) => [[C, 'They scrambled everything! Fight your way out of the fjord!'], [RV, `You just cost my employer a very expensive dish, ${cs}. Now it's personal.`, rv]],
+    bombRadio: () => [[D, 'The Blackout Array will switch off every city from here to the coast. You are too late.', 'THE DIRECTOR'], [C, 'There it is! Fly over the red rings. The yellow circle in your bombsight shows where your bomb will land.']],
+    destroyRadio: () => [[C, "Target destroyed! Every city's lights stay on tonight. Now get out of there!"], [D, 'My beautiful dish! Honour Guard, after them!', 'THE DIRECTOR']],
+    rivalIntro: () => [], rivalRun: () => '', rivalDown: () => [],
+    winText: "The Blackout Array is rubble, and every city's lights stay on.",
+    outro: (cs, rv) => [[C, `Mission complete. Bring it home, ${cs}.`], [RV, `Enjoy it while it lasts, ${cs}. The Obsidian Republic pays even better.`, rv]] },
+  m2: { world: 'm2', target: 'ship', targetName: 'THE TIDAL WAVE TORPEDO', targetShort: 'TORPEDO SHIP', hitWord: 'The torpedo ship', km: 45, hazard: 'lava',
+    diff: { speed: 1.03, fire: 0.92, spread: 0.92 }, escapeSub: "THE CHAIRMAN'S AIR FORCE IS AFTER YOU", escapeLabel: 'ESCAPE THE ISLANDS', crash: 'the bay', rivalHp: 16, rivalEscape: 7,
+    waves: [
+      { hp: 3, spawns: [W(0.6, 'head', -6, 12, 1), W(2.6, 'head', 7, 15), W(4.6, 'cross', -1, 14), W(6.4, 'head', 0, 10, 1), W(8.2, 'tail', 0, 0)] },
+      { hp: 4, spawns: [W(0.5, 'tail', 0, 0, 1), W(2.2, 'head', -8, 12), W(3.4, 'head', 8, 16, 1), W(5.6, 'cross', 1, 11), W(7.0, 'tail', 0, 0), W(8.6, 'head', 0, 18, 1)] },
+      { hp: 4, spawns: [R(1.0), W(4.0, 'head', -6, 12), W(7.5, 'tail', 0, 0, 1), W(11, 'head', 6, 16)] },
+      { hp: 4, spawns: [W(0.5, 'head', -9, 11, 1), W(0.9, 'head', 9, 11, 1), W(3.0, 'tail', 0, 0, 1), W(5.0, 'cross', -1, 13), W(5.8, 'cross', 1, 17), W(7.6, 'head', 0, 15, 1), W(9.4, 'tail', 0, 0)] }
+    ],
+    escape: { hp: 5, spawns: [W(0.8, 'tail', 0, 0, 1), W(2.4, 'tail', 0, 0), W(4.0, 'head', -6, 14, 1), W(5.4, 'tail', 0, 0, 1), W(7, 'cross', -1, 13), W(8.2, 'head', 6, 10), W(9.6, 'tail', 0, 0, 1)] },
+    radio: [
+      (cs) => [[C, `${cs}, welcome to the Obsidian Republic. Supreme Chairman Dravos Mork has a tidal wave torpedo aimed at the coast. Let's put it at the bottom of the bay.`], [C, 'Watch out for lava bombs from the volcanoes. Glowing rocks hurt!']],
+      () => [[D, 'Attention, trespasser. The Obsidian Republic is a peaceful nation. Please hold still while we shoot you.', 'SUPREME CHAIRMAN MORK']],
+      () => [],
+      () => [[D, 'Launch everything! And somebody bring me a sandwich.', 'SUPREME CHAIRMAN MORK']]
+    ],
+    escapeRadio: () => [[C, "The torpedo's sunk! Now get out before the whole Obsidian air force shows up."], [D, 'That torpedo cost eleven billion obsidian dollars!', 'SUPREME CHAIRMAN MORK']],
+    bombRadio: () => [[D, 'The Tidal Wave sails at dawn! Nothing can stop it!', 'SUPREME CHAIRMAN MORK'], [C, "There's the torpedo ship! It's moving, so put your yellow circle on the dashed LEAD ring, not on the ship itself."]],
+    destroyRadio: () => [[C, "Direct hit! The torpedo is going down with the ship. The coast is safe!"], [D, 'My torpedo! My boat! My sandwich was on that boat!', 'SUPREME CHAIRMAN MORK']],
+    rivalIntro: (cs, rv) => [[RV, `Miss me, ${cs}? The Chairman pays double what the Director did.`, rv], [C, "That's the mercenary! Purple bracket. He pops flares at missiles, so get him with your guns."]],
+    rivalRun: (cs) => `This isn't over, ${cs}! I have a dentist appointment.`,
+    rivalDown: (cs, rv) => [[RV, `Ejecting! You got lucky, ${cs}!`, rv]],
+    winText: 'The Tidal Wave torpedo is at the bottom of the bay, and the coast is safe.',
+    outro: (cs, rv) => [[C, `Torpedo sunk. Great work, ${cs}.`], [RV, `General-King Vane is hiring, ${cs}. See you in the desert.`, rv]] },
+  m3: { world: 'm3', target: 'hive', targetName: 'THE HIVE', targetShort: 'THE HIVE', hitWord: 'The Hive', km: 50,
+    diff: { speed: 1.05, fire: 0.88, spread: 0.88 }, escapeSub: "THE GENERAL-KING'S DRONES ARE AFTER YOU", escapeLabel: 'ESCAPE THE CANYON', crash: 'the desert', rivalHp: 18, rivalEscape: 7,
+    waves: [
+      { hp: 4, spawns: [S(0.6, 0, 12, 5), W(3.0, 'head', -6, 13, 1), S(5.0, -7, 15, 5), W(7.0, 'head', 7, 10)] },
+      { hp: 4, storm: true, spawns: [S(0.6, 4, 14, 6), W(2.6, 'tail', 0, 0, 1), S(5.0, -5, 11, 6), W(7.0, 'head', 0, 16, 1), W(8.6, 'cross', 1, 12), S(10.5, 0, 13, 4)] },
+      { hp: 5, spawns: [S(0.5, -6, 12, 6), W(2.0, 'head', 6, 15, 1), W(3.0, 'head', -6, 10, 1), W(5.2, 'tail', 0, 0, 1), S(7.0, 6, 16, 6), W(9.0, 'cross', -1, 14)] },
+      { hp: 5, spawns: [R(1.0), S(3.5, 0, 14, 5), W(6.5, 'head', -7, 12, 1), W(9.0, 'tail', 0, 0, 1), S(11.5, 5, 11, 5)] }
+    ],
+    escape: { hp: 5, spawns: [W(0.8, 'tail', 0, 0, 1), S(2.0, 0, 13, 6), W(3.6, 'tail', 0, 0, 1), W(5.2, 'head', -6, 14, 1), S(6.8, -4, 16, 6), W(8.6, 'tail', 0, 0, 1), S(10.4, 4, 10, 5)] },
+    radio: [
+      (cs) => [[C, `${cs}, this is the Varrakan Dominion. General-King Osric Vane builds drones by the million in a factory called the Hive.`], [C, 'Drone swarm ahead! They are weak, but they try to ram you. Shoot them, dodge them or roll through them!']],
+      () => [[C, 'Sandstorm rolling in! Trust your radar and the red brackets.'], [D, 'I am awarding myself a medal for this sandstorm.', 'GENERAL-KING VANE']],
+      () => [[D, 'Drones! More drones! I said MORE DRONES!', 'GENERAL-KING VANE']],
+      () => []
+    ],
+    escapeRadio: () => [[C, "The Hive is finished! Fly fast, they're launching everything that's left."], [D, 'That was my favourite factory!', 'GENERAL-KING VANE']],
+    bombRadio: () => [[D, 'Behold the Hive! One million drones, each with a tiny medal.', 'GENERAL-KING VANE'], [C, 'Strong gusty crosswinds out here. Watch the WIND in your bombsight and keep the yellow circle on the rings.']],
+    destroyRadio: () => [[C, 'The Hive is down! No more drone swarms!'], [D, 'I am taking back all of my medals. Even mine.', 'GENERAL-KING VANE']],
+    rivalIntro: (cs, rv) => [[RV, `The General-King gave me a medal, ${cs}. He gives everyone a medal.`, rv]],
+    rivalRun: (cs) => `You're good, ${cs}. Too good. I'm out of here!`,
+    rivalDown: (cs, rv) => [[RV, 'Ejecting! Somebody tell the General-King I want my medal back.', rv]],
+    winText: 'The Hive is a pile of sand, and the drone swarms are grounded for good.',
+    outro: (cs, rv) => [[C, `The Hive is down. Outstanding, ${cs}.`], [RV, `The three dictators are teaming up, ${cs}. They're building something big. Really big.`, rv]] },
+  m4: { world: 'm4', target: 'leviathan', targetName: 'THE LEVIATHAN', targetShort: 'THE LEVIATHAN', hitWord: 'The reactor core', km: 30,
+    diff: { speed: 1.08, fire: 0.82, spread: 0.85 }, escape: null, escapeSub: '', escapeLabel: '', crash: 'the clouds', rivalHp: 22, rivalEscape: 0,
+    waves: [
+      { hp: 5, spawns: [W(0.6, 'head', -6, 12, 1), W(1.2, 'head', 6, 16, 1), S(3.0, 0, 13, 6), W(5.0, 'tail', 0, 0, 1), W(6.6, 'cross', -1, 14), W(8.0, 'head', 0, 10, 1), S(9.5, -5, 17, 6)] },
+      { hp: 5, spawns: [S(0.6, 0, 12, 8), W(2.4, 'tail', 0, 0, 1), W(3.6, 'tail', 0, 0, 1), W(5.0, 'head', -8, 12, 1), W(5.6, 'head', 8, 16, 1), W(7.4, 'cross', 1, 11), S(9.0, 4, 15, 6)] }
+    ],
+    radio: [
+      (cs) => [[C, `This is it, ${cs}. The Director, the Chairman and the General-King built the Leviathan, a flying fortress the size of a city. It's somewhere above these clouds.`], [AX, 'We are the Axis of Bad Ideas! Our ideas are bad and our planes are many!', 'THE AXIS OF BAD IDEAS']],
+      () => [[C, "Their best pilots are up. Stay sharp, the Leviathan is close."]]
+    ],
+    escapeRadio: () => [],
+    bossRadio: () => [[C, 'There it is! Knock out all four engines. The outer ones are easiest with missiles!'], [AX, 'Leviathan! Squash that maple-flavoured jet!', 'THE AXIS OF BAD IDEAS']],
+    bossDownRadio: () => [[C, "All four engines are out! It's sinking below you. Bomb the glowing reactor core on its deck!"]],
+    bombRadio: () => [],
+    destroyRadio: () => [[C, 'The Leviathan is going down! You did it! The skies are free!'], [AX, 'This was our worst idea ever!', 'THE AXIS OF BAD IDEAS']],
+    rivalIntro: (cs, rv) => [[RV, `Last dance, ${cs}. No running away this time. For either of us.`, rv]],
+    rivalRun: () => '',
+    rivalDown: (cs, rv) => [[RV, `Fine! FINE! You win, ${cs}. I'm ejecting. And I'm retiring. I hear the Coalition has a dental plan.`, rv]],
+    winText: 'The Leviathan has crashed into the clouds, and all three dictators are out of bad ideas. The skies are free!',
+    outro: (cs) => [[C, `Coalition to all pilots: ${cs} just saved the world. Somebody get this pilot a medal. A real one.`]] }
+};
+const MISSION = () => MDEF[game.mission] || MDEF.m1;
+function sayAll(lines) { for (const [who, text, label] of lines) if (text) radio(who, text, label); }
+
+/* ---------- the Leviathan boss fight ---------- */
+const boss = { r: new THREE.Vector3(), t: 0, gunT: 0, mslT: 0, lockT: 0, escortT: 0, engines: [], down: false };
+const BOSS_GUNS = [[-9, 2, -30], [9, 2, -30], [-10, 0, 0], [10, 0, 0], [-9, 2, 28], [9, 2, 28], [0, -7, -10], [0, -7, 12]];
+const tmpLaunch = { r: new THREE.Vector3() };
+function fireFrom(x, y, z, dmg, spreadMul) {
+  for (let i = 0; i < 3; i++) {
+    const b = eBullets[eBullets.idx]; eBullets.idx = (eBullets.idx + 1) % eBullets.length;
+    b.on = true; b.life = 0; b.r.set(x, y, z); b.dmg = dmg;
+    const t = Math.abs(z) / 150, sp = game.diff.spread * spreadMul;
+    tmpV.set(player.x + player.vx * t * 0.6 + rand(-sp, sp), player.y + player.vy * t * 0.6 + rand(-sp, sp) * 0.7, 0).sub(b.r).normalize();
+    b.v.copy(tmpV).multiplyScalar(150 + i * 6); b.m.visible = true;
+  }
+  sfx.enemyGun();
+}
+function startBoss() {
+  const M = MISSION();
+  game.phase = 'boss'; resetTarget(); useTarget('leviathan'); target.on = true; target.group.visible = true; target.mode = 'boss';
+  Object.assign(boss, { t: 0, gunT: 3, mslT: 9, lockT: 0, escortT: 10, down: false, engines: [] }); boss.r.set(0, 34, -700);
+  const u = target.group.userData;
+  u.pods.forEach((pod, i) => {
+    const e = freeEnemy(); if (!e) return;
+    e.on = true; e.root.visible = true; e.t = 0; e.hp = e.maxHp = 14; e.flash = 0; e.burst = 0; e.msl = false; e.mslLeft = 0; e.lockT = 0;
+    setBody(e, 'engine'); e.mode = 'attached'; e.off = u.podOffsets[i]; e.pod = pod; e.podDead = false; e.flashMat = pod.material; pod.material.emissive.setRGB(0, 0, 0);
+    pod.visible = true; boss.engines.push(e);
+  });
+  spawnRival(false);
+  sfx.wave(); banner('THE LEVIATHAN', 'KNOCK OUT ALL FOUR ENGINES'); musicStart('boss');
+  sayAll(M.bossRadio(esc(game.callsign), esc(game.rival)));
+}
+function updateBoss(dt) {
+  if (game.phase !== 'boss') return;
+  boss.t += dt;
+  boss.r.z += (-190 - boss.r.z) * Math.min(1, dt * 0.5);
+  boss.r.x = Math.sin(boss.t * 0.3) * 6; boss.r.y = 34 + Math.sin(boss.t * 0.5) * 2;
+  target.x = boss.r.x; target.y = boss.r.y; target.z = world.z + boss.r.z; syncTarget();
+  for (const e of boss.engines) if (e.podDead && Math.random() < dt * 14)
+    emit(smokePool, boss.r.x + e.off.x, boss.r.y + e.off.y, world.z + boss.r.z + e.off.z + 5, rand(-1, 1), rand(1, 3), -SPEED * 0.4, 1.6, 2, 8, 0x2a2b30, 0.8);
+  if (game.state !== 'playing') return;
+  if (boss.r.z > -320) {
+    boss.gunT -= dt;
+    if (boss.gunT <= 0) { boss.gunT = rand(0.5, 0.9) * game.diff.fire; const g = pick(BOSS_GUNS); fireFrom(boss.r.x + g[0], boss.r.y + g[1], boss.r.z + g[2], 5, 1.5); }
+    boss.mslT -= dt;
+    if (boss.mslT <= 0) {
+      boss.lockT += dt;
+      if (boss.lockT >= 1.7 * player.stealth) {
+        if (activeEMissiles() < 3) for (const sx of [-12, 12]) { tmpLaunch.r.set(boss.r.x + sx, boss.r.y - 6, boss.r.z + 10); launchEnemyMissile(tmpLaunch); }
+        boss.lockT = 0; boss.mslT = rand(8, 11);
+      }
+    }
+    boss.escortT -= dt;
+    if (boss.escortT <= 0) {
+      boss.escortT = rand(12, 16);
+      if (enemies.filter(e => e.on && (e.kind === 'fighter' || e.kind === 'drone')).length < 3) {
+        if (Math.random() < 0.5) spawnSwarm(rand(-8, 8), rand(10, 18), 5); else { spawnEnemy('tail', 0, 0, 5, 1); spawnEnemy('head', rand(-10, 10), rand(9, 19), 5, 0); }
+      }
+    }
+  }
+  if (!boss.down && boss.engines.length && boss.engines.every(e => e.podDead)) { boss.down = true; startLeviathanBombRun(); }
+}
+function startLeviathanBombRun() {
+  game.phase = 'bomb';
+  Object.assign(target, { mode: 'falling', fallT: 0, y0: boss.r.y, vz: -(SPEED - 32), vx: 0, t: 0, pass: 1, baseWind: 0, wind: 0, flakT: 0 });
+  target.bombs = player.bombsPerPass; sight.announced = false;
+  for (const e of boss.engines) if (e.on) despawn(e);
+  sfx.win(); banner('ENGINES DOWN!', 'BOMB THE REACTOR CORE'); game.slowT = 0.8;
+  sayAll(MISSION().bossDownRadio(esc(game.callsign), esc(game.rival)));
+}
+
+/* ---------- Obsidian lava bombs ---------- */
+const lavaObjs = [];
+{
+  const lm = new THREE.MeshBasicMaterial({ color: 0xff7a2a });
+  for (let i = 0; i < 10; i++) { const m = new THREE.Mesh(new THREE.IcosahedronGeometry(1.3, 0), lm); addGlow(m, 0xff5a1a, 6, 0, 0, 0); m.visible = false; scene.add(m); lavaObjs.push({ m, r: new THREE.Vector3(), v: new THREE.Vector3(), on: false, smokeT: 0 }); }
+}
+let lavaT = 3;
+function clearHazards() { for (const o of lavaObjs) { o.on = false; o.m.visible = false; } lavaT = 3; }
+function updateHazards(dt) {
+  if (MISSION().hazard !== 'lava') return;
+  if (game.state === 'playing') {
+    lavaT -= dt;
+    if (lavaT <= 0) { lavaT = rand(1.3, 2.5); const o = lavaObjs.find(q => !q.on); if (o) { o.on = true; o.m.visible = true; o.r.set(player.x + rand(-26, 26), -3, -rand(200, 300)); o.v.set(rand(-3, 3), rand(30, 40), SPEED); } }
+  }
+  for (const o of lavaObjs) {
+    if (!o.on) continue;
+    o.v.y -= 20 * dt; o.r.addScaledVector(o.v, dt);
+    o.m.position.set(o.r.x, o.r.y, world.z + o.r.z); o.m.rotation.x += dt * 3;
+    o.smokeT -= dt; if (o.smokeT <= 0) { o.smokeT = 0.05; emit(smokePool, o.r.x, o.r.y, world.z + o.r.z, 0, 1, 0, 1.2, 1, 3.5, 0x3a302c, 0.7); }
+    if (game.state === 'playing' && player.alive && !player.roll.on && Math.abs(o.r.z) < 2.8 && Math.hypot(o.r.x - player.x, o.r.y - player.y) < 2.6) {
+      o.on = false; o.m.visible = false; explode(o.r.x, o.r.y, world.z, -SPEED * 0.8); damagePlayer(12); callout('LAVA BOMB!', '#ff8a3a'); continue;
+    }
+    if (o.r.y < -5 || o.r.z > 40) { o.on = false; o.m.visible = false; }
+  }
+}
+
+/* ---------- music: a little synthesized soundtrack per world ---------- */
+const music = { gain: null, step: 0, nextT: 0, theme: 'title' };
+const THEMES = {
+  title: { bpm: 92, root: 50, prog: [[0, 3, 7], [-4, 0, 3], [-2, 2, 5], [-5, -2, 2]], lead: 'triangle', bass: 'triangle', drums: 0, arp: 0.045 },
+  m1: { bpm: 112, root: 50, prog: [[0, 3, 7], [-4, 0, 3], [-2, 2, 5], [-5, -1, 2]], lead: 'triangle', bass: 'sawtooth', drums: 1, arp: 0.04 },
+  m2: { bpm: 124, root: 45, prog: [[0, 3, 7], [0, 3, 7], [1, 5, 8], [-2, 1, 5]], lead: 'square', bass: 'sawtooth', drums: 1.2, arp: 0.03 },
+  m3: { bpm: 118, root: 47, prog: [[0, 4, 7], [1, 4, 8], [0, 4, 7], [-2, 1, 5]], lead: 'triangle', bass: 'square', drums: 1, arp: 0.04 },
+  m4: { bpm: 132, root: 43, prog: [[0, 3, 7], [-4, 0, 3], [-7, -3, 0], [-2, 2, 5]], lead: 'sawtooth', bass: 'sawtooth', drums: 1.2, arp: 0.028 },
+  boss: { bpm: 146, root: 43, prog: [[0, 3, 7], [1, 4, 8], [0, 3, 7], [-1, 3, 6]], lead: 'square', bass: 'sawtooth', drums: 1.4, arp: 0.03 }
+};
+const mtof = n => 440 * Math.pow(2, (n - 69) / 12);
+function mNote(type, freq, t, dur, gain, cutoff) {
+  const ctx = audio.ctx, o = ctx.createOscillator(), g = ctx.createGain(), f = ctx.createBiquadFilter();
+  o.type = type; o.frequency.setValueAtTime(freq, t); f.type = 'lowpass'; f.frequency.value = cutoff;
+  g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(gain, t + 0.012); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  o.connect(f); f.connect(g); g.connect(music.gain); o.start(t); o.stop(t + dur + 0.05);
+}
+function mKick(t, gain) {
+  const ctx = audio.ctx, o = ctx.createOscillator(), g = ctx.createGain();
+  o.frequency.setValueAtTime(150, t); o.frequency.exponentialRampToValueAtTime(45, t + 0.16);
+  g.gain.setValueAtTime(gain, t); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.22); o.connect(g); g.connect(music.gain); o.start(t); o.stop(t + 0.25);
+}
+function mNoise(t, dur, type, freq, gain) {
+  const ctx = audio.ctx, sN = ctx.createBufferSource(), f = ctx.createBiquadFilter(), g = ctx.createGain();
+  sN.buffer = audio.noise; f.type = type; f.frequency.value = freq; g.gain.setValueAtTime(gain, t); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  sN.connect(f); f.connect(g); g.connect(music.gain); sN.start(t, Math.random()); sN.stop(t + dur + 0.02);
+}
+function scheduleStep(st, t, th, sd) {
+  const s16 = st % 16, ch = th.prog[Math.floor(st / 16) % th.prog.length], root = th.root;
+  if (th.drums) {
+    if (s16 % 4 === 0 && (th.drums >= 1.2 || s16 % 8 === 0)) mKick(t, 0.55);
+    if (s16 === 4 || s16 === 12) mNoise(t, 0.14, 'bandpass', 1800, 0.22 * th.drums);
+    if (s16 % 2 === 1) mNoise(t, 0.04, 'highpass', 7000, 0.06 * th.drums);
+  }
+  if ([0, 3, 6, 8, 11, 14].includes(s16)) mNote(th.bass, mtof(root - 12 + ch[0] + (s16 === 6 || s16 === 14 ? 12 : 0)), t, sd * 1.7, th.drums ? 0.16 : 0.08, 520);
+  if (th.drums || s16 % 2 === 0) mNote(th.lead, mtof(root + 12 + ch[[0, 1, 2, 1][s16 % 4]] + (s16 >= 8 ? 12 : 0)), t, sd * 0.9, th.arp, 2600);
+  if (!th.drums && s16 === 0) mNote('sine', mtof(root + ch[0]), t, sd * 16, 0.05, 1200);
+}
+function musicTick() {
+  if (!audio.ctx || !music.gain || !settings.music || game.state === 'paused') return;
+  const th = THEMES[music.theme] || THEMES.title, sd = 60 / th.bpm / 4, now = audio.ctx.currentTime;
+  if (music.nextT < now) music.nextT = now + 0.05;
+  while (music.nextT < now + 0.15) { scheduleStep(music.step, music.nextT, th, sd); music.nextT += sd; music.step++; }
+}
+function musicStart(theme) { if (music.theme === theme) return; music.theme = theme; music.step = 0; if (audio.ctx) music.nextT = audio.ctx.currentTime + 0.1; }
+setInterval(musicTick, 40);
+
+/* =========================================================
    WAVE DIRECTOR
    ========================================================= */
 function startWave(i) {
-  game.wave = i; game.waveT = 0; game.spawnIdx = 0; game.between = 0; game.diff = DIFF[i];
-  sfx.wave();
-  game.phase = i === 4 ? 'egress' : 'waves';
-  if (i === 4) banner('ESCAPE!', 'THE HONOUR GUARD IS AFTER YOU'); else banner(`WAVE ${i + 1}`, 'OF 4');
+  const M = MISSION(), nI = M.waves.length, isEsc = i >= nI;
+  game.wave = i; game.waveT = 0; game.spawnIdx = 0; game.between = 0;
+  const d = DIFF[Math.min(i, 4)], dm = M.diff; game.diff = { speed: d.speed * dm.speed, fire: d.fire * dm.fire, spread: d.spread * dm.spread };
+  sfx.wave(); game.phase = isEsc ? 'egress' : 'waves';
+  if (isEsc) banner('ESCAPE!', M.escapeSub); else banner(`WAVE ${i + 1}`, `OF ${nI}`);
+  const wv = isEsc ? M.escape : M.waves[i]; if (wv.storm) game.stormT = 20;
   const cs = esc(game.callsign), rv = esc(game.rival);
-  if (i === 0) {
-    radio('COMMAND', `${cs}, you're cleared into Frostmark airspace. The Director is building something nasty at the end of this fjord. Go find it.`);
-    radio('COMMAND', 'Bandits ahead! Line up the crosshair and fire. Your guns lean toward targets close to it.');
-  }
-  if (i === 1) {
-    radio('COMMAND', isTouch ? 'Missiles armed! Hold MSL on a bandit until the ring goes red, then let go. Fox two!' : 'Missiles armed! Hold J on a bandit until the tone goes solid, then let go. Fox two!');
-    radio('DIRECTOR', 'You are trespassing in the Frostmark Directorate. Turn back, or be turned into a snowman.', 'THE DIRECTOR');
-  }
-  if (i === 2) {
-    radio('COMMAND', isTouch ? 'Bandits with an orange MSL tag carry missiles. Hear the lock warning? Tap FLARE or ROLL!' : 'Bandits with an orange MSL tag carry missiles. Hear the lock warning? Press F for flares or SHIFT to barrel roll!');
-    radio('COMMAND', 'Red arrows at the bottom mean bandits behind you. When you hear beeping, MOVE.');
-  }
-  if (i === 3) radio('RIVAL', `${cs}? Cute call sign. The Director pays me very well to ruin your day.`, rv);
-  if (i === 4) { radio('COMMAND', 'They scrambled everything! Fight your way out of the fjord!'); radio('RIVAL', `You just cost my employer a very expensive dish, ${cs}. Now it's personal.`, rv); }
+  sayAll(isEsc ? M.escapeRadio(cs, rv) : (M.radio[i] ? M.radio[i](cs, rv) : []));
 }
 function updateWaves(dt) {
+  const M = MISSION();
   if (game.between > 0) {
     game.between -= dt;
-    if (game.between <= 0) { if (game.phase === 'waves' && game.wave === 3) startBombRun(); else if (game.wave + 1 < WAVES.length) startWave(game.wave + 1); else completeMission(); }
+    if (game.between <= 0) {
+      if (game.phase === 'waves' && game.wave === M.waves.length - 1) { if (M.target === 'leviathan') startBoss(); else startBombRun(); }
+      else if (game.phase === 'waves') startWave(game.wave + 1);
+      else completeMission();
+    }
     return;
   }
-  if (game.phase === 'bomb') return;
-  const wv = WAVES[game.wave]; game.waveT += dt;
+  if (game.phase === 'bomb' || game.phase === 'boss') return;
+  const wv = game.phase === 'egress' ? M.escape : M.waves[game.wave]; game.waveT += dt;
   while (game.spawnIdx < wv.spawns.length && wv.spawns[game.spawnIdx].t <= game.waveT) {
-    const s = wv.spawns[game.spawnIdx];
-    if (spawnEnemy(s.type, s.x, s.y, wv.hp, s.m)) game.spawnIdx++; else break;
+    const sp = wv.spawns[game.spawnIdx];
+    const ok = sp.type === 'swarm' ? spawnSwarm(sp.x, sp.y, sp.n) > 0 : sp.type === 'rival' ? !!spawnRival(true) : !!spawnEnemy(sp.type, sp.x, sp.y, wv.hp, sp.m);
+    if (ok) game.spawnIdx++; else break;
   }
   if (game.spawnIdx >= wv.spawns.length && !enemies.some(e => e.on)) {
     const heal = Math.min(20, player.maxHp - player.hp);
     player.hp += heal; sfx.repair();
     player.missiles = Math.min(player.maxMsl, player.missiles + 2); player.flares = Math.min(player.maxFlr, player.flares + 2);
-    callout(game.wave + 1 < WAVES.length ? (heal > 0 ? `WAVE CLEARED · REPAIRED · REARMED` : 'WAVE CLEARED · REARMED') : 'ALL BANDITS DOWN!', '#9fffb0');
+    callout(game.phase === 'waves' ? (heal > 0 ? 'WAVE CLEARED · REPAIRED · REARMED' : 'WAVE CLEARED · REARMED') : 'ALL BANDITS DOWN!', '#9fffb0');
     game.between = 3.2;
   }
 }
@@ -1753,7 +2297,9 @@ function readNames() {
   if (!rv) { rv = evilName(); $('rival').value = rv; }
   game.callsign = cs; game.rival = rv; store.set('callsign', cs); store.set('rival', rv);
 }
-function startGame() {
+function startGame(id) {
+  game.mission = (typeof id === 'string' && MDEF[id]) ? id : (game.mission || 'm1');
+  applyWorld(MDEF[game.mission].world);
   initAudio();
   if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
   readNames();
@@ -1763,7 +2309,8 @@ function startGame() {
   input.flareReq = input.rollReq = false;
   playerObj.visible = true; player.shadow.visible = true;
   Object.assign(game, { score: 0, kills: 0, shots: 0, hits: 0, damage: 0, sixWarn: 0, mslFired: 0, mslKills: 0, dodged: 0, warnT: 0, locking: false, incoming: false,
-    phase: 'waves', bestBomb: -1, bombsDropped: 0, bombCd: 0, slowT: 0, targetPass: 0, cineT: 0, bombCam: null });
+    phase: 'waves', bestBomb: -1, bombsDropped: 0, bombCd: 0, slowT: 0, targetPass: 0, cineT: 0, bombCam: null, stormT: 0, rivalOn: false, rivalBeaten: false });
+  clearHazards(); boss.engines = []; musicStart(MDEF[game.mission].world);
   camOff.set(0, 11 * 0.8 + 4.6, 17.5); lookOff.set(0, 11 * 0.88 + 1.9, -50);
   resetTarget(); input.bombReq = false;
   ['title', 'end', 'pause', 'settings', 'map', 'hangar'].forEach(id => $(id).classList.add('hidden'));
@@ -1783,18 +2330,19 @@ function resetToMenu() {
   ['pause', 'end', 'settings', 'map', 'hangar', 'title'].forEach(id => $(id).classList.add('hidden'));
   for (const e of enemies) despawn(e); clearBullets(); radioQ.length = 0; $('radio').classList.remove('show');
   playerObj.visible = true; player.alive = true; player.shadow.visible = true; freshLoadout();
-  game.state = 'title'; game.bombCam = null; game.cineT = 0; setControlsVisible(false); resetTarget(); setPlayerModel(save.jet);
+  game.state = 'title'; game.bombCam = null; game.cineT = 0; game.stormT = 0; setControlsVisible(false); resetTarget(); clearHazards(); setPlayerModel(save.jet); musicStart('title');
 }
 function toTitle() { resetToMenu(); game.menu = 'title'; $('title').classList.remove('hidden'); showBest(); }
 function openTitleAgain() { ['map', 'hangar'].forEach(id => $(id).classList.add('hidden')); game.menu = 'title'; $('title').classList.remove('hidden'); showBest(); }
 
 /* ---------- campaign map ---------- */
 const MISSIONS = [
-  { id: 'm1', node: [150, 96], world: 'FROSTMARK DIRECTORATE', name: 'Operation Blackout', desc: "Fight up the frozen fjord, bomb the Blackout Array before it switches off every city's power, then escape the Honour Guard.", open: true },
-  { id: 'm2', node: [92, 252], world: 'OBSIDIAN REPUBLIC', name: 'Tidal Wave', desc: 'Supreme Chairman Dravos Mork is hiding a tidal wave torpedo inside a volcano.', open: false },
-  { id: 'm3', node: [488, 168], world: 'VARRAKAN DOMINION', name: 'The Hive', desc: 'General-King Osric Vane (398 medals, all self-awarded) builds drone swarms in the desert canyons.', open: false },
-  { id: 'm4', node: [318, 138], world: 'THE AXIS OF BAD IDEAS', name: 'Leviathan', desc: 'All three dictators team up to build a flying fortress the size of a city.', open: false }
+  { id: 'm1', node: [150, 96], world: 'FROSTMARK DIRECTORATE', name: 'Operation Blackout', desc: "Fight up the frozen fjord, bomb the Blackout Array before it switches off every city's power, then escape the Honour Guard." },
+  { id: 'm2', node: [92, 252], world: 'OBSIDIAN REPUBLIC', name: 'Operation Tidal Wave', desc: 'Dodge lava bombs over the volcano islands, duel the rival ace, and sink Supreme Chairman Mork\'s torpedo ship before it sails. It moves, so you will have to lead your bombs.' },
+  { id: 'm3', node: [488, 168], world: 'VARRAKAN DOMINION', name: 'Operation Hive', desc: 'Fly the desert canyons through drone swarms and a sandstorm, then bomb the Hive in gusty crosswinds. General-King Osric Vane has 398 medals, all self-awarded.' },
+  { id: 'm4', node: [318, 138], world: 'THE AXIS OF BAD IDEAS', name: 'Operation Leviathan', desc: 'The final battle above the clouds. Shoot out the four engines of a flying fortress the size of a city, beat the rival ace once and for all, then bomb its reactor core.' }
 ];
+const missionOpen = id => id === 'm1' || (save.stars[MISSIONS[MISSIONS.findIndex(q => q.id === id) - 1].id] || 0) > 0;
 let mapSel = 'm1';
 const NS = 'http://www.w3.org/2000/svg';
 function renderMap() {
@@ -1803,24 +2351,29 @@ function renderMap() {
   for (const m of MISSIONS) {
     const [x, y] = m.node;
     const ln = document.createElementNS(NS, 'path'); ln.setAttribute('d', `M300 292 Q ${(300 + x) / 2} ${(292 + y) / 2 - 40} ${x} ${y}`);
-    ln.setAttribute('fill', 'none'); ln.setAttribute('stroke', m.open ? 'rgba(255,210,74,.8)' : 'rgba(255,255,255,.22)'); ln.setAttribute('stroke-width', '2'); ln.setAttribute('stroke-dasharray', '6 6'); routes.appendChild(ln);
+    ln.setAttribute('fill', 'none'); ln.setAttribute('stroke', missionOpen(m.id) ? 'rgba(255,210,74,.8)' : 'rgba(255,255,255,.22)'); ln.setAttribute('stroke-width', '2'); ln.setAttribute('stroke-dasharray', '6 6'); routes.appendChild(ln);
     const g = document.createElementNS(NS, 'g'); g.setAttribute('class', 'node'); g.setAttribute('transform', `translate(${x} ${y})`); g.dataset.id = m.id;
-    const sel = m.id === mapSel, stars = save.stars[m.id] || 0;
-    g.innerHTML = (m.open ? `<circle r="13" fill="none" stroke="#ffd24a" stroke-width="3" class="pulse"/>` : '') +
-      `<circle r="${sel ? 15 : 13}" fill="${m.open ? '#d52b1e' : '#3a4350'}" stroke="${sel ? '#ffffff' : 'rgba(255,255,255,.5)'}" stroke-width="${sel ? 3 : 2}"/>` +
-      (m.open ? `<text y="5" text-anchor="middle" font-weight="900" font-size="14" fill="#fff">1</text>` :
+    const sel = m.id === mapSel, stars = save.stars[m.id] || 0, open = missionOpen(m.id), num = MISSIONS.indexOf(m) + 1;
+    g.innerHTML = (open && !stars ? `<circle r="13" fill="none" stroke="#ffd24a" stroke-width="3" class="pulse"/>` : '') +
+      `<circle r="${sel ? 15 : 13}" fill="${open ? '#d52b1e' : '#3a4350'}" stroke="${sel ? '#ffffff' : 'rgba(255,255,255,.5)'}" stroke-width="${sel ? 3 : 2}"/>` +
+      (open ? `<text y="5" text-anchor="middle" font-weight="900" font-size="14" fill="#fff">${num}</text>` :
         `<rect x="-5" y="-2" width="10" height="8" rx="1.5" fill="#cfd6dd"/><path d="M-3 -2 v-3 a3 3 0 0 1 6 0 v3" fill="none" stroke="#cfd6dd" stroke-width="1.8"/>`) +
-      (m.open ? `<text y="30" text-anchor="middle" font-size="13" fill="#ffd24a" letter-spacing="2">${'★'.repeat(stars)}${'☆'.repeat(3 - stars)}</text>` : '');
-    g.addEventListener('click', () => { mapSel = m.id; sfx.radio(); renderMap(); });
+      (open ? `<text y="30" text-anchor="middle" font-size="13" fill="#ffd24a" letter-spacing="2">${'★'.repeat(stars)}${'☆'.repeat(3 - stars)}</text>` : '');
+    g.addEventListener('click', () => { mapSel = m.id; sfx.radio(); if (missionOpen(m.id)) applyWorld(MDEF[m.id].world); renderMap(); });
     nodes.appendChild(g);
   }
   const m = MISSIONS.find(q => q.id === mapSel), J = jetById(save.jet);
-  $('mapInfo').innerHTML = `<div class="w">${m.world}</div><h3>${m.name}</h3><p>${m.desc}</p>` + (m.open
+  const idx = MISSIONS.indexOf(m);
+  $('mapInfo').innerHTML = `<div class="w">MISSION ${idx + 1} · ${m.world}</div><h3>${m.name}</h3><p>${m.desc}</p>` + (missionOpen(m.id)
     ? `<p>Flying the <b>${J.name}</b>. Best: ${'★'.repeat(save.stars[m.id] || 0) || 'not flown yet'}</p><button class="big" id="launch">LAUNCH MISSION</button>`
-    : `<p class="lock">LOCKED · this world is coming in a future update.</p>`);
-  const L = $('launch'); if (L) L.onclick = startGame;
+    : `<p class="lock">LOCKED · finish ${MISSIONS[idx - 1].name} to unlock it.</p>`);
+  const L = $('launch'); if (L) L.onclick = () => startGame(m.id);
 }
-function openMap() { ['title', 'end', 'hangar'].forEach(id => $(id).classList.add('hidden')); game.menu = 'map'; renderMap(); $('map').classList.remove('hidden'); }
+function openMap() {
+  ['title', 'end', 'hangar'].forEach(id => $(id).classList.add('hidden')); game.menu = 'map';
+  const next = MISSIONS.find(q => missionOpen(q.id) && !save.stars[q.id]); mapSel = next ? next.id : (missionOpen(mapSel) ? mapSel : 'm1');
+  applyWorld(MDEF[mapSel].world); renderMap(); $('map').classList.remove('hidden');
+}
 
 /* ---------- hangar ---------- */
 let hgTab = 'jets', hgPreview = 'hornet', hgConfirm = null, hangarFrom = 'title';
@@ -1891,23 +2444,27 @@ function completeMission() {
   const acc = game.shots ? game.hits / game.shots : 0;
   const stars = 1 + (game.targetPass === 1 ? 1 : 0) + (player.hp >= player.maxHp * 0.5 ? 1 : 0);
   game.score += Math.round(player.hp) * 10 + Math.round(acc * 1000);
-  radio('COMMAND', `Mission complete. Bring it home, ${esc(game.callsign)}.`);
-  radio('RIVAL', `Enjoy it while it lasts, ${esc(game.callsign)}. The Obsidian Republic pays even better.`, esc(game.rival));
+  sayAll(MISSION().outro(esc(game.callsign), esc(game.rival))); musicStart('title');
   setTimeout(() => showEnd(true, stars, acc), 1600);
 }
 function showEnd(won, stars, acc) {
   const best = store.get('best', 0); const newBest = game.score > best; if (newBest) store.set('best', game.score);
-  $('endTitle').textContent = won ? 'MISSION COMPLETE' : 'EJECTED!';
+  const M = MISSION(), finale = won && game.mission === 'm4'; musicStart('title');
+  $('endTitle').textContent = won ? (finale ? 'CAMPAIGN COMPLETE!' : 'MISSION COMPLETE') : 'EJECTED!';
   $('endStars').innerHTML = won ? [0, 1, 2].map(i => `<span class="${i < stars ? 'on' : 'off'}">★</span>`).join('') : '<span class="on" style="color:#ff7a1a;text-shadow:none">🪂</span>';
   $('endText').innerHTML = won
-    ? `Nice flying, <b>${esc(game.callsign)}</b>. The Blackout Array is rubble, and every city's lights stay on.${newBest ? '<br><b style="color:#ffd24a">NEW BEST SCORE!</b>' : ''}`
-    : `Your chute opened and a rescue chopper is on the way, <b>${esc(game.callsign)}</b>. Your ${jetById(save.jet).short}, sadly, is now part of the fjord.`;
+    ? `Nice flying, <b>${esc(game.callsign)}</b>. ${M.winText}${newBest ? '<br><b style="color:#ffd24a">NEW BEST SCORE!</b>' : ''}`
+    : `Your chute opened and a rescue chopper is on the way, <b>${esc(game.callsign)}</b>. Your ${jetById(save.jet).short}, sadly, is now part of ${M.crash}.`;
   const a = game.shots ? Math.round((game.hits / game.shots) * 100) : 0;
   $('endStats').innerHTML = [[game.score.toLocaleString(), 'SCORE'], [game.kills, 'KILLS'], [a + '%', 'GUN ACCURACY'], [game.bestBomb >= 0 ? BOMB_NAMES[game.bestBomb] : '—', 'BEST BOMB'], [game.mslKills, 'MISSILE KILLS'], [game.dodged, 'MISSILES DODGED']]
     .map(([v, l]) => `<div class="stat"><b>${v}</b><span>${l}</span></div>`).join('');
   const earned = Math.round(game.score / (won ? 4 : 8));
-  save.coins += earned; if (won) save.stars.m1 = Math.max(save.stars.m1 || 0, stars); saveGame();
-  $('endText').innerHTML += `<div class="coinline">+${earned.toLocaleString()} COINS · ${save.coins.toLocaleString()} TOTAL</div>`;
+  save.coins += earned; if (won) save.stars[game.mission] = Math.max(save.stars[game.mission] || 0, stars);
+  let bonus = 0; if (finale && !save.campaignDone) { save.campaignDone = true; bonus = 5000; save.coins += bonus; }
+  saveGame();
+  $('endText').innerHTML += `<div class="coinline">+${earned.toLocaleString()} COINS${bonus ? ' · +5,000 CAMPAIGN BONUS' : ''} · ${save.coins.toLocaleString()} TOTAL</div>`;
+  const nx = MISSIONS[MISSIONS.findIndex(q => q.id === game.mission) + 1];
+  if (won && nx) $('endText').innerHTML += `<div class="meta">Mission ${MISSIONS.indexOf(nx) + 1} is unlocked: <b>${nx.name}</b></div>`;
   radioQ.length = 0; $('radio').classList.remove('show');
   $('end').classList.remove('hidden');
 }
@@ -1928,9 +2485,10 @@ $('pauseSettings').onclick = () => openSettings('pause');
 $('closeSettings').onclick = () => { $('settings').classList.add('hidden'); $(settingsFrom).classList.remove('hidden'); };
 function renderToggles() {
   const set = (id, on, a, b) => { const el = $(id); el.textContent = on ? a : b; el.classList.toggle('on', on); };
-  set('tSound', settings.sound, 'ON', 'OFF'); set('tInvert', settings.invert, 'ON', 'OFF'); set('tGfx', settings.gfx === 'high', 'HIGH', 'LOW');
+  set('tSound', settings.sound, 'ON', 'OFF'); set('tMusic', settings.music, 'ON', 'OFF'); set('tInvert', settings.invert, 'ON', 'OFF'); set('tGfx', settings.gfx === 'high', 'HIGH', 'LOW');
 }
 $('tSound').onclick = () => { settings.sound = !settings.sound; initAudio(); setSoundOn(settings.sound); saveSettings(); renderToggles(); };
+$('tMusic').onclick = () => { settings.music = !settings.music; initAudio(); if (music.gain) music.gain.gain.setTargetAtTime(settings.music ? 0.5 : 0, audio.ctx.currentTime, 0.05); saveSettings(); renderToggles(); };
 $('tInvert').onclick = () => { settings.invert = !settings.invert; saveSettings(); renderToggles(); };
 $('tGfx').onclick = () => { settings.gfx = settings.gfx === 'high' ? 'low' : 'high'; saveSettings(); applyGfx(); renderToggles(); };
 $('callsign').value = store.get('callsign', '');
@@ -1984,7 +2542,7 @@ function drawHUD() {
       if (!off && sight.open > 0.3) { const Rr = sightRect(); if (s.x > Rr.x - 30 && s.x < Rr.x + Rr.w + 30 && s.y > Rr.y - 30) continue; }
       if (!off) {
         const sz = clamp(1100 / Math.max(dist, 1), 12, 46), isT = e === assistTarget;
-        hx.strokeStyle = isT ? '#ffd24a' : '#ff5050'; hx.lineWidth = isT ? 2.5 : 2;
+        hx.strokeStyle = isT ? '#ffd24a' : e.kind === 'rival' ? '#c58bff' : '#ff5050'; hx.lineWidth = isT || e.kind === 'rival' ? 2.5 : 2;
         const L = sz * 0.45;
         hx.beginPath();
         for (const [sx, sy] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) {
@@ -1992,9 +2550,11 @@ function drawHUD() {
         }
         hx.stroke();
         // health pips
-        for (let i = 0; i < e.maxHp; i++) { hx.fillStyle = i < e.hp ? (isT ? '#ffd24a' : '#ff5050') : 'rgba(255,255,255,.2)'; hx.fillRect(s.x - e.maxHp * 4 + i * 8, s.y + sz + 6, 6, 3); }
+        if (e.maxHp <= 6) { for (let i = 0; i < e.maxHp; i++) { hx.fillStyle = i < e.hp ? (isT ? '#ffd24a' : '#ff5050') : 'rgba(255,255,255,.2)'; hx.fillRect(s.x - e.maxHp * 4 + i * 8, s.y + sz + 6, 6, 3); } }
+        else { hx.fillStyle = 'rgba(255,255,255,.2)'; hx.fillRect(s.x - 22, s.y + sz + 6, 44, 4); hx.fillStyle = e.kind === 'rival' ? '#c58bff' : isT ? '#ffd24a' : '#ff5050'; hx.fillRect(s.x - 22, s.y + sz + 6, 44 * e.hp / e.maxHp, 4); }
         if (isT) { hx.fillStyle = '#ffd24a'; hx.font = '800 10px system-ui'; hx.textAlign = 'center'; hx.fillText('IN RANGE', s.x, s.y - sz - 7); hx.textAlign = 'left'; }
-        if (e.kind === 'aa') { hx.font = '900 10px system-ui'; hx.textAlign = 'center'; hx.fillStyle = '#cfd6dd'; hx.fillText('AA', s.x, s.y + sz + 22); hx.textAlign = 'left'; }
+        if (e.kind === 'aa' || e.kind === 'engine') { hx.font = '900 10px system-ui'; hx.textAlign = 'center'; hx.fillStyle = '#cfd6dd'; hx.fillText(e.kind === 'aa' ? 'AA' : 'ENGINE', s.x, s.y + sz + 22); hx.textAlign = 'left'; }
+        if (e.kind === 'rival') { hx.font = '900 12px system-ui'; hx.textAlign = 'center'; hx.fillStyle = '#c58bff'; hx.fillText(game.rival, s.x, s.y - sz - (isT ? 20 : 8)); hx.textAlign = 'left'; }
         if (e.msl && e.mslLeft > 0) {
           hx.font = '900 10px system-ui'; hx.textAlign = 'center';
           hx.fillStyle = e.lockT > 0 && Math.sin(game.t * 20) > 0 ? '#ff2020' : '#ff9a3c';
@@ -2079,13 +2639,16 @@ function drawHUD() {
     for (let i = 0; i < player.maxFlr; i++) { hx.fillStyle = i < player.flares ? '#ffb347' : 'rgba(255,255,255,.15)'; hx.beginPath(); hx.arc(sa + 43 + i * 11, sa + 138, 3.5, 0, Math.PI * 2); hx.fill(); }
     // top centre: wave
     hx.textAlign = 'center'; hx.fillStyle = '#ffffff'; hx.font = '800 14px system-ui';
-    const phaseLabel = game.phase === 'bomb' ? `BOMB RUN · PASS ${target.pass}` : game.phase === 'egress' ? 'ESCAPE THE FJORD' : `WAVE ${game.wave + 1} / 4`;
+    const MM = MISSION(), engLeft = boss.engines.filter(q => !q.podDead).length;
+    const phaseLabel = game.phase === 'boss' ? `THE LEVIATHAN · ENGINES ${engLeft} / 4` : game.phase === 'bomb' ? (target.kind === 'leviathan' ? `BOMB THE CORE · PASS ${target.pass}` : `BOMB RUN · PASS ${target.pass}`) : game.phase === 'egress' ? MM.escapeLabel : `WAVE ${game.wave + 1} / ${MM.waves.length}`;
     hx.fillText(phaseLabel, W_ / 2, sa + 22);
-    if (game.phase === 'waves') { hx.font = '700 11px system-ui'; hx.fillStyle = '#9fe3ff'; hx.fillText(`BLACKOUT ARRAY · ${Math.max(5, Math.round(40 - game.wave * 9 - Math.min(8, game.waveT * 0.35)))} km`, W_ / 2, sa + 38); }
+    if (game.phase === 'waves') { hx.font = '700 11px system-ui'; hx.fillStyle = '#9fe3ff'; hx.fillText(`${MM.targetShort} · ${Math.max(5, Math.round(MM.km - game.wave * (MM.km - 8) / MM.waves.length - Math.min(6, game.waveT * 0.3)))} km`, W_ / 2, sa + 38); }
+    const rvE = enemies[11];
+    if (rvE.on && rvE.kind === 'rival') { const bx = W_ - 236, by = sa + 70; hx.fillStyle = 'rgba(8,16,28,.55)'; hx.fillRect(bx - 8, by - 16, 228, 34); hx.font = '900 11px system-ui'; hx.fillStyle = '#c58bff'; hx.fillText(`RIVAL · ${game.rival}`, bx, by - 3); bar(bx, by + 4, 210, 6, rvE.hp / rvE.maxHp, '#b14dff'); }
     hx.textAlign = 'left';
     // target marker in the main view
     if (game.phase === 'bomb' && target.on && !target.destroyed && target.z - world.z < -40) {
-      const t = toScreen(target.x, 30, target.z);
+      const t = toScreen(target.x, target.y + 30, target.z);
       if (!t.behind) { hx.fillStyle = '#ffd24a'; hx.save(); hx.translate(t.x, t.y); hx.rotate(Math.PI / 4); hx.fillRect(-6, -6, 12, 12); hx.restore();
         hx.font = '900 12px system-ui'; hx.textAlign = 'center'; hx.fillText('TARGET', t.x, t.y - 14); hx.textAlign = 'left'; }
     }
@@ -2165,10 +2728,15 @@ function updateWorld(dt) {
   sun.position.set(40, 90, world.z + 60); sun.target.position.set(0, 0, world.z - 40);
   sky.position.copy(camera.position);
   // snow streaming past
+  const E = ENV[curWorld]; let sf = 0;
+  if (game.stormT > 0 && game.state === 'playing') { game.stormT -= dt; sf = clamp(Math.min((20 - game.stormT) / 2.5, game.stormT / 2.5), 0, 1); }
+  scene.fog.near = lerp(E.fog[0], 40, sf); scene.fog.far = lerp(E.fog[1], 230, sf); snow.material.opacity = lerp(E.part.opacity, 0.95, sf);
+  const fx = (E.part.drift + sf * 40) * dt, fy = E.part.fall * dt;
+  if (curWorld === 'm2' && Math.random() < dt * 14) emit(firePool, camera.position.x + rand(-40, 40), rand(2, 30), camera.position.z - rand(20, 140), rand(-1, 1), rand(2, 5), 0, 1.6, 0.5, 0.2, 0xff7a2a, 0.9);
   const cz = camera.position.z, cx = camera.position.x, p = snowGeo.attributes.position.array, n = settings.gfx === 'high' ? SNOWN : 600;
   for (let i = 0; i < n; i++) {
     const j = i * 3;
-    p[j] += 3 * dt; p[j + 1] -= 5 * dt;
+    p[j] += fx; p[j + 1] -= fy;
     if (p[j + 1] < 0) p[j + 1] += 55;
     if (p[j + 2] > cz + 8) p[j + 2] -= 268; else if (p[j + 2] < cz - 260) p[j + 2] += 268;
     if (p[j] > cx + 90) p[j] -= 180; else if (p[j] < cx - 90) p[j] += 180;
@@ -2183,7 +2751,7 @@ function updatePlayerVisual(dt) {
   if (game.state === 'title') playerObj.rotation.z = Math.sin(game.t * 0.7) * 0.25;
   const b = playerModel.children[0].userData.burners;
   for (let i = 0; i < b.length; i++) b[i].scale.z = 0.75 + Math.random() * 0.45;
-  player.shadow.position.set(player.x, 0.14, world.z); player.shadow.scale.setScalar(2.8 + player.y * 0.05); player.shadow.material.opacity = 0.25 * (1 - player.y / 45);
+  player.shadow.position.set(player.x, 0.14, world.z); player.shadow.scale.setScalar(2.8 + player.y * 0.05); player.shadow.material.opacity = 0.25 * (1 - player.y / 45) * shadowK;
   if (muzzle.visible) {
     muzzle.position.set(player.x, player.y + 0.05, world.z - 3.2); muzzle.userData.t -= dt;
     if (muzzle.userData.t <= 0) muzzle.visible = false;
@@ -2224,16 +2792,19 @@ function update(dt) {
     updateEnemies(dt);
     updateBullets(dt);
     updateMissiles(dt);
+    updateBoss(dt);
     updateBombRun(dt);
+    updateHazards(dt);
     if (game.hintT > 0) { game.hintT -= dt; if (game.hintT <= 0 || Math.abs(inp.ix) + Math.abs(inp.iy) > 0 && game.hintT < 4) { $('hint').classList.remove('show'); game.hintT = 0; } }
   } else if (game.state === 'dying') {
-    world.z -= SPEED * 0.8 * dt; updateEnemies(dt); updateBullets(dt); updateMissiles(dt); updateBombFX(dt);
+    world.z -= SPEED * 0.8 * dt; updateEnemies(dt); updateBullets(dt); updateMissiles(dt); updateBombFX(dt); updateBoss(dt); updateHazards(dt);
     game.dieT += dt; if (game.dieT > 2.6) { game.state = 'over'; showEnd(false); }
   } else if (game.state === 'over') {
     world.z -= SPEED * 0.6 * dt; updateEnemies(dt); updateBullets(dt); updateMissiles(dt);
   } else if (game.state === 'complete') {
     world.z -= SPEED * dt;
     updatePlayer(dt, { ix: clamp(-player.x * 0.1, -1, 1), iy: clamp((12 - player.y) * 0.1, -1, 1), fire: false });
+    if (target.destroyed) updateBombRun(dt);
   }
   if (game.state !== 'paused') {
     if (game.state !== 'dying' && game.state !== 'over') updatePlayerVisual(dt);
@@ -2277,10 +2848,11 @@ function resize() {
 }
 window.addEventListener('resize', resize);
 applyGfx(); resize();
+applyWorld('m1');
 requestAnimationFrame(frame);
 
 // test hooks
-window.__sky = { game, player, enemies, world, target, sight, predictImpact, startBombRun, save, openHangar, openMap, setPlayerModel, freshLoadout, start: startGame, step(dt, n = 1) { for (let i = 0; i < n; i++) update(dt); render(); }, input };
+window.__sky = { killEnemy, completeMission, MDEF, boss, applyWorld, startBoss, spawnRival, spawnSwarm, lavaObjs, music, THREE, camera, renderer, scene, playerObj, game, player, enemies, world, target, sight, predictImpact, startBombRun, save, openHangar, openMap, setPlayerModel, freshLoadout, start: startGame, step(dt, n = 1) { for (let i = 0; i < n; i++) update(dt); render(); }, input };
 </script>
 </body>
 </html>

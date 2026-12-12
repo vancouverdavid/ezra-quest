@@ -16,7 +16,7 @@ window.GAMES = [
   {
     id: "skybreaker",
     title: "Skybreaker",
-    teaser: "Fly a Canadian Hornet up a frozen fjord, dogfight with missiles and flares, then bomb the Director's Blackout Array. Earn coins for new jets, up to the legendary B-2.",
+    teaser: "Fly a Canadian Hornet through four worlds: a frozen fjord, volcano islands, a desert canyon and a flying fortress above the clouds. Dogfight a mercenary ace, bomb the dictators' doomsday machines, and earn coins for new jets, up to the legendary B-2.",
     tile: "games/skybreaker/tile.svg",
     showTitle: true,
     added: "2026-12-10"
