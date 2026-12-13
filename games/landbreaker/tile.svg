@@ -1,0 +1,89 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300">
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#3f7fbf"/>
+      <stop offset=".6" stop-color="#9cc3df"/>
+      <stop offset="1" stop-color="#f2d9a8"/>
+    </linearGradient>
+    <radialGradient id="sun" cx=".5" cy=".5" r=".5">
+      <stop offset="0" stop-color="#fff7de"/>
+      <stop offset=".35" stop-color="#ffe0a0" stop-opacity=".8"/>
+      <stop offset="1" stop-color="#ffd080" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="flash" cx=".5" cy=".5" r=".5">
+      <stop offset="0" stop-color="#ffffff"/>
+      <stop offset=".35" stop-color="#ffd27a"/>
+      <stop offset="1" stop-color="#ff8a30" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="boom" cx=".5" cy=".5" r=".5">
+      <stop offset="0" stop-color="#fff2c0"/>
+      <stop offset=".45" stop-color="#ff9a3c"/>
+      <stop offset="1" stop-color="#ff5a1a" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="sand" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#e9c48c"/>
+      <stop offset="1" stop-color="#c8904f"/>
+    </linearGradient>
+    <linearGradient id="hull" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#6f7f4a"/>
+      <stop offset="1" stop-color="#46532d"/>
+    </linearGradient>
+  </defs>
+
+  <rect width="400" height="300" fill="url(#sky)"/>
+  <circle cx="318" cy="96" r="64" fill="url(#sun)"/>
+
+  <!-- far snowy peaks on the left: Frostmark is next -->
+  <path d="M0 170 L40 112 L64 132 L96 88 L132 140 L160 120 L196 168 L0 182 Z" fill="#b9cbdb"/>
+  <path d="M40 112 L52 128 L44 126 L34 134 L30 124 Z M96 88 L110 106 L100 103 L90 112 L84 102 Z" fill="#f6fafc"/>
+
+  <!-- mesa with the enemy fort, and its flag -->
+  <path d="M220 176 L236 128 L336 124 L356 176 Z" fill="#b97a45"/>
+  <path d="M236 128 L336 124 L340 136 L232 140 Z" fill="#d29a5f"/>
+  <rect x="262" y="108" width="54" height="18" rx="3" fill="#8c8f93"/>
+  <rect x="270" y="100" width="22" height="10" rx="2" fill="#a2a6aa"/>
+  <circle cx="303" cy="113" r="14" fill="url(#boom)"/>
+  <line x1="256" y1="126" x2="256" y2="96" stroke="#5a4a3a" stroke-width="2"/>
+  <path d="M256 96 L274 100 L256 105 Z" fill="#7b1f2a"/>
+
+  <!-- dunes -->
+  <path d="M0 190 Q80 168 170 186 T400 178 L400 300 L0 300 Z" fill="url(#sand)"/>
+  <path d="M0 236 Q110 206 220 230 T400 222 L400 300 L0 300 Z" fill="#d6a462"/>
+
+  <!-- shell tracer to the fort -->
+  <path d="M246 165 Q266 122 298 114" fill="none" stroke="#ffe7a0" stroke-width="3" stroke-linecap="round" opacity=".9"/>
+
+  <!-- the tank -->
+  <g transform="translate(26 170)">
+    <ellipse cx="88" cy="82" rx="96" ry="10" fill="#000" opacity=".22"/>
+    <!-- tracks -->
+    <rect x="6" y="54" width="168" height="26" rx="13" fill="#2b2f24"/>
+    <g fill="#55604a">
+      <circle cx="26" cy="67" r="9"/><circle cx="52" cy="69" r="9"/><circle cx="78" cy="69" r="9"/><circle cx="104" cy="69" r="9"/><circle cx="130" cy="69" r="9"/><circle cx="156" cy="67" r="9"/>
+    </g>
+    <g fill="#2b2f24"><circle cx="26" cy="67" r="3"/><circle cx="52" cy="69" r="3"/><circle cx="78" cy="69" r="3"/><circle cx="104" cy="69" r="3"/><circle cx="130" cy="69" r="3"/><circle cx="156" cy="67" r="3"/></g>
+    <!-- hull -->
+    <path d="M0 52 L14 34 L170 34 L184 50 L176 58 L8 58 Z" fill="url(#hull)"/>
+    <rect x="12" y="34" width="160" height="5" fill="#86955a"/>
+    <!-- turret and gun -->
+    <path d="M52 34 L62 12 L128 10 L142 34 Z" fill="#5d6c3c"/>
+    <path d="M62 12 L128 10 L132 18 L58 20 Z" fill="#7d8c52"/>
+    <g transform="translate(134 21) rotate(-18)">
+      <rect x="-4" y="-6" width="30" height="12" rx="4" fill="#4b5731"/>
+      <rect x="24" y="-3" width="56" height="6" rx="3" fill="#3b4527"/>
+      <rect x="66" y="-4.5" width="10" height="9" rx="2" fill="#3b4527"/>
+      <circle cx="86" cy="0" r="17" fill="url(#flash)"/>
+    </g>
+    <!-- hatch, antenna and the maple leaf flag -->
+    <rect x="76" y="4" width="18" height="7" rx="3" fill="#4b5731"/>
+    <line x1="70" y1="10" x2="66" y2="-34" stroke="#2b2f24" stroke-width="2"/>
+    <rect x="66" y="-34" width="24" height="14" fill="#fff"/>
+    <rect x="66" y="-34" width="6" height="14" fill="#d52b1e"/><rect x="84" y="-34" width="6" height="14" fill="#d52b1e"/>
+    <path d="M78 -31 L80 -27 L82 -28 L81 -24 L83 -25 L78 -21 L73 -25 L75 -24 L74 -28 L76 -27 Z" fill="#d52b1e"/>
+  </g>
+
+  <!-- dust kicked up behind -->
+  <g fill="#f3dcb4" opacity=".75">
+    <circle cx="14" cy="232" r="12"/><circle cx="4" cy="220" r="9"/>
+  </g>
+</svg>

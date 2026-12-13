@@ -14,9 +14,17 @@
 
 window.GAMES = [
   {
+    id: "landbreaker",
+    title: "Landbreaker",
+    teaser: "Part 2 of the Breaker saga, after Skybreaker. Drive a Canadian tank anywhere you like, topple statues into bridges, out-fight a rival tank commander and blow up each dictator's bunker. Two worlds so far: the desert and frozen Frostmark. Earn coins for new tanks and paint.",
+    tile: "games/landbreaker/tile.svg",
+    showTitle: true,
+    added: "2026-12-13"
+  },
+  {
     id: "skybreaker",
     title: "Skybreaker",
-    teaser: "Fly a Canadian Hornet through four worlds: a frozen fjord, volcano islands, a desert canyon and a flying fortress above the clouds. Dogfight a mercenary ace, bomb the dictators' doomsday machines, and earn coins for new jets, up to the legendary B-2.",
+    teaser: "Part 1 of the Breaker saga. Fly a Canadian Hornet through four worlds: a frozen fjord, volcano islands, a desert canyon and a flying fortress above the clouds. Dogfight a mercenary ace, bomb the dictators' doomsday machines, and earn coins for new jets, up to the legendary B-2.",
     tile: "games/skybreaker/tile.svg",
     showTitle: true,
     added: "2026-12-10"
