@@ -205,9 +205,19 @@ h1,h2{font-family:"Cinzel Decorative",Georgia,serif;font-weight:900;line-height:
       </div>
       <div class="info"><p>${esc(g.teaser)}</p><span class="play">Play &#9656;</span></div>
     </a>`;
-  document.getElementById('grid').innerHTML = games.map(tile).join('') +
-    '<div class="soon"><div><b>Next mission: classified</b>Ezra is building it right now.</div></div>';
-  document.getElementById('count').textContent = games.length === 1 ? '1 game ready' : `${games.length} games ready`;
+  const render = list => {
+    document.getElementById('grid').innerHTML = list.map(tile).join('') +
+      '<div class="soon"><div><b>Next mission: classified</b>Ezra is building it right now.</div></div>';
+    document.getElementById('count').textContent = list.length === 1 ? '1 game ready' : `${list.length} games ready`;
+  };
+  render(games);
+  // if the game list didn't arrive (a network blip, or mid-update), fetch it again instead of showing an empty arcade
+  if (!games.length) {
+    const sc = document.createElement('script'); sc.src = 'games.js?r=' + Date.now();
+    sc.onload = () => render(Array.isArray(window.GAMES) ? window.GAMES : []);
+    sc.onerror = () => { document.getElementById('grid').innerHTML = '<div class="soon"><div><b>Couldn\u2019t load the games</b><a href="" onclick="location.reload();return false" style="color:inherit">Tap here to try again</a></div></div>'; };
+    document.body.appendChild(sc);
+  }
 
   const stars = document.getElementById('stars');
   let s = '', seed = 7;
