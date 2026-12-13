@@ -16,7 +16,7 @@ window.GAMES = [
   {
     id: "landbreaker",
     title: "Landbreaker",
-    teaser: "Part 2 of the Breaker saga, after Skybreaker. Drive a Canadian tank anywhere you like, topple statues into bridges, out-fight a rival tank commander and blow up each dictator's bunker. Two worlds so far: the desert and frozen Frostmark. Earn coins for new tanks and paint.",
+    teaser: "Part 2 of the Breaker saga, after Skybreaker. Drive a Canadian tank anywhere you like, topple statues into bridges, out-fight a rival tank commander and blow up each dictator's bunker. Three worlds so far: the desert, frozen Frostmark and a jungle with a live volcano. Earn coins for new tanks and paint.",
     tile: "games/landbreaker/tile.svg",
     showTitle: true,
     added: "2026-12-13"
