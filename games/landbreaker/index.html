@@ -339,6 +339,7 @@ const CONFIG = {
   rpg: { share: 0.2, every: 6.5, dmg: 9, speed: 46, range: 120 },
   mg: { rate: 9, dmg: 5, heatPer: 0.075, cool: 0.4, spread: 0.012, range: 260 },
   smoke: { cooldown: 22, time: 11, radius: 15 },
+  lava: { radius: 8, dmg: 14, every: [7, 11], range: 650, flight: 3.4 },
   air: { cooldown: 120, bombs: 5, dmg: 140, radius: 13, bunkerFactor: 0.35 },
   aimAssistPx: 78,
   starTime: 480,                // finish in under 8 minutes for the speed star
@@ -534,6 +535,12 @@ const frostTex = canvasTex(128, 80, g => {
   for (let i = 0; i < 6; i++) { g.rotate(Math.PI / 3); g.lineWidth = 4.5; g.beginPath(); g.moveTo(0, 0); g.lineTo(0, -25); g.stroke(); g.lineWidth = 3; g.beginPath(); g.moveTo(-7, -21); g.lineTo(0, -14); g.lineTo(7, -21); g.stroke(); }
   g.restore();
 });
+const obsidianTex = canvasTex(128, 80, g => {
+  g.fillStyle = '#16141a'; g.fillRect(0, 0, 128, 80); g.fillStyle = '#e0661a'; g.fillRect(0, 70, 128, 10); g.fillRect(0, 0, 128, 4);
+  g.fillStyle = '#3a3440'; g.beginPath(); g.moveTo(34, 66); g.lineTo(58, 22); g.lineTo(70, 22); g.lineTo(94, 66); g.closePath(); g.fill();
+  g.fillStyle = '#ff7a22'; g.beginPath(); g.moveTo(58, 22); g.lineTo(70, 22); g.lineTo(66, 34); g.lineTo(62, 30); g.closePath(); g.fill();
+  g.fillStyle = '#ffb347'; for (const [x, y, r] of [[56, 14, 4], [66, 9, 5], [74, 15, 3.5]]) { g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2); g.fill(); }
+});
 let enemyTex = varrakanTex;
 const plusTex = canvasTex(64, 64, g => {
   g.fillStyle = 'rgba(40,200,90,.95)'; g.beginPath(); g.arc(32, 32, 30, 0, TAU); g.fill();
@@ -595,15 +602,49 @@ const MISSIONS = {
       noTank: n => `The ${n} would get stuck in Frostmark's deep snow. Its wheels just spin.`,
     } },
 };
+MISSIONS.m3 = { id: 'm3', n: 3, world: 'jungle', seed: 2003, country: 'OBSIDIAN REPUBLIC', op: 'OPERATION MONKEY WRENCH', fort: 'FORT MAGMA', fortName: 'Fort Magma', rock: 'MAGMA RIDGE',
+  villain: 'SUPREME CHAIRMAN MORK', boss: 'Supreme Chairman Mork', rivalTank: 'VOLCANO KING', statue: 'MORK STATUE', ground: 'mud', loadTxt: 'GROWING THE JUNGLE…', rivalCfg: { hp: 250 },
+  brief: 'Supreme Chairman Mork is dug in at Fort Magma, deep in the jungle next to a live volcano. Cross the muddy river, dodge the lava bombs, and destroy his command bunker.',
+  rivalNote: "Supreme Chairman Mork's top tank commander. Make it a nasty one.",
+  tankHint: 'The LAV 6 and the Viking are light enough for jungle mud.',
+  L: {
+    intro: cs => `${cs}, welcome to the Obsidian Republic. The air force sank Mork's torpedo ship, so now he's dug in on the ground. And there's a live volcano out there.`,
+    intro2: 'His command bunker is in Fort Magma, up on Magma Ridge. Follow the gold diamond or the star on your mini-map. Any route you like.',
+    resume: (cs, n) => `Welcome back, ${cs}. You're at supply depot ${n}. Fort Magma is waiting. Did you bring bug spray?`,
+    rivalHello: cs => `${cs}! It's ME again. I found somewhere warm. My new tank has a built-in smoothie maker.`,
+    rivalSpawn: cs => `Meet the Volcano King, ${cs}! It's lava-proof. Probably. Bet you STILL can't get behind me.`,
+    rivalHalf: cs => `You dented the smoothie maker, ${cs}! Now it only makes mango!`,
+    rivalDead: cs => `THREE tanks! Fine. I'm going somewhere with no sand, no snow and no jungle. A city. See you there, ${cs}.`,
+    bunkerHalf: 'Stop that! My sandwich fridge is in that bunker! Do you know how hard it is to keep lettuce crisp in a jungle?',
+    statueDead: 'MY STATUE! Forty metres of solid obsidian! And it was holding my favourite sandwich!',
+    statueSee: "Behold my statue, carved from pure volcanic glass! Note the sandwich. It's a very important sandwich. Do NOT touch it.",
+    statueBridge: cs => `Ha! Supreme Chairman Mork just became a bridge. Drive over his belly, ${cs}, and don't step in the sandwich.`,
+    alarm: 'Attention, trespasser. The Obsidian Republic is a peaceful nation. Please hold still while we shoot you. And somebody bring me a sandwich!',
+    rock: "Fort Magma sits up on the ridge. The ramp road runs straight to the main gate, and they'll be waiting. Those mossy old temple towers at the foot of the cliff look like they'd tip over into a nice ramp...",
+    river: (swim, side) => `Muddy river ahead, and it's too deep to drive through.${swim ? ' Your Viking floats, though, so you can swim straight across!' : ''} The bridge is guarded. There's a shallow ford off to the ${side}, and I bet you could knock something tall across the water.`,
+    win: cs => `Fort Magma is a smoking crater! Outstanding driving, ${cs}.`,
+    winRival: cs => `You win AGAIN, ${cs}? Fine. Next time, it's the city. And I'm bringing ALL my tanks.`,
+    noTank: n => `The ${n} is too heavy for the jungle. It would sink in the mud up to its turret.`,
+    volcano: "The volcano's waking up! When you see a red ring on the ground, get out of it fast. That's where a lava bomb is about to land.",
+    volcanoBoss: 'Ha! Even my volcano is on my side! It is a very patriotic volcano.',
+  } };
+MISSIONS.m2.tankHint = 'The Viking and the Leopard can both handle snow.';
+MISSIONS.m1.tankHint = 'Any tank can handle sand. Some are just faster.';
 let MIS = MISSIONS.m1;
 const THEMES = {
-  desert: { snow: false, hill: 1, dune: 4.6, peaks: false, fog: 0xe7cfa4, skyTop: 0x5f9fd6, skyHor: 0xf0d6a6, hemiSky: 0xfff0d8, hemiGround: 0xa0703e, hemiI: 1.25, sunC: 0xfff0d0, sunI: 2.1, sunSprite: 0xfff3d0,
+  desert: { kind: 'desert', snow: false, hill: 1, dune: 4.6, peaks: false, fog: 0xe7cfa4, skyTop: 0x5f9fd6, skyHor: 0xf0d6a6, hemiSky: 0xfff0d8, hemiGround: 0xa0703e, hemiI: 1.25, sunC: 0xfff0d0, sunI: 2.1, sunSprite: 0xfff3d0,
     water: [0x2b7a93, 0x7cc2bd], dust: 0xdcbd8c, debris: { shrub: 0x8f8a4c, palm: 0x5c7a32, tree: 0x7a6550 }, rubble: [0.78, 0.6, 0.4], mapRoad: 'rgba(92,64,36,.85)', rivalScale: 1.22, tex: 'varrakan', mats: {} },
-  arctic: { snow: true, hill: 1.45, dune: 2.0, peaks: true, fog: 0xd2dee8, skyTop: 0x6496c6, skyHor: 0xdfe9f1, hemiSky: 0xeef4ff, hemiGround: 0x7d8fa0, hemiI: 1.05, sunC: 0xfff6ea, sunI: 1.65, sunSprite: 0xf6f9ff,
-    water: [0x2f5d73, 0x8fc2cf], dust: 0xf2f6fa, debris: { shrub: 0xe8eef2, palm: 0x2e4a34, tree: 0x2e4a34, snowman: 0xffffff }, rubble: [0.6, 0.64, 0.68], mapRoad: 'rgba(70,74,82,.85)', rivalScale: 1.34, tex: 'frost',
+  arctic: { kind: 'arctic', floes: 'ice', bonus: { name: 'SNOWMAN', line: "Did you just flatten a snowman? Bonus! The Directorate uses them as lookouts. Probably." }, snow: true, hill: 1.45, dune: 2.0, peaks: true, fog: 0xd2dee8, skyTop: 0x6496c6, skyHor: 0xdfe9f1, hemiSky: 0xeef4ff, hemiGround: 0x7d8fa0, hemiI: 1.05, sunC: 0xfff6ea, sunI: 1.65, sunSprite: 0xf6f9ff,
+    water: [0x2f5d73, 0x8fc2cf], dust: 0xf2f6fa, debris: { shrub: 0xe8eef2, palm: 0x2e4a34, tree: 0x2e4a34, bonus: 0xffffff }, rubble: [0.6, 0.64, 0.68], mapRoad: 'rgba(70,74,82,.85)', rivalScale: 1.34, tex: 'frost',
     mats: { uniform: 0x3f5f80, pants: 0x5a6a78, helmet: 0xe4e9ec, scarf: 0xa9c3d6, truck: 0xdfe4e6, truckDark: 0x7e8a93, stripe: 0x2f6496, canvas: 0xc8d2d6, hesco: 0xd9dfe2, hescoD: 0xb6c0c6, sandbag: 0xd2d8dc,
       tent: 0xe2e7ea, tentD: 0xa9b4bb, armor: 0xcfd6db, armorD: 0x6f7c86, rivalC: 0x1f3550, rivalD: 0x121d2c, heliC: 0xd0d7dc, heliD: 0x2f6496, stone: 0x9aa6b0, stoneD: 0x6f7c88, gateMat: 0x2c3e55, wood: 0x6e5a48, woodD: 0x4a3c30 } },
 };
+THEMES.jungle = { kind: 'jungle', snow: false, hill: 1.25, dune: 1.3, peaks: true, volcano: true, floes: 'logs',
+  bonus: { name: 'GNOME', line: "Was that one of Mork's golden garden gnomes? He has ten thousand of them. Five coins each!" },
+  fog: 0xbccdb3, skyTop: 0x5d93c2, skyHor: 0xdbe5cf, hemiSky: 0xf2ffe6, hemiGround: 0x4f6a36, hemiI: 1.2, sunC: 0xfff1d6, sunI: 1.95, sunSprite: 0xfff3d6,
+  water: [0x4b5532, 0x8b8c5a], dust: 0x8a7050, debris: { shrub: 0x3f7a2c, palm: 0x5c7a32, tree: 0x3f6a2a, bonus: 0xe8b83a }, rubble: [0.5, 0.48, 0.42], mapRoad: 'rgba(130,62,30,.85)', rivalScale: 1.4, tex: 'obsidian',
+  mats: { uniform: 0x3b3f2e, pants: 0x2e2f28, helmet: 0x26262a, scarf: 0xe0661a, truck: 0x34363a, truckDark: 0x1e1f22, stripe: 0xe0661a, canvas: 0x4a5a38, hesco: 0x6e7a52, hescoD: 0x58623f, sandbag: 0x7a7452,
+    tent: 0x4f6a3a, tentD: 0x3a4f2c, armor: 0x3c3f43, armorD: 0x25272b, rivalC: 0x3a1f4a, rivalD: 0x1e1028, heliC: 0x33363a, heliD: 0xe0661a, stone: 0x7d8a6a, stoneD: 0x5a6650, gateMat: 0x2b2b2b } };
 let THEME = THEMES.desert;
 
 /* =========================================================
@@ -665,7 +706,7 @@ function heightCore(x, z, det) {
     const edge = m.r * (1 + 0.36 * (vnoise(Math.cos(a) * 1.7 + m.i * 13.1, Math.sin(a) * 1.7, SEED + 33) - 0.5));
     if (m.peak) {   // a snowy crag: a craggy peak instead of a flat top
       const q = clamp(1 - d / (edge * 1.32), 0, 1);
-      if (q > 0) { const v = m.h * 1.3 * Math.pow(q, 1.25) * (0.82 + 0.36 * vnoise(x * 0.06, z * 0.06, SEED + 45)); if (v > mesa) mesa = v; }
+      if (q > 0) { let v = m.h * 1.3 * Math.pow(q, m.volcano ? 1.6 : 1.25) * (m.volcano ? 0.95 + 0.1 * vnoise(x * 0.06, z * 0.06, SEED + 45) : 0.82 + 0.36 * vnoise(x * 0.06, z * 0.06, SEED + 45)); if (m.volcano) { const c = clamp(1 - d / (edge * 0.26), 0, 1); v -= c * c * 20; } if (v > mesa) mesa = v; }
       continue;
     }
     const t = smoothstep(edge + 10, edge + 1.5, d);
@@ -720,6 +761,7 @@ function slopeAt(x, z) { const s = 1.5; const dx = heightAt(x + s, z) - heightAt
 const TC = [0, 0, 0];
 function terrainColor(x, z, h, ny, rw, fw, mesa, rd, rvd = Infinity, wl = -1e9) {
   if (THEME.snow) return snowColor(x, z, h, ny, rw, fw, mesa, rd, rvd, wl);
+  if (THEME.kind === 'jungle') return jungleColor(x, z, h, ny, rw, fw, mesa, rd, rvd, wl);
   const n = vnoise(x * 0.045, z * 0.045, SEED + 3), n2 = vnoise(x * 0.33, z * 0.33, SEED + 4);
   let r = 0.91 + (n - 0.5) * 0.09 + (n2 - 0.5) * 0.03, g = 0.77 + (n - 0.5) * 0.09 + (n2 - 0.5) * 0.03, b = 0.56 + (n - 0.5) * 0.07;
   const steep = 1 - ny;
@@ -745,6 +787,27 @@ function terrainColor(x, z, h, ny, rw, fw, mesa, rd, rvd = Infinity, wl = -1e9) 
   TC[0] = r; TC[1] = g; TC[2] = b; return TC;
 }
 
+function jungleColor(x, z, h, ny, rw, fw, mesa, rd, rvd, wl) {
+  const n = vnoise(x * 0.04, z * 0.04, SEED + 3), n2 = vnoise(x * 0.3, z * 0.3, SEED + 4), n3 = vnoise(x * 0.011, z * 0.011, SEED + 9);
+  const dk = smoothstep(0.35, 0.75, vnoise(x * 0.02, z * 0.02, SEED + 12)) * 0.35;   // darker patches under the canopy
+  let r = (0.25 + (n - 0.5) * 0.1 + (n2 - 0.5) * 0.04) * (1 - dk), g = (0.42 + (n - 0.5) * 0.12 + (n3 - 0.5) * 0.1 + (n2 - 0.5) * 0.05) * (1 - dk * 0.8), b = (0.15 + (n - 0.5) * 0.05) * (1 - dk);
+  const steep = 1 - ny;
+  const rockT = mesa > 2 ? smoothstep(0.24, 0.46, steep) : smoothstep(0.32, 0.52, steep) * 0.8;   // dark volcanic rock where it's steep
+  if (rockT > 0) { const band = Math.sin(h * 0.45 + n * 3) * 0.5 + 0.5; r = lerp(r, lerp(0.2, 0.3, band), rockT); g = lerp(g, lerp(0.19, 0.28, band), rockT); b = lerp(b, lerp(0.19, 0.26, band), rockT); }
+  if (mesa > 20) { const ash = smoothstep(20, 40, mesa); r = lerp(r, 0.24, ash); g = lerp(g, 0.22, ash); b = lerp(b, 0.21, ash); }   // the volcano's ashy top
+  if (rvd < 40) {
+    const mud = smoothstep(30, 17, rvd) * (h > wl + 0.2 ? 0.65 : 0);
+    r = lerp(r, 0.44, mud); g = lerp(g, 0.36, mud); b = lerp(b, 0.23, mud);
+    const wet = smoothstep(wl + 0.5, wl - 0.3, h); r = lerp(r, 0.3, wet); g = lerp(g, 0.25, wet); b = lerp(b, 0.17, wet);
+  }
+  if (fw > 0) { const t = fw * 0.7; r = lerp(r, 0.5, t); g = lerp(g, 0.39, t); b = lerp(b, 0.26, t); }   // dirt clearings
+  if (rw > 0) {
+    const rut = rd < 6 ? (1 - smoothstep(0, 0.9, Math.abs(rd - 1.9))) * 0.6 : 0;
+    const t = smoothstep(0, 0.6, rw);
+    r = lerp(r, 0.6 - rut * 0.12, t); g = lerp(g, 0.35 - rut * 0.08, t); b = lerp(b, 0.21 - rut * 0.05, t);   // red jungle dirt road
+  }
+  TC[0] = r; TC[1] = g; TC[2] = b; return TC;
+}
 function snowColor(x, z, h, ny, rw, fw, mesa, rd, rvd, wl) {
   const n = vnoise(x * 0.045, z * 0.045, SEED + 3), n2 = vnoise(x * 0.33, z * 0.33, SEED + 4);
   let r = 0.86 + (n - 0.5) * 0.06 + (n2 - 0.5) * 0.02, g = 0.9 + (n - 0.5) * 0.05 + (n2 - 0.5) * 0.02, b = 0.95 + (n - 0.5) * 0.03;
@@ -898,6 +961,18 @@ function buildWorldData(seed) {
     const d = { x: p.x + rx * side * 13, z: p.z + rz * side * 13, yaw, idx, spawn: { x: p.x - fwdX(yaw) * 6, z: p.z - fwdZ(yaw) * 6, yaw } };
     WD.depots.push(d); WD.flats.push({ x: d.x, z: d.z, r: 9, h: p.h, kind: 'depot' });
   });
+  // a volcano (only in the Obsidian Republic), somewhere between the river and the fort
+  WD.volcano = null;
+  if (THEME.volcano) {
+    const Bq = pts[Math.floor(pts.length * 0.8)], mx = Bq.x, mz = Bq.z;
+    for (let k = 0; k < 400 && !WD.volcano; k++) {
+      const r = 70, a = R() * TAU, dd = 240 + R() * 260, x = mx + Math.cos(a) * dd, z = mz + Math.sin(a) * dd;
+      if (minRoadDist(x, z) < r * 1.7 + 40 || minRiverDist(x, z) < r * 1.7 + 50) continue;
+      if (Math.hypot(x - WD.base.x, z - WD.base.z) < r * 1.7 + 150 || Math.hypot(x - start.x, z - start.z) < 400) continue;
+      if (WD.flats.some(f => Math.hypot(x - f.x, z - f.z) < r * 1.7 + f.r + 40)) continue;
+      WD.volcano = { x, z, r, h: 58, i: 99, peak: true, volcano: true }; WD.mesas.push(WD.volcano);
+    }
+  }
   // mesas: tall flat-topped rocks to drive around
   for (let k = 0; k < 80 && WD.mesas.length < 11; k++) {
     const r = 26 + R() * 40, x = (R() - 0.5) * 2100, z = (R() - 0.5) * 2000;
@@ -969,12 +1044,23 @@ function buildWorldMeshes() {
   }
   // ice floes drifting down a frozen river
   floes.list.length = 0; floes.mesh = null;
-  if (THEME.snow) {
-    const N = 170, geo = tint(jitter(new THREE.CylinderGeometry(1, 1, 0.3, 7), 0.3), 0.9, 0.95, 0.99, 0.05);
+  if (THEME.floes) {
+    const ice = THEME.floes === 'ice', N = ice ? 170 : 60, geo = ice ? tint(jitter(new THREE.CylinderGeometry(1, 1, 0.3, 7), 0.3), 0.9, 0.95, 0.99, 0.05) : LOG_GEO;
+    floes.ice = ice;
     floes.mesh = new THREE.InstancedMesh(geo, propMat, N); floes.mesh.receiveShadow = true; floes.mesh.frustumCulled = false; floes.mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage); worldGroup.add(floes.mesh);
     const FR = mulberry32(SEED + 77);
     for (let i = 0; i < N; i++) floes.list.push({ u: FR() * (R.length - 2), off: (FR() - 0.5) * 30, s: 0.7 + FR() * 2.2, a: FR() * TAU, sp: 0.05 + FR() * 0.05, ph: FR() * TAU });
     updateFloes(0);
+  }
+  // the volcano: a glowing lava lake in its crater
+  const V = WD.volcano;
+  if (V) {
+    V.floor = heightAt(V.x, V.z); V.top = heightAt(V.x + V.r * 0.3, V.z) + 2;
+    const lake = new THREE.Mesh(new THREE.CircleGeometry(V.r * 0.2, 28).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xff6a1a }));
+    lake.position.set(V.x, V.floor + 1.2, V.z); worldGroup.add(lake);
+    const glow = new THREE.Mesh(new THREE.CircleGeometry(V.r * 0.12, 24).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xffd27a }));
+    glow.position.set(V.x + 2, V.floor + 1.3, V.z - 1); worldGroup.add(glow);
+    const halo = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: 0xff7a2a, transparent: true, opacity: 0.85, depthWrite: false, blending: THREE.AdditiveBlending })); halo.scale.set(60, 34, 1); halo.position.set(V.x, V.top + 4, V.z); worldGroup.add(halo);
   }
 }
 const _fm = new THREE.Matrix4(), _fq = new THREE.Quaternion(), _fe = new THREE.Euler(), _fv = new THREE.Vector3(), _fs = new THREE.Vector3();
@@ -987,7 +1073,7 @@ function updateFloes(dt) {
     let tx = b.x - a.x, tz = b.z - a.z; const l = Math.hypot(tx, tz); tx /= l; tz /= l;
     const shallow = lerp(a.f, b.f, fr), off = f.off * (1 - shallow * 0.5);
     _fv.set(lerp(a.x, b.x, fr) - tz * off, lerp(a.h, b.h, fr) + 0.04 + Math.sin(t * 1.3 + f.ph) * 0.04, lerp(a.z, b.z, fr) + tx * off);
-    f.a += dt * 0.05; _fe.set(Math.sin(t + f.ph) * 0.03, f.a, 0); _fq.setFromEuler(_fe); _fs.set(f.s, 1, f.s * 0.8);
+    f.a += dt * 0.05; _fe.set(Math.sin(t + f.ph) * 0.03, f.a, 0); _fq.setFromEuler(_fe); if (floes.ice) _fs.set(f.s, 1, f.s * 0.8); else _fs.set(0.6 + f.s * 0.3, 1, 1);
     _fm.compose(_fv, _fq, _fs); floes.mesh.setMatrixAt(i, _fm);
   });
   floes.mesh.instanceMatrix.needsUpdate = true;
@@ -1042,6 +1128,30 @@ const PROP_ARCTIC = {
     tint(new THREE.IcosahedronGeometry(0.055, 0).translate(-0.13, 2.47, -0.33), 0.06, 0.06, 0.06, 0), tint(new THREE.IcosahedronGeometry(0.055, 0).translate(0.13, 2.47, -0.33), 0.06, 0.06, 0.06, 0),
     ...[0, 1, 2].map(k => tint(new THREE.IcosahedronGeometry(0.06, 0).translate(0, 1.45 + k * 0.2, -0.54 + Math.abs(k - 1) * 0.03), 0.06, 0.06, 0.06, 0))]),
 };
+// Obsidian Republic: ferns, mossy rocks, big leafy jungle trees, palms, and Mork's golden garden gnomes
+function jungleTree(s) {
+  const parts = [tint(new THREE.CylinderGeometry(0.28 * s, 0.5 * s, 7 * s, 7).translate(0, 3.5 * s, 0), 0.4, 0.31, 0.22, 0.04)];
+  for (let k = 0; k < 3; k++) parts.push(tint(new THREE.CylinderGeometry(0.06 * s, 0.4 * s, 1.4 * s, 4).translate(0, 0.6 * s, 0).rotateY(k * 2.1).translate(Math.cos(k * 2.1) * 0.45 * s, 0, -Math.sin(k * 2.1) * 0.45 * s), 0.38, 0.29, 0.2, 0.03));   // roots
+  [[0, 7.6, 0, 2.6, 0.2, 0.42, 0.16], [1.7, 7.0, 0.6, 2.0, 0.24, 0.48, 0.18], [-1.5, 7.2, -0.8, 2.1, 0.17, 0.38, 0.14], [0.3, 8.8, -0.4, 1.8, 0.27, 0.52, 0.2]].forEach(([x, y, z, r, cr, cg, cb]) =>
+    parts.push(tint(jitter(new THREE.IcosahedronGeometry(r * s, 1), 0.22 * s).scale(1, 0.72, 1).translate(x * s, y * s, z * s), cr, cg, cb, 0.05)));
+  return mergeGeometries(parts);
+}
+const PROP_JUNGLE = {
+  shrub: mergeGeometries([0, 1, 2, 3, 4].map(k => tint(new THREE.ConeGeometry(0.22, 1.5, 4).rotateX(1.05).translate(0, 0.25, -0.7).rotateY(k * 1.26), 0.2 + k * 0.02, 0.46 + k * 0.03, 0.18, 0.05)).concat([tint(jitter(new THREE.IcosahedronGeometry(0.5, 1), 0.2).scale(1, 0.6, 1).translate(0, 0.25, 0), 0.22, 0.44, 0.17, 0.05)])),
+  rock: mergeGeometries([tint(jitter(new THREE.IcosahedronGeometry(0.6, 1), 0.35).scale(1, 0.62, 0.9).translate(0, 0.15, 0), 0.4, 0.4, 0.38), tint(jitter(new THREE.IcosahedronGeometry(0.5, 1), 0.25).scale(1, 0.28, 0.85).translate(0.05, 0.42, 0), 0.27, 0.45, 0.2, 0.05)]),
+  boulder: mergeGeometries([tint(jitter(new THREE.IcosahedronGeometry(1, 2), 0.3).scale(1.2, 0.85, 1).translate(0, 0.45, 0), 0.36, 0.36, 0.34), tint(jitter(new THREE.IcosahedronGeometry(0.95, 2), 0.2).scale(1.1, 0.3, 0.9).translate(0.1, 1.05, 0), 0.25, 0.43, 0.18, 0.05)]),
+  tree: jungleTree(1),
+  palm: PROP_GEO.palm,
+  bonus: mergeGeometries([   // a golden garden gnome of Mork
+    tint(new THREE.CylinderGeometry(0.5, 0.55, 0.2, 12).translate(0, 0.1, 0), 0.45, 0.42, 0.38, 0.02),
+    tint(new THREE.CylinderGeometry(0.34, 0.5, 1.0, 12).translate(0, 0.7, 0), 0.95, 0.74, 0.2, 0.02),
+    tint(new THREE.IcosahedronGeometry(0.34, 2).translate(0, 1.42, 0), 0.97, 0.8, 0.3, 0.01),
+    tint(new THREE.ConeGeometry(0.3, 0.7, 10).translate(0, 1.95, 0), 0.85, 0.2, 0.15, 0.01),
+    tint(new THREE.ConeGeometry(0.24, 0.5, 8).rotateX(Math.PI).translate(0, 1.1, -0.18), 0.98, 0.95, 0.85, 0.01),
+    tint(new THREE.BoxGeometry(0.5, 0.18, 0.34).translate(0.3, 0.9, -0.36), 0.92, 0.7, 0.35, 0.01),   // his sandwich
+    tint(new THREE.BoxGeometry(0.52, 0.05, 0.36).translate(0.3, 0.92, -0.36), 0.35, 0.75, 0.25, 0.01)]),
+};
+const LOG_GEO = mergeGeometries([tint(jitter(new THREE.CylinderGeometry(0.42, 0.36, 5, 8), 0.04).rotateZ(Math.PI / 2).translate(0, -0.12, 0), 0.38, 0.28, 0.19, 0.04), tint(new THREE.CylinderGeometry(0.08, 0.05, 1.2, 4).rotateX(0.9).translate(0.8, 0.2, -0.5), 0.36, 0.27, 0.18, 0.02)]);
 const propMat = new THREE.MeshLambertMaterial({ vertexColors: true });
 const ZERO_M = new THREE.Matrix4().makeScale(0, 0, 0);
 class Pool {
@@ -1056,13 +1166,13 @@ class Pool {
   set(i, m) { this.mesh.setMatrixAt(i, m); this.dirty = true; }
   flush() { if (this.dirty) { this.mesh.instanceMatrix.needsUpdate = true; this.dirty = false; } }
 }
-const POOLS = { shrub: new Pool(PROP_GEO.shrub, 2600, true), rock: new Pool(PROP_GEO.rock, 1400, true), boulder: new Pool(PROP_GEO.boulder, 800, true), tree: new Pool(PROP_GEO.tree, 1700, true), palm: new Pool(PROP_GEO.palm, 700, true), snowman: new Pool(PROP_ARCTIC.snowman, 240, true) };
-Object.values(PROP_GEO).concat(Object.values(PROP_ARCTIC)).forEach(g => g.userData.shared = true);
-const CRUSHABLE = { shrub: 1, tree: 1, palm: 1, snowman: 1 };
+const POOLS = { shrub: new Pool(PROP_GEO.shrub, 2600, true), rock: new Pool(PROP_GEO.rock, 1400, true), boulder: new Pool(PROP_GEO.boulder, 800, true), tree: new Pool(PROP_GEO.tree, 2600, true), palm: new Pool(PROP_GEO.palm, 700, true), bonus: new Pool(PROP_ARCTIC.snowman, 300, true) };
+Object.values(PROP_GEO).concat(Object.values(PROP_ARCTIC), Object.values(PROP_JUNGLE), [LOG_GEO]).forEach(g => g.userData.shared = true);
+const CRUSHABLE = { shrub: 1, tree: 1, palm: 1, bonus: 1 };
 const _pm = new THREE.Matrix4(), _pq = new THREE.Quaternion(), _pe = new THREE.Euler(), _pv = new THREE.Vector3(), _ps = new THREE.Vector3();
 function placeProp(p) {
   if (p.slot < 0) return;
-  if (p.crushed && (p.t === 'shrub' || p.t === 'snowman')) { _pe.set(0, p.rot, 0); _ps.set(p.s * 1.35, p.s * 0.16, p.s * 1.35); }
+  if (p.crushed && (p.t === 'shrub' || p.t === 'bonus')) { _pe.set(0, p.rot, 0); _ps.set(p.s * 1.35, p.s * 0.16, p.s * 1.35); }
   else if (p.crushed) { _pe.set(1.45, p.fall, 0, 'YXZ'); _ps.setScalar(p.s); }
   else { _pe.set(0, p.rot, 0); _ps.setScalar(p.s); }
   _pq.setFromEuler(_pe); _pv.set(p.x, p.y, p.z); _pm.compose(_pv, _pq, _ps); POOLS[p.t].set(p.slot, _pm);
@@ -1102,12 +1212,15 @@ function getChunkData(cx, cz) {
     const h = heightCore(x, z, HD); if (HD.rd < 10 || HD.rvd < 18) return null; if (!allowFlat && HD.flat > 0.12) return null;
     if (slopeAt(x, z) > 0.5) return null; return h;
   };
-  const add = (t, x, z, s) => { const y = spot(x, z, t === 'palm' || t === 'snowman'); if (y === null) return; d.props.push({ t, x, y: y - 0.05, z, s, rot: R() * TAU, fall: 0, crushed: false, slot: -1, r: t === 'boulder' ? s * 1.1 : 0 }); };
-  const snow = THEME.snow;
-  const nS = snow ? 4 + (R() * 6 | 0) : 7 + (R() * 10 | 0); for (let i = 0; i < nS; i++) add('shrub', x0 + R() * CH, z0 + R() * CH, 0.7 + R() * 0.8);
-  if (snow) {   // pine forests, and the odd snowman
-    if (R() < 0.5) { const fx = x0 + 15 + R() * (CH - 30), fz = z0 + 15 + R() * (CH - 30), nF = 4 + (R() * 8 | 0); for (let i = 0; i < nF; i++) add('tree', fx + (R() - 0.5) * 34, fz + (R() - 0.5) * 34, 0.8 + R() * 0.7); }
-    if (R() < 0.13) add('snowman', x0 + R() * CH, z0 + R() * CH, 0.9 + R() * 0.25);
+  const add = (t, x, z, s) => { const y = spot(x, z, t === 'palm' || t === 'bonus'); if (y === null) return; d.props.push({ t, x, y: y - 0.05, z, s, rot: R() * TAU, fall: 0, crushed: false, slot: -1, r: t === 'boulder' ? s * 1.1 : 0 }); };
+  const snow = THEME.kind === 'arctic', lush = THEME.kind === 'jungle', woods = snow || lush;
+  const nS = snow ? 4 + (R() * 6 | 0) : lush ? 10 + (R() * 8 | 0) : 7 + (R() * 10 | 0); for (let i = 0; i < nS; i++) add('shrub', x0 + R() * CH, z0 + R() * CH, 0.7 + R() * (lush ? 1.2 : 0.8));
+  if (woods) {   // forests (pines in the snow, big leafy trees in the jungle), and the odd bonus prop
+    const forest = () => { const fx = x0 + 15 + R() * (CH - 30), fz = z0 + 15 + R() * (CH - 30), nF = (lush ? 9 : 4) + (R() * (lush ? 10 : 8) | 0), sp = lush ? 50 : 34; for (let i = 0; i < nF; i++) add('tree', fx + (R() - 0.5) * sp, fz + (R() - 0.5) * sp, lush ? 1.05 + R() * 0.8 : 0.8 + R() * 0.7); };
+    if (R() < (lush ? 0.85 : 0.5)) forest();
+    if (lush && R() < 0.6) forest();
+    if (lush) for (let i = 0; i < 3; i++) add('tree', x0 + R() * CH, z0 + R() * CH, 0.9 + R() * 0.7);
+    if (R() < (lush ? 0.1 : 0.13)) add('bonus', x0 + R() * CH, z0 + R() * CH, 0.9 + R() * 0.25);
   }
   const nR = 2 + (R() * 5 | 0); for (let i = 0; i < nR; i++) add('rock', x0 + R() * CH, z0 + R() * CH, 0.6 + R() * 1.0);
   if (R() < 0.55) { const nT = 1 + (R() < 0.3 ? 1 : 0); for (let i = 0; i < nT; i++) add('tree', x0 + R() * CH, z0 + R() * CH, 0.8 + R() * 0.5); }
@@ -1115,7 +1228,7 @@ function getChunkData(cx, cz) {
   for (const f of WD.flats) {
     if (f.kind === 'base' || f.kind === 'basin') continue;
     if (f.x + f.r + 24 < x0 || f.x - f.r - 24 > x0 + CH || f.z + f.r + 24 < z0 || f.z - f.r - 24 > z0 + CH) continue;
-    for (let i = 0; i < 12; i++) { const a = R() * TAU, r = f.r + 4 + R() * 18, x = f.x + Math.cos(a) * r, z = f.z + Math.sin(a) * r; if (x >= x0 && x < x0 + CH && z >= z0 && z < z0 + CH) add(snow && i < 2 ? 'snowman' : 'palm', x, z, snow && i < 2 ? 1 : 0.85 + R() * 0.4); }
+    for (let i = 0; i < 12; i++) { const a = R() * TAU, r = f.r + 4 + R() * 18, x = f.x + Math.cos(a) * r, z = f.z + Math.sin(a) * r; if (x >= x0 && x < x0 + CH && z >= z0 && z < z0 + CH) add(woods && i < 2 ? 'bonus' : 'palm', x, z, woods && i < 2 ? 1 : 0.85 + R() * 0.4); }
   }
   if (WD.river.length) for (let i = 0; i < 10; i++) { const x = x0 + R() * CH, z = z0 + R() * CH, rv = riverNear(x, z).d; if (rv > 19 && rv < 34 && R() < 0.65) add('palm', x, z, 0.8 + R() * 0.45); }
   chunkData.set(k, d); return d;
@@ -1158,9 +1271,9 @@ function crushProp(p, yaw) {
   const col = THEME.debris[p.t] || THEME.debris.tree;
   for (let i = 0; i < 5; i++) part('lam', p.x + rand(-1, 1), p.y + rand(0.3, 1.2), p.z + rand(-1, 1), rand(-2, 2), rand(1, 4), rand(-2, 2), 0.8, 0.25, 0.15, col, 9, 0, 1);
   SFX.crunch();
-  if (p.t === 'snowman' && game.state === 'play') {
-    award(5, p.x, p.y + 2.5, p.z, 'SNOWMAN');
-    if (!game.flags.snowman) { game.flags.snowman = true; radio('COMMAND', "Did you just flatten a snowman? Bonus! The Directorate uses them as lookouts. Probably."); }
+  if (p.t === 'bonus' && game.state === 'play' && THEME.bonus) {
+    award(5, p.x, p.y + 2.5, p.z, THEME.bonus.name);
+    if (!game.flags.bonus) { game.flags.bonus = true; radio('COMMAND', THEME.bonus.line); }
   }
 }
 
@@ -1487,8 +1600,36 @@ function buildIceStatue() {
   bake(fig); bake(root);
   root.userData.pivot = pivot; root.userData.plinth = root.children.filter(o => o.isMesh); return root;
 }
+M.obs = new THREE.MeshPhongMaterial({ color: 0x1d1b23, specular: 0x9a8fb4, shininess: 80 }); M.obsD = new THREE.MeshPhongMaterial({ color: 0x2e2a36, specular: 0x6a6080, shininess: 50 });
+M.bread = new THREE.MeshLambertMaterial({ color: 0xd9a35a }); M.lettuce = new THREE.MeshLambertMaterial({ color: 0x5cbf3a }); M.tomato = new THREE.MeshLambertMaterial({ color: 0xd8402a }); M.cheese = new THREE.MeshLambertMaterial({ color: 0xf4cc32 });
+function buildObsidianStatue() {
+  // Supreme Chairman Mork in shiny volcanic glass: big belly, big cap, one hand waving and the other holding a giant sandwich
+  const root = new THREE.Group(); box(9, 2, 9, M.concrete, 0, 1, 0, root); box(9.6, 0.4, 9.6, M.concreteD, 0, 2.05, 0, root);
+  const pivot = new THREE.Group(); pivot.rotation.order = 'YXZ'; pivot.position.y = 2.2; pivot.userData.keep = true; root.add(pivot);
+  const fig = new THREE.Group(); fig.rotation.y = Math.PI; pivot.add(fig);
+  box(3.4, 9, 3.6, M.obs, -2.2, 4.5, 0, fig); box(3.4, 9, 3.6, M.obs, 2.2, 4.5, 0, fig);
+  box(4.1, 1.4, 5.2, M.obsD, -2.2, 0.7, -0.4, fig); box(4.1, 1.4, 5.2, M.obsD, 2.2, 0.7, -0.4, fig);
+  const robe = cyl(5.2, 6.3, 11, 14, M.obs, 0, 13, 0, fig); robe.scale.z = 0.76;
+  const belly = new THREE.Mesh(new THREE.SphereGeometry(6.2, 24, 18), M.obs); belly.position.set(0, 20, -0.6); belly.scale.set(1, 0.95, 0.85); fig.add(belly);
+  box(10.5, 6, 6, M.obs, 0, 25.5, 0, fig);
+  const sash = box(1.6, 13, 0.5, M.obsD, 0, 21.5, -5.2, fig); sash.rotation.z = 0.55;
+  for (let k = 0; k < 3; k++) { const md = cyl(0.55, 0.55, 0.4, 12, M.obsD, -2.6 + k * 1.4, 26.4, -3.1, fig); md.rotation.x = Math.PI / 2; }
+  const head = new THREE.Mesh(new THREE.SphereGeometry(2.9, 24, 18), M.obs); head.position.set(0, 31.2, 0); fig.add(head);
+  box(2.8, 0.6, 0.6, M.obsD, 0, 30.5, -2.7, fig);                                                   // a grand moustache
+  cyl(3.2, 3.0, 1.9, 20, M.obs, 0, 33.4, 0, fig); cyl(3.9, 3.3, 1.2, 20, M.obsD, 0, 34.8, 0, fig);   // the big peaked cap
+  const brim = box(4.2, 0.35, 2.4, M.obsD, 0, 32.7, -2.9, fig); brim.rotation.x = 0.22;
+  const armR = box(2.7, 11, 2.7, M.obs, 7.6, 29.5, 0, fig); armR.rotation.z = -0.95;                 // waving to his adoring public
+  const hand = new THREE.Mesh(new THREE.SphereGeometry(1.6, 14, 10), M.obs); hand.position.set(11.6, 33.5, 0); fig.add(hand);
+  const armL = box(2.7, 9, 2.7, M.obs, -6.6, 23.5, -2.6, fig); armL.rotation.x = -1.05; armL.rotation.z = 0.2;
+  const sw = new THREE.Group(); sw.position.set(-7.2, 24.4, -7.6); sw.rotation.y = 0.3; fig.add(sw);   // THE sandwich
+  box(7.4, 1.2, 4.6, M.bread, 0, -1.3, 0, sw); box(7.9, 0.5, 5.1, M.lettuce, 0, -0.45, 0, sw); box(7.3, 0.6, 4.5, M.tomato, 0, 0.1, 0, sw);
+  box(7.7, 0.35, 4.9, M.cheese, 0, 0.55, 0, sw); box(7.4, 1.4, 4.6, M.bread, 0, 1.4, 0, sw);
+  bake(fig); bake(root);
+  root.userData.pivot = pivot; root.userData.plinth = root.children.filter(o => o.isMesh); return root;
+}
 function buildStatue() {
   if (THEME.snow) return buildIceStatue();
+  if (THEME.kind === 'jungle') return buildObsidianStatue();
   // General-King Vane, forty metres of him, on a low plinth. Hand on hip, other arm pointing at nothing.
   const root = new THREE.Group(); box(9, 2, 9, M.concrete, 0, 1, 0, root); box(9.6, 0.4, 9.6, M.concreteD, 0, 2.05, 0, root);
   const pivot = new THREE.Group(); pivot.rotation.order = 'YXZ'; pivot.position.y = 2.2; pivot.userData.keep = true; root.add(pivot);
@@ -2001,6 +2142,7 @@ function clearMission() {
   for (const p of crushedList) { p.crushed = false; placeProp(p); } crushedList.length = 0; for (const k in POOLS) POOLS[k].flush();
 }
 function buildMission() {
+  clearLava();
   clearMission();
   decks.length = 0; WD.staticDecks.forEach(d => decks.push(Object.assign({}, d))); WD.staticCols.forEach(c => colliders.push(c));
   WD.outposts.forEach(buildOutpost); WD.camps.forEach(buildCamp); buildBase();
@@ -3016,9 +3158,10 @@ function applyTheme() {
   scene.fog.color.setHex(T.fog); scene.background.setHex(T.fog); paintSky(T.skyTop, T.skyHor);
   hemi.color.setHex(T.hemiSky); hemi.groundColor.setHex(T.hemiGround); hemi.intensity = T.hemiI;
   sun.color.setHex(T.sunC); sun.intensity = T.sunI; sunSprite.material.color.setHex(T.sunSprite);
-  enemyTex = T.tex === 'frost' ? frostTex : varrakanTex; flagMatV.map = enemyTex; flagMatV.needsUpdate = true;
-  const G = T.snow ? PROP_ARCTIC : PROP_GEO;
+  enemyTex = T.tex === 'frost' ? frostTex : T.tex === 'obsidian' ? obsidianTex : varrakanTex; flagMatV.map = enemyTex; flagMatV.needsUpdate = true;
+  const G = T.kind === 'arctic' ? PROP_ARCTIC : T.kind === 'jungle' ? PROP_JUNGLE : PROP_GEO;
   for (const k of ['shrub', 'rock', 'boulder', 'tree', 'palm']) POOLS[k].mesh.geometry = G[k];
+  POOLS.bonus.mesh.geometry = T.kind === 'jungle' ? PROP_JUNGLE.bonus : PROP_ARCTIC.snowman;
   snowFx.pts.visible = T.snow; snowFx.pts.geometry.setDrawRange(0, settings.gfx === 'high' ? snowFx.N : snowFx.N / 2);
   VNAME.rival = MIS.rivalTank;
 }
@@ -3028,7 +3171,7 @@ async function loadMission(id) {
   game.state = 'loading'; show('loading'); hud.classList.add('hidden'); touchLayer.classList.add('hidden'); SFX.engine(0, 0, false);
   MIS = MISSIONS[id]; THEME = THEMES[MIS.world];
   txt.textContent = 'DRAWING UP THE BATTLE PLAN…'; fill.style.width = '5%'; await tick();
-  clearMission(); decks.length = 0;
+  clearMission(); clearLava(); decks.length = 0;
   for (const c of [...chunks.values()]) unloadChunk(c); chunkData.clear(); crushedList.length = 0;
   applyTheme();
   buildWorldData(MIS.seed); fill.style.width = '10%'; await tick();
@@ -3040,6 +3183,46 @@ async function loadMission(id) {
   let left = 1, n = 0; while (left > 0) { left = updateChunks(P.x, P.z, 6); n += 6; fill.style.width = Math.min(98, 45 + n * 0.6) + '%'; await tick(); }
   updatePlayer(0.016); P.y = heightAt(P.x, P.z);
   store.set('lastMission', MIS.id); syncTitle();
+}
+// the volcano lobs lava bombs at you: a red ring shows where each one will land
+const lava = { list: [], t: 5, smokeT: 0 };
+const lavaRingGeo = new THREE.RingGeometry(CONFIG.lava.radius - 1.4, CONFIG.lava.radius, 40).rotateX(-Math.PI / 2);
+const lavaRingMat = new THREE.MeshBasicMaterial({ color: 0xff3a1a, transparent: true, opacity: 0.85, depthWrite: false });
+const lavaDiscMat = new THREE.MeshBasicMaterial({ color: 0xff3a1a, transparent: true, opacity: 0.18, depthWrite: false });
+const lavaDiscGeo = new THREE.CircleGeometry(CONFIG.lava.radius - 1.4, 40).rotateX(-Math.PI / 2);
+const lavaBallGeo = new THREE.IcosahedronGeometry(1.4, 1), lavaBallMat = new THREE.MeshBasicMaterial({ color: 0xff7a22 });
+function clearLava() { for (const b of lava.list) { scene.remove(b.ball); scene.remove(b.ring); } lava.list.length = 0; lava.t = 5; }
+function launchLava() {
+  const V = WD.volcano, lead = Math.min(2.2, 1 + Math.random());
+  let tx = P.x + fwdX(P.yaw) * P.speed * lead, tz = P.z + fwdZ(P.yaw) * P.speed * lead;
+  const a = rand(0, TAU), off = Math.random() < 0.35 ? rand(0, 4) : rand(6, 20); tx += Math.cos(a) * off; tz += Math.sin(a) * off;
+  const ty = groundAt(tx, tz);
+  const ring = new THREE.Group(); ring.add(new THREE.Mesh(lavaRingGeo, lavaRingMat), new THREE.Mesh(lavaDiscGeo, lavaDiscMat)); ring.position.set(tx, ty + 0.25, tz); ring.renderOrder = 3; scene.add(ring);
+  const ball = new THREE.Mesh(lavaBallGeo, lavaBallMat); scene.add(ball);
+  lava.list.push({ ball, ring, sx: V.x, sy: V.top, sz: V.z, tx, ty, tz, t: 0, T: CONFIG.lava.flight, arc: 70 });
+  for (let i = 0; i < 6; i++) part('glow', V.x + rand(-4, 4), V.top + 2, V.z + rand(-4, 4), rand(-5, 5), rand(8, 16), rand(-5, 5), rand(0.6, 1.1), 2, 4, 0xff8a2a, 9, 0, 0.9);
+  if (!game.flags.lava) { game.flags.lava = true; radio('COMMAND', MIS.L.volcano); setTimeout(() => { if (game.state === 'play') radio('VANE', MIS.L.volcanoBoss, MIS.villain); }, 6000); }
+}
+function updateVolcano(dt, steps) {
+  const V = WD.volcano; if (!V) return;
+  lava.smokeT -= dt;
+  if (lava.smokeT <= 0) { lava.smokeT = 0.3; part('lam', V.x + rand(-7, 7), V.top + 1, V.z + rand(-7, 7), rand(-1.5, 1.5), rand(5, 8), rand(-1.5, 1.5), rand(5, 7), 5, 17, Math.random() < 0.5 ? 0x4a4440 : 0x6e665e, 0, 0.12, 0.55); }
+  for (let s = 0; s < steps; s++) {
+    if (Math.hypot(P.x - V.x, P.z - V.z) < CONFIG.lava.range && P.alive) { lava.t -= dt; if (lava.t <= 0) { lava.t = rand(CONFIG.lava.every[0], CONFIG.lava.every[1]); launchLava(); } }
+    for (let i = lava.list.length - 1; i >= 0; i--) {
+      const b = lava.list[i]; b.t += dt; const u = Math.min(1, b.t / b.T);
+      b.ball.position.set(lerp(b.sx, b.tx, u), lerp(b.sy, b.ty, u) + b.arc * 4 * u * (1 - u), lerp(b.sz, b.tz, u));
+      b.ring.scale.setScalar(1 + Math.sin(b.t * 12) * 0.05);
+      if (Math.random() < 0.5) part('glow', b.ball.position.x, b.ball.position.y, b.ball.position.z, rand(-1, 1), rand(-1, 1), rand(-1, 1), 0.5, 1.4, 0.3, 0xff9a3a, 0, 0, 0.8);
+      if (u >= 1) {
+        scene.remove(b.ball); scene.remove(b.ring); lava.list.splice(i, 1);
+        explosion(b.tx, b.ty, b.tz, 1.5);
+        const dp = Math.hypot(P.x - b.tx, P.z - b.tz);
+        if (dp < CONFIG.lava.radius) damagePlayer(CONFIG.lava.dmg * (1 - dp / CONFIG.lava.radius * 0.5), b.tx, b.tz);
+        blast(b.tx, b.ty, b.tz, CONFIG.lava.radius, 70, false);   // it hits Mork's own soldiers too
+      }
+    }
+  }
 }
 function placeSky() {
   sky.position.copy(camera.position);
@@ -3186,6 +3369,7 @@ function drawBigMap() {
   }
   label('FORD', tx(WD.ford.x), tx(WD.ford.z) - 10, '#bff0ff'); label('BRIDGE', tx((WD.bridge.ax + WD.bridge.bx) / 2) + 30, tx((WD.bridge.az + WD.bridge.bz) / 2) + 4);
   label(MIS.rock, tx(WD.base.x), tx(WD.base.z) + 40);
+  if (WD.volcano) label('VOLCANO', tx(WD.volcano.x), tx(WD.volcano.z) + 30);
   if (bunker) star(c, tx(bunker.x), tx(bunker.z), 15, bunker.alive ? '#ffd25a' : '#777');
   c.save(); c.translate(tx(P.x), tx(P.z)); c.rotate(-P.yaw); c.fillStyle = '#fff'; c.strokeStyle = '#111'; c.lineWidth = 2.5;
   c.beginPath(); c.moveTo(0, -14); c.lineTo(10, 11); c.lineTo(0, 6); c.lineTo(-10, 11); c.closePath(); c.fill(); c.stroke(); c.restore();
@@ -3367,7 +3551,7 @@ $('gDone').onclick = () => { setPlayerModel(GS.sel); PT = statsFor(GS.sel, MIS.w
 const WORLDS = [
   { id: 'desert', mission: 'm1', name: 'VARRAKAN DOMINION', boss: 'General-King Vane', col: 'linear-gradient(160deg,#f3c47c,#c9813e)', open: true },
   { id: 'arctic', mission: 'm2', name: 'FROSTMARK DIRECTORATE', boss: 'The Director', col: 'linear-gradient(160deg,#e6f6ff,#8ec4dc)', need: 'arctic', open: true },
-  { id: 'jungle', name: 'OBSIDIAN REPUBLIC', boss: 'Supreme Chairman Mork', col: 'linear-gradient(160deg,#9bd27a,#3f7a34)', need: 'jungle' },
+  { id: 'jungle', mission: 'm3', name: 'OBSIDIAN REPUBLIC', boss: 'Supreme Chairman Mork', col: 'linear-gradient(160deg,#9bd27a,#3f7a34)', need: 'jungle', open: true },
   { id: 'city', name: 'THE AXIS OF BAD IDEAS', boss: 'All three dictators', col: 'linear-gradient(160deg,#c9bfe0,#6f6390)', need: 'city' },
 ];
 let cSel = null;
@@ -3387,7 +3571,7 @@ function renderCampaign() {
       h += `<button class="big" id="cDeploy">DEPLOY</button>${rOk ? `<button class="ghost" id="cResume">CONTINUE FROM SUPPLY DEPOT ${r.depot + 1}</button>` : ''}`;
     } else {
       h += `<div class="warnBox">${Mi.L.noTank(T.name)} You need a tank with <b>${tn} ★★</b> or better.</div>`;
-      h += good.length ? good.map(id => `<button class="big" data-usew="${id}">USE THE ${TANKS[id].name.toUpperCase()}</button>`).join('') : `<button class="big" id="cShop">GO TO THE GARAGE</button><div class="meta">The Viking and the Leopard can both handle snow.</div>`;
+      h += good.length ? good.map(id => `<button class="big" data-usew="${id}">USE THE ${TANKS[id].name.toUpperCase()}</button>`).join('') : `<button class="big" id="cShop">GO TO THE GARAGE</button><div class="meta">${Mi.tankHint}</div>`;
     }
   } else {
     h = `<h3>${w.name}</h3>This world opens in a later update. ${w.boss} is getting ready for you.
@@ -3587,7 +3771,7 @@ function frame(now) {
   else if (game.state === 'title') { titleCamera(dt); updateFx(dt); }
   if (game.state === 'play' || game.state === 'dying' || game.state === 'winning') updateFx(dt * STEPS);
   if (game.state !== 'loading') updateChunks(P.x, P.z, game.state === 'title' ? 4 : 1);
-  if (game.state !== 'loading') { updateSnow(dt); updateFloes(dt); }
+  if (game.state !== 'loading') { updateSnow(dt); updateFloes(dt); updateVolcano(dt, game.state === 'play' ? STEPS : 0); }
   placeSky();
   renderer.render(scene, camera);
 }
