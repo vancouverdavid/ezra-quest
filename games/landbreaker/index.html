@@ -119,6 +119,46 @@
   #airBtn { right:calc(max(22px, env(safe-area-inset-right)) + 18px); bottom:calc(max(26px, env(safe-area-inset-bottom)) + 126px); width:66px; height:66px; font-size:11px; background:radial-gradient(circle at 40% 35%, #8fc4ff, #2a5fb0); }
   #touchHints { position:absolute; bottom:max(40px, env(safe-area-inset-bottom)); left:0; right:160px; display:flex; justify-content:space-around; font-weight:800; font-size:14px; color:rgba(255,240,210,.85); text-shadow:0 1px 3px #000; letter-spacing:.08em; transition:opacity .8s; }
 
+  /* ---------- garage + campaign ---------- */
+  .gScreen { justify-content:flex-start; }
+  .gcard { width:min(560px, 100%); margin:auto auto auto 0; }
+  @media (max-width: 900px) { .gcard { margin:auto; } }
+  .ghead { display:flex; align-items:center; justify-content:space-between; gap:10px; margin-bottom:10px; }
+  .ghead h2 { margin:0; }
+  .coins { font-weight:900; color:var(--gold); font-size:18px; white-space:nowrap; }
+  .tankList { display:grid; grid-template-columns:repeat(3, minmax(0,1fr)); gap:8px; }
+  .tcard { padding:8px 6px; border-radius:12px; background:rgba(0,0,0,.28); border:2px solid transparent; text-align:center; font-size:12px; font-weight:800; letter-spacing:.04em; line-height:1.3; }
+  .tcard small { display:block; font-weight:700; color:#c9b393; margin-top:2px; }
+  .tcard.on { border-color:var(--sand); background:rgba(242,194,123,.14); }
+  .tcard.sel::after { content:"IN USE"; display:block; margin-top:3px; font-size:10px; color:#7dff9a; letter-spacing:.12em; }
+  .tcard.lock { opacity:.55; }
+  .tdetail { margin-top:12px; background:rgba(0,0,0,.22); border:1px solid var(--line); border-radius:12px; padding:12px; }
+  .tdetail h3 { margin:0 0 4px; font-size:20px; letter-spacing:.06em; }
+  .tdetail p { margin:0 0 8px; font-size:13.5px; line-height:1.45; color:#f0dfc2; }
+  .sRow { display:grid; grid-template-columns:84px 1fr auto; align-items:center; gap:8px; font-size:12.5px; font-weight:700; margin:3px 0; }
+  .sBar { height:8px; border-radius:4px; background:rgba(255,255,255,.12); overflow:hidden; } .sBar i { display:block; height:100%; background:linear-gradient(90deg,#f08a3c,#ffd25a); }
+  .terr { display:grid; grid-template-columns:repeat(4, minmax(0,1fr)); gap:6px; margin:8px 0; text-align:center; font-size:11px; font-weight:800; letter-spacing:.06em; }
+  .terr div { background:rgba(0,0,0,.25); border-radius:8px; padding:5px 2px; } .terr b { display:block; color:var(--gold); font-size:14px; letter-spacing:.1em; }
+  .terr .here { outline:2px solid var(--sand); }
+  .upRow { display:grid; grid-template-columns:1fr auto auto; align-items:center; gap:8px; padding:4px 0; border-top:1px solid rgba(242,194,123,.12); font-size:13px; }
+  .upRow small { display:block; color:#c9b393; font-size:11.5px; }
+  .pips { letter-spacing:2px; color:var(--gold); white-space:nowrap; }
+  .buy { padding:7px 10px; font-size:12.5px; font-weight:800; background:#c4501d; border:1px solid #f08a3c; white-space:nowrap; }
+  .buy:disabled { background:rgba(255,255,255,.08); border-color:transparent; color:#bfae93; cursor:default; }
+  .paints { display:flex; flex-wrap:wrap; gap:8px; margin-top:6px; }
+  .sw { width:42px; height:42px; border-radius:50%; border:3px solid rgba(255,255,255,.25); position:relative; font-size:10px; font-weight:900; }
+  .sw.on { border-color:#fff; box-shadow:0 0 0 2px #f08a3c; }
+  .sw span { position:absolute; left:50%; bottom:-14px; transform:translateX(-50%); white-space:nowrap; color:var(--gold); }
+  .worlds { display:grid; grid-template-columns:repeat(4, minmax(0,1fr)); gap:8px; }
+  .world { border-radius:12px; padding:10px 8px; min-height:118px; text-align:center; font-weight:800; font-size:12px; letter-spacing:.05em; color:#1d140c; position:relative; border:3px solid transparent; }
+  .world small { display:block; font-weight:700; font-size:11px; margin-top:4px; opacity:.85; }
+  .world.on { border-color:#fff; }
+  .world.locked { filter:grayscale(.65); opacity:.7; }
+  .world .lk { font-size:22px; display:block; margin-top:6px; }
+  .brief { margin-top:12px; background:rgba(0,0,0,.22); border:1px solid var(--line); border-radius:12px; padding:12px; font-size:14px; line-height:1.45; }
+  .brief h3 { margin:0 0 4px; font-size:18px; letter-spacing:.06em; color:var(--gold); }
+  .warnBox { margin-top:8px; padding:8px 10px; border-radius:8px; background:rgba(255,107,92,.15); border:1px solid rgba(255,107,92,.5); font-size:13px; }
+  @media (max-width: 560px) { .worlds { grid-template-columns:repeat(2, minmax(0,1fr)); } .tankList { grid-template-columns:repeat(2, minmax(0,1fr)); } }
   /* ---------- big map ---------- */
   #bigMapCv { width:min(68vmin, 560px); height:min(68vmin, 560px); border-radius:14px; border:2px solid var(--line); display:block; margin:0 auto; background:#8a6a40; }
   @media (max-height: 520px) {
@@ -194,10 +234,25 @@
   </div>
   <div class="mission"><b>MISSION 1 · FORT SCORPION</b><br>General-King Vane is dug in at Fort Scorpion. Drive your LAV 6 across the desert, any route you like. Get over the river, up Scorpion Rock, and destroy his command bunker.</div>
   <div class="meta hidden" id="skyLink"></div>
-  <button class="big" id="deploy">DEPLOY</button>
-  <button class="ghost" id="openSettings">SETTINGS</button>
+  <button class="big" id="deploy">CAMPAIGN</button>
+  <button class="ghost hidden" id="continueBtn">CONTINUE</button>
+  <div class="twoBtn"><button class="ghost" id="openGarage">GARAGE</button><button class="ghost" id="openSettings">SETTINGS</button></div>
   <div class="keys" id="keysInfo"></div>
   <div class="meta" id="bestLine"></div>
+</div></div>
+
+<div id="garage" class="screen hidden gScreen"><div class="card gcard">
+  <div class="ghead"><h2>GARAGE</h2><div class="coins" id="gCoins"></div></div>
+  <div class="tankList" id="tankList"></div>
+  <div class="tdetail" id="tDetail"></div>
+  <button class="big" id="gDone">DONE</button>
+</div></div>
+
+<div id="campaign" class="screen hidden"><div class="card" style="width:min(760px,100%)">
+  <div class="ghead"><h2>CAMPAIGN</h2><div class="coins" id="cCoins"></div></div>
+  <div class="worlds" id="worlds"></div>
+  <div class="brief" id="brief"></div>
+  <div class="twoBtn"><button class="ghost" id="cGarage">GARAGE</button><button class="ghost" id="cBack">BACK</button></div>
 </div></div>
 
 <div id="settings" class="screen hidden"><div class="card">
@@ -229,7 +284,7 @@
   <div class="stars" id="winStars"></div>
   <div class="stats" id="winStats"></div>
   <div class="meta" id="winNote"></div>
-  <div class="twoBtn"><button class="big" id="winAgain">PLAY AGAIN</button></div>
+  <div class="twoBtn"><button class="big" id="winGarage">GARAGE</button><button class="big" id="winAgain">PLAY AGAIN</button></div>
   <button class="ghost" id="winTitle">TITLE SCREEN</button>
 </div></div>
 
@@ -239,6 +294,7 @@
   <div class="stats" id="loseStats"></div>
   <button class="big" id="loseDepot">RESPAWN AT SUPPLY DEPOT</button>
   <button class="big" id="loseAgain">TRY AGAIN</button>
+  <button class="ghost" id="loseGarage">GARAGE</button>
   <button class="ghost" id="loseTitle">TITLE SCREEN</button>
 </div></div>
 
@@ -955,17 +1011,17 @@ function paintMap() {
 /* =========================================================
    MODELS
    ========================================================= */
-function buildLAV() {
+function buildLAV(main, dark) {
   const root = new THREE.Group();
   const prof = [[-3.45, 0.62], [3.05, 0.62], [3.6, 1.05], [3.6, 1.22], [1.85, 1.95], [-3.3, 1.95], [-3.45, 1.78]];
   const s = new THREE.Shape(); prof.forEach(([x, y], i) => i ? s.lineTo(x, y) : s.moveTo(x, y)); s.closePath();
   const hg = new THREE.ExtrudeGeometry(s, { depth: 2.46, bevelEnabled: true, bevelThickness: 0.12, bevelSize: 0.1, bevelSegments: 3, curveSegments: 4 }); hg.rotateY(Math.PI / 2); hg.translate(-1.23, 0, 0);
-  const hull = new THREE.Mesh(hg, M.lav); hull.castShadow = hull.receiveShadow = true; root.add(hull);
-  box(2.95, 0.42, 6.2, M.lavDark, 0, 0.82, 0.1, root);                       // lower hull / wheel arches
-  box(0.6, 0.35, 0.9, M.lavDark, -0.75, 2.05, 2.4, root); box(0.6, 0.35, 0.9, M.lavDark, 0.75, 2.05, 2.4, root); // roof hatches
+  const hull = new THREE.Mesh(hg, main); hull.castShadow = hull.receiveShadow = true; root.add(hull);
+  box(2.95, 0.42, 6.2, dark, 0, 0.82, 0.1, root);                       // lower hull / wheel arches
+  box(0.6, 0.35, 0.9, dark, -0.75, 2.05, 2.4, root); box(0.6, 0.35, 0.9, dark, 0.75, 2.05, 2.4, root); // roof hatches
   box(2.3, 0.12, 0.25, M.gun, 0, 1.5, -3.5, root);                         // bumper
   const lampL = box(0.22, 0.16, 0.06, M.lamp, -0.95, 1.25, -3.6, root), lampR = box(0.22, 0.16, 0.06, M.lamp, 0.95, 1.25, -3.6, root); lampL.castShadow = lampR.castShadow = false;
-  box(0.08, 0.5, 2.4, M.lavDark, -1.36, 1.55, 0.6, root); box(0.08, 0.5, 2.4, M.lavDark, 1.36, 1.55, 0.6, root);   // stowage
+  box(0.08, 0.5, 2.4, dark, -1.36, 1.55, 0.6, root); box(0.08, 0.5, 2.4, dark, 1.36, 1.55, 0.6, root);   // stowage
   box(0.5, 0.25, 0.25, M.gun, 0, 1.05, 3.48, root);
   // Canadian flags on both sides and the back
   [[-1.42, -Math.PI / 2], [1.42, Math.PI / 2]].forEach(([x, r]) => { const f = new THREE.Mesh(new THREE.PlaneGeometry(0.8, 0.4), flagMatC); f.position.set(x, 1.5, -1.6); f.rotation.y = r; f.userData.keep = true; root.add(f); });
@@ -981,10 +1037,10 @@ function buildLAV() {
   }
   // turret
   const turret = new THREE.Group(); turret.position.set(0, 1.95, 0.35); turret.userData.keep = true; root.add(turret);
-  cyl(0.98, 1.15, 0.72, 20, M.lav, 0, 0.36, 0, turret); cyl(0.9, 0.98, 0.1, 20, M.lavDark, 0, 0.77, 0, turret);
-  box(1.5, 0.55, 0.9, M.lav, 0, 0.36, 1.15, turret);                       // bustle
-  box(0.8, 0.5, 0.42, M.lavDark, 0, 0.4, -0.95, turret);                   // mantlet
-  cyl(0.32, 0.34, 0.22, 8, M.lavDark, 0.42, 0.82, 0.2, turret);            // commander hatch
+  cyl(0.98, 1.15, 0.72, 20, main, 0, 0.36, 0, turret); cyl(0.9, 0.98, 0.1, 20, dark, 0, 0.77, 0, turret);
+  box(1.5, 0.55, 0.9, main, 0, 0.36, 1.15, turret);                       // bustle
+  box(0.8, 0.5, 0.42, dark, 0, 0.4, -0.95, turret);                   // mantlet
+  cyl(0.32, 0.34, 0.22, 8, dark, 0.42, 0.82, 0.2, turret);            // commander hatch
   box(0.35, 0.3, 0.4, M.glass, -0.45, 0.85, -0.35, turret);                // sight
   for (const sx of [-1, 1]) for (let k = 0; k < 3; k++) { const c = cyl(0.07, 0.07, 0.3, 6, M.gun, sx * (0.85 + k * 0.06), 0.55, -0.35 + k * 0.16, turret); c.rotation.z = sx * 1.1; }
   const ant = cyl(0.015, 0.02, 2.6, 4, M.gun, -0.6, 1.9, 1.4, turret); ant.rotation.x = 0.15;
@@ -997,7 +1053,88 @@ function buildLAV() {
   flash.scale.setScalar(3.5); flash.visible = false; muzzle.add(flash);
   bake(gun); bake(turret); bake(root);
   root.traverse(o => { if (o.isMesh) o.userData.mat = o.material; });
-  return { root, turret, gun, muzzle, flash, wheels };
+  return { root, turret, gun, muzzle, flash, wheels, len: 1.9 };
+}
+
+function gunFlash(muzzle) {
+  const flash = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: 0xffc070, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true }));
+  flash.scale.setScalar(4); flash.visible = false; muzzle.add(flash); return flash;
+}
+function flagPair(parent, x, y, z, w = 0.8) {
+  for (const sx of [-1, 1]) { const f = new THREE.Mesh(new THREE.PlaneGeometry(w, w / 2), flagMatC); f.position.set(sx * x, y, z); f.rotation.y = sx * Math.PI / 2; f.userData.keep = true; parent.add(f); }
+}
+function roadWheels(root, n, x, z0, z1, r, dark) {
+  const wheels = [], g = new THREE.CylinderGeometry(r, r, 0.3, 18); g.rotateZ(Math.PI / 2);
+  for (let k = 0; k < n; k++) for (const sx of [-1, 1]) { const w = new THREE.Mesh(g, dark); w.position.set(sx * x, r + 0.08, lerp(z0, z1, k / (n - 1))); w.userData.keep = true; root.add(w); wheels.push(w); }
+  return wheels;
+}
+function buildLeopard(main, dark) {
+  // Leopard 2A6M CAN: Canada's main battle tank, with its arrowhead turret and long gun
+  const root = new THREE.Group();
+  box(3.6, 1.0, 7.0, main, 0, 1.3, 0.2, root);
+  const gl = box(3.55, 0.45, 1.5, main, 0, 1.28, -3.3, root); gl.rotation.x = 0.55;
+  box(3.2, 0.5, 0.6, dark, 0, 0.9, -3.55, root);
+  for (const sx of [-1, 1]) { box(0.78, 0.95, 7.6, M.track, sx * 1.95, 0.5, 0.1, root); box(0.12, 0.62, 6.6, main, sx * 2.38, 1.05, -0.3, root); box(0.9, 0.1, 7.7, dark, sx * 1.95, 1.0, 0.1, root); }
+  box(3.0, 0.35, 0.5, dark, 0, 1.25, 3.75, root); box(2.4, 0.08, 1.6, dark, 0, 1.82, 2.8, root);
+  flagPair(root, 2.45, 1.05, 1.9);
+  const wheels = roadWheels(root, 7, 1.95, -2.8, 2.9, 0.34, dark);
+  const turret = new THREE.Group(); turret.position.set(0, 1.8, 0.6); turret.userData.keep = true; root.add(turret);
+  box(3.1, 0.85, 3.2, main, 0, 0.42, 0.4, turret); box(2.7, 0.75, 1.3, main, 0, 0.4, 2.4, turret);
+  for (const sx of [-1, 1]) { const w = box(1.75, 0.82, 1.7, main, sx * 0.95, 0.42, -1.55, turret); w.rotation.y = -sx * 0.62; }
+  box(1.0, 0.62, 0.6, dark, 0, 0.42, -1.75, turret);
+  cyl(0.28, 0.3, 0.5, 14, dark, 0.85, 1.1, -0.1, turret); box(0.45, 0.38, 0.5, M.glass, -0.9, 1.0, -0.7, turret); cyl(0.32, 0.34, 0.16, 14, dark, -0.6, 0.9, 0.9, turret);
+  for (const sx of [-1, 1]) for (let k = 0; k < 4; k++) { const c = cyl(0.07, 0.07, 0.32, 8, M.gun, sx * (1.45 + k * 0.02), 0.7, 0.6 + k * 0.17, turret); c.rotation.z = sx * 1.2; }
+  flagPair(turret, 1.6, 0.45, 0.8, 0.7);
+  const gun = new THREE.Group(); gun.position.set(0, 0.45, -1.9); gun.userData.keep = true; turret.add(gun);
+  const b = cyl(0.1, 0.12, 5.4, 16, dark, 0, 0, -2.7, gun); b.rotation.x = Math.PI / 2;
+  const sl = cyl(0.14, 0.14, 2.2, 16, main, 0, 0, -1.6, gun); sl.rotation.x = Math.PI / 2;
+  const muzzle = new THREE.Object3D(); muzzle.position.set(0, 0, -5.6); gun.add(muzzle); const flash = gunFlash(muzzle);
+  bake(gun); bake(turret); bake(root);
+  return { root, turret, gun, muzzle, flash, wheels, len: 2.3 };
+}
+function buildAbrams(main, dark) {
+  // M1A2 Abrams: long, low and wide, with a flat angular turret and a basket on the back
+  const root = new THREE.Group();
+  box(3.7, 1.0, 7.6, main, 0, 1.25, 0.1, root);
+  const gl = box(3.65, 0.4, 1.6, main, 0, 1.25, -3.65, root); gl.rotation.x = 0.7;
+  for (const sx of [-1, 1]) { box(0.8, 0.95, 8.1, M.track, sx * 2.0, 0.5, 0, root); box(0.12, 0.7, 7.2, main, sx * 2.44, 1.0, -0.2, root); box(0.92, 0.1, 8.2, dark, sx * 2.0, 0.98, 0, root); }
+  box(3.3, 0.6, 0.35, dark, 0, 1.15, 4.0, root);
+  flagPair(root, 2.51, 1.0, 2.2);
+  const wheels = roadWheels(root, 7, 2.0, -3.0, 3.1, 0.36, dark);
+  const turret = new THREE.Group(); turret.position.set(0, 1.75, 0.5); turret.userData.keep = true; root.add(turret);
+  box(3.6, 0.78, 3.6, main, 0, 0.4, 0.4, turret);
+  const fr = box(3.3, 0.6, 1.4, main, 0, 0.42, -1.85, turret); fr.rotation.x = -0.28;
+  for (const sx of [-1, 1]) { const ch = box(0.8, 0.7, 1.6, main, sx * 1.35, 0.38, -1.6, turret); ch.rotation.y = -sx * 0.35; }
+  // bustle basket
+  box(3.0, 0.08, 1.3, dark, 0, 0.3, 2.85, turret); for (const sx of [-1.5, 1.5]) box(0.06, 0.45, 1.3, dark, sx, 0.55, 2.85, turret); box(3.0, 0.45, 0.06, dark, 0, 0.55, 3.5, turret);
+  cyl(0.38, 0.4, 0.3, 14, dark, 0.8, 0.95, 0.4, turret); box(0.6, 0.3, 0.6, dark, -0.8, 0.95, 0.1, turret); box(0.5, 0.35, 0.55, M.glass, -1.05, 0.95, -0.9, turret);
+  flagPair(turret, 1.81, 0.45, 0.6, 0.7);
+  const gun = new THREE.Group(); gun.position.set(0, 0.42, -2.3); gun.userData.keep = true; turret.add(gun);
+  box(0.9, 0.55, 0.5, dark, 0, 0, 0.1, gun);
+  const b = cyl(0.11, 0.13, 5.0, 16, dark, 0, 0, -2.5, gun); b.rotation.x = Math.PI / 2;
+  const ev = cyl(0.17, 0.17, 0.5, 14, dark, 0, 0, -1.8, gun); ev.rotation.x = Math.PI / 2;
+  const muzzle = new THREE.Object3D(); muzzle.position.set(0, 0, -5.2); gun.add(muzzle); const flash = gunFlash(muzzle);
+  bake(gun); bake(turret); bake(root);
+  return { root, turret, gun, muzzle, flash, wheels, len: 2.5 };
+}
+function buildViking(main, dark) {
+  // BvS10 Viking: two linked cabins on wide tracks. It floats, so it can swim rivers.
+  const root = new THREE.Group();
+  box(2.3, 1.55, 3.0, main, 0, 1.55, -2.0, root); box(2.0, 0.5, 0.12, M.glass, 0, 1.95, -3.5, root);
+  const nose = box(2.2, 0.7, 0.9, main, 0, 1.0, -3.45, root); nose.rotation.x = -0.6;
+  box(2.3, 1.75, 3.6, main, 0, 1.65, 1.9, root); box(0.12, 0.45, 2.6, M.glass, -1.16, 2.0, 1.9, root); box(0.12, 0.45, 2.6, M.glass, 1.16, 2.0, 1.9, root);
+  box(0.7, 0.55, 1.0, dark, 0, 1.05, -0.05, root);
+  for (const sx of [-1, 1]) { box(0.75, 0.72, 3.2, M.track, sx * 0.85, 0.4, -2.0, root); box(0.75, 0.72, 3.8, M.track, sx * 0.85, 0.4, 1.9, root); }
+  box(2.1, 0.12, 2.6, dark, 0, 2.58, 1.9, root);
+  flagPair(root, 1.17, 1.45, 1.0, 0.7);
+  const wheels = [];
+  const turret = new THREE.Group(); turret.position.set(0, 2.33, -2.0); turret.userData.keep = true; root.add(turret);
+  cyl(0.62, 0.68, 0.4, 18, dark, 0, 0.2, 0, turret); box(0.9, 0.45, 0.9, main, 0, 0.55, 0.1, turret);
+  const gun = new THREE.Group(); gun.position.set(0, 0.55, -0.4); gun.userData.keep = true; turret.add(gun);
+  const b = cyl(0.06, 0.075, 2.0, 12, dark, 0, 0, -1.0, gun); b.rotation.x = Math.PI / 2;
+  const muzzle = new THREE.Object3D(); muzzle.position.set(0, 0, -2.1); gun.add(muzzle); const flash = gunFlash(muzzle);
+  bake(gun); bake(turret); bake(root);
+  return { root, turret, gun, muzzle, flash, wheels, len: 2.2 };
 }
 
 const SG = {
@@ -1427,7 +1564,51 @@ const game = { state: 'loading', t: 0, coins: 0, total: store.get('coins', 0), c
   winT: 0, dieT: 0, fpsT: 0, fpsN: 0, fpsChecked: false, transportsSent: 0, transportT: 0, alarm: false, titleA: 0, hintT: 0 };
 const P = { x: 0, y: 0, z: 0, yaw: 0, speed: 0, thr: 0, steer: 0, tYaw: 0, aimPitch: 0, pitch: 0, roll: 0, hp: 100, maxHp: 100, reload: 0, alive: true, kick: 0, trackD: 0, stuckT: 0, bumpT: 0 };
 const cam = { yaw: 0, shake: 0, pos: new THREE.Vector3() };
-const lav = buildLAV(); scene.add(lav.root);
+const TANKS = {
+  lav6: { name: 'LAV 6', price: 0, hp: 100, speed: 21, reverse: 8, accel: 9, turn: 1.55, pivot: false, reload: 1.15, dmg: 60, splash: 7.5, camDist: 11.5, camH: 2.3, build: buildLAV,
+    terrain: { desert: 3, arctic: 1, jungle: 2, city: 2 }, blurb: "Canada's eight-wheeled armoured vehicle, built in London, Ontario. Fast and nimble, but its armour is thin." },
+  viking: { name: 'BvS10 VIKING', price: 900, hp: 90, speed: 19, reverse: 9, accel: 10, turn: 1.9, pivot: true, reload: 0.85, dmg: 45, splash: 6.5, swim: true, camDist: 11.5, camH: 2.6, build: buildViking,
+    terrain: { desert: 1, arctic: 3, jungle: 3, city: 1 }, blurb: 'A two-part tracked snow vehicle from Sweden. It floats, so it can swim straight across rivers! Light gun, but it reloads fast.' },
+  leopard: { name: 'LEOPARD 2A6M CAN', price: 1200, hp: 170, speed: 16, reverse: 7, accel: 7, turn: 1.25, pivot: true, reload: 1.6, dmg: 90, splash: 9, camDist: 12.5, camH: 2.4, build: buildLeopard,
+    terrain: { desert: 3, arctic: 2, jungle: 1, city: 3 }, blurb: "Canada's real battle tank. Canadian Leopards served in the deserts of Kandahar, Afghanistan. Tough and hard-hitting." },
+  abrams: { name: 'M1A2 ABRAMS', price: 2500, hp: 230, speed: 18, reverse: 7, accel: 7.5, turn: 1.2, pivot: true, reload: 1.7, dmg: 100, splash: 10, camDist: 13, camH: 2.4, build: buildAbrams,
+    terrain: { desert: 3, arctic: 2, jungle: 1, city: 3 }, blurb: 'The American heavyweight, with a jet-turbine engine. The toughest tank in the Garage.' },
+  marki: { name: 'LEGENDARY', locked: true, blurb: 'A legendary tank from history. Unlocks in a later update.' },
+  secret: { name: '???', locked: true, blurb: 'Nobody knows what this is. Yet.' },
+};
+const UPGRADES = [
+  { k: 'armour', name: 'Armour', what: '+15% armour' }, { k: 'gun', name: 'Firepower', what: '+12% damage' },
+  { k: 'engine', name: 'Engine', what: '+7% speed' }, { k: 'loader', name: 'Loader', what: '10% faster reload' },
+];
+const UP_COST = [150, 300, 500];
+const PAINTS = { sand: { name: 'Desert sand', c: 0xc4a06a, price: 0 }, woodland: { name: 'Forest green', c: 0x5d6b3c, price: 100 }, arctic: { name: 'Arctic white', c: 0xdfe3e2, price: 100 },
+  night: { name: 'Night grey', c: 0x41464b, price: 100 }, maple: { name: 'Maple red', c: 0xb0342b, price: 100 }, purple: { name: 'Royal purple', c: 0x5f3c8c, price: 100 } };
+const STAR_MULT = { 3: 1, 2: 0.88, 1: 0.72 };
+const GS = Object.assign({ owned: ['lav6'], sel: 'lav6', up: {}, paints: ['sand'], paint: {} }, store.get('garage', {}));
+if (!TANKS[GS.sel] || TANKS[GS.sel].locked || !GS.owned.includes(GS.sel)) GS.sel = 'lav6';
+const saveGarage = () => store.set('garage', GS);
+const upOf = id => GS.up[id] || (GS.up[id] = { armour: 0, gun: 0, engine: 0, loader: 0 });
+const paintOf = id => GS.paint[id] || 'sand';
+function statsFor(id, terrain = 'desert') {
+  const T = TANKS[id], u = upOf(id), stars = T.terrain[terrain], tm = STAR_MULT[stars];
+  return Object.assign({}, CONFIG.player, { id, name: T.name, hp: Math.round(T.hp * (1 + 0.15 * u.armour)), maxSpeed: T.speed * (1 + 0.07 * u.engine) * tm, reverseSpeed: T.reverse * tm,
+    accel: T.accel * (1 + 0.07 * u.engine) * tm, turnRate: T.turn * (0.8 + 0.2 * tm), reload: T.reload * (1 - 0.1 * u.loader), damage: Math.round(T.dmg * (1 + 0.12 * u.gun)), splash: T.splash,
+    pivot: T.pivot, swim: !!T.swim, camDist: T.camDist, camH: T.camH, stars });
+}
+let PT = statsFor(GS.sel);
+let lav = null;
+function setPlayerModel(id) {
+  const paint = paintOf(id);
+  if (lav && lav.id === id && lav.paint === paint) return;
+  const keep = lav ? { p: lav.root.position.clone(), r: lav.root.rotation.clone() } : null;
+  if (lav) scene.remove(lav.root);
+  const c = new THREE.Color(PAINTS[paint].c), main = new THREE.MeshLambertMaterial({ color: c }), dark = new THREE.MeshLambertMaterial({ color: c.clone().multiplyScalar(0.7) });
+  lav = TANKS[id].build(main, dark); lav.id = id; lav.paint = paint;
+  lav.root.traverse(o => { if (o.isMesh) o.userData.mat = o.material; });
+  if (keep) { lav.root.position.copy(keep.p); lav.root.rotation.copy(keep.r); }
+  scene.add(lav.root);
+}
+setPlayerModel(GS.sel);
 const structures = [], enemies = [], pickups = [], colliders = [];
 let bunker = null;
 const aim = { point: new THREE.Vector3(), lock: null, autoTarget: null };
@@ -1621,7 +1802,7 @@ function buildMission() {
   WD.topplers.forEach(buildToppler); WD.depots.forEach(buildDepotStruct);
   WD.kits.forEach(k => spawnKit(k.x, k.z));
   WD.patrols.forEach(([i0, i1], n) => { const p = WD.road[i0]; const e = spawnTech(p.x, p.z, roadYawAt(i0), 30 + n); e.patrol = [i0, i1]; e.pi = i0; e.state = 'patrol'; });
-  Object.assign(P, { x: WD.start.x, z: WD.start.z, yaw: WD.start.yaw, tYaw: WD.start.yaw, aimPitch: 0, speed: 0, hp: CONFIG.player.hp, maxHp: CONFIG.player.hp, reload: 0, alive: true, pitch: 0, roll: 0, kick: 0, stuckT: 0 });
+  Object.assign(P, { x: WD.start.x, z: WD.start.z, yaw: WD.start.yaw, tYaw: WD.start.yaw, aimPitch: 0, speed: 0, hp: PT.hp, maxHp: PT.hp, reload: 0, alive: true, pitch: 0, roll: 0, kick: 0, stuckT: 0 });
   P.y = heightAt(P.x, P.z); cam.yaw = P.yaw;
   lav.root.visible = true;
   Object.assign(game, { t: 0, coins: 0, banked: 0, flags: {}, kills: 0, shots: 0, hits: 0, winT: 0, dieT: 0, transportsSent: 0, transportT: 0, alarm: false, depot: null, respawns: 0 });
@@ -1699,7 +1880,7 @@ function readDrive() {
   return { thr, steer };
 }
 function updatePlayer(dt) {
-  const C = CONFIG.player;
+  const C = PT;
   let thr = 0, steer = 0;
   if (game.state === 'play' && P.alive) ({ thr, steer } = readDrive());
   P.thr = thr; P.steer = steer;
@@ -1707,17 +1888,17 @@ function updatePlayer(dt) {
   const hHere = groundAt(P.x, P.z), hAhead = groundAt(P.x + fx * 3, P.z + fz * 3);
   const slope = (hAhead - hHere) / 3;
   const depth = waterDepth(P.x, P.z);
-  const wade = depth > 0.25 ? clamp(1 - (depth - 0.25) * 1.15, 0.3, 1) : 1;      // shallow water slows you right down
+  const wade = C.swim ? (depth > 0.4 ? 0.55 : 1) : depth > 0.25 ? clamp(1 - (depth - 0.25) * 1.15, 0.3, 1) : 1;      // shallow water slows you right down; the Viking swims
   const maxF = C.maxSpeed * (1 - clamp(slope, 0, 0.9) * 0.55) * (1 + clamp(-slope, 0, 0.5) * 0.25) * wade;
   const target = thr >= 0 ? thr * maxF : thr * C.reverseSpeed * Math.max(wade, 0.5);
   const acc = (target !== 0 && Math.sign(target) !== Math.sign(P.speed) && Math.abs(P.speed) > 0.5) ? C.brake : (Math.abs(target) > Math.abs(P.speed) ? C.accel : C.decel);
   P.speed += clamp(target - P.speed, -acc * dt, acc * dt);
-  P.yaw += steer * C.turnRate * (0.45 + 0.55 * Math.min(1, Math.abs(P.speed) / 7)) * dt;
+  P.yaw += steer * C.turnRate * (C.pivot ? 1 : 0.45 + 0.55 * Math.min(1, Math.abs(P.speed) / 7)) * dt;   // tracks can spin on the spot
   // ram walls and barriers at speed (checked before the walls push us back)
   if (P.alive) for (const s of structures) {
     if (!s.rammable || !s.alive || Math.abs(P.speed) < (s.ramSpeed || 3)) continue;
     if (Math.abs(s.x - P.x) > 16 || Math.abs(s.z - P.z) > 16) continue;
-    const nose = Math.sign(P.speed) * 3.9, nx = P.x + fwdX(P.yaw) * nose, nz = P.z + fwdZ(P.yaw) * nose;
+    const nose = Math.sign(P.speed) * (lav.len + 2), nx = P.x + fwdX(P.yaw) * nose, nz = P.z + fwdZ(P.yaw) * nose;
     const hitIt = s.kind === 'wall' ? insideHit(s, nx, s.y + 1, nz) || insideHit(s, (P.x + nx) / 2, s.y + 1, (P.z + nz) / 2) : Math.hypot(s.x - P.x, s.z - P.z) < 4.2;
     if (hitIt) { destroyStruct(s, P.x, P.z); if (s.kind === 'wall') { callout('SMASH!', '#ffd25a'); cam.shake = Math.max(cam.shake, 0.5); P.speed *= 0.6; } }
   }
@@ -1725,13 +1906,13 @@ function updatePlayer(dt) {
   const step = P.speed * dt, nx = P.x + fwdX(P.yaw) * step, nz = P.z + fwdZ(P.yaw) * step;
   if (Math.abs(step) > 1e-5) {
     const probe = Math.sign(step) * 1.6, px = P.x + fwdX(P.yaw) * probe, pz = P.z + fwdZ(P.yaw) * probe, h1 = groundAt(px, pz);
-    const dAhead = waterDepth(px, pz), deep = dAhead > CONFIG.river.maxWade && dAhead > depth;
+    const dAhead = waterDepth(px, pz), deep = !C.swim && dAhead > CONFIG.river.maxWade && dAhead > depth;
     if ((h1 - hHere) / 1.6 > 1.05 || deep) { P.speed *= -0.2; if (P.bumpT <= 0) { if (deep) tooDeep(); else SFX.thud(); P.bumpT = 0.5; } }
     else { P.x = nx; P.z = nz; }
   }
   P.bumpT -= dt;
   // collisions: two circles along the hull
-  for (const off of [1.9, -1.9]) {
+  for (const off of [lav.len, -lav.len]) {
     const cx = P.x + fwdX(P.yaw) * off, cz = P.z + fwdZ(P.yaw) * off;
     const r = pushCircle(cx, cz, 1.65, P.y + 1);
     if (r.hit) {
@@ -1750,7 +1931,7 @@ function updatePlayer(dt) {
   // fell in the deep water (off a home-made bridge, say)? the crew hops out and the LAV gets winched back to the bank
   const dNow = waterDepth(P.x, P.z);
   if (dNow < 0.2 && P.alive) { P.safeT -= dt; if (P.safeT <= 0) { P.safeT = 0.5; P.safe = { x: P.x, z: P.z, yaw: P.yaw }; } }
-  if (dNow > 2.2 && P.alive && game.state === 'play') {
+  if (dNow > 2.2 && P.alive && game.state === 'play' && !C.swim) {
     P.deepT += dt;
     if (P.deepT > 0.6) {
       P.deepT = 0; splash(P.x, P.y + 1, P.z, 1.4);
@@ -1761,9 +1942,10 @@ function updatePlayer(dt) {
   } else P.deepT = 0;
   // sit on the ground (or a bridge)
   const rx = -fwdZ(P.yaw), rz = fwdX(P.yaw);
-  const hf = groundAt(P.x + fx * 2.4, P.z + fz * 2.4), hb = groundAt(P.x - fx * 2.4, P.z - fz * 2.4);
-  const hr = groundAt(P.x + rx * 1.4, P.z + rz * 1.4), hl = groundAt(P.x - rx * 1.4, P.z - rz * 1.4);
-  const ty = Math.max((hf + hb + hr + hl) / 4, groundAt(P.x, P.z) - 0.1);
+  const gh = C.swim ? (x, z) => Math.max(groundAt(x, z), waterSurface(x, z) - 0.9) : groundAt;   // floating, for the Viking
+  const hf = gh(P.x + fx * 2.4, P.z + fz * 2.4), hb = gh(P.x - fx * 2.4, P.z - fz * 2.4);
+  const hr = gh(P.x + rx * 1.4, P.z + rz * 1.4), hl = gh(P.x - rx * 1.4, P.z - rz * 1.4);
+  const ty = Math.max((hf + hb + hr + hl) / 4, gh(P.x, P.z) - 0.1);
   P.y = ty > P.y ? lerp(P.y, ty, damp(30, dt)) : lerp(P.y, ty, damp(14, dt));
   P.pitch = lerp(P.pitch, Math.atan2(hf - hb, 4.8), damp(9, dt)); P.roll = lerp(P.roll, Math.atan2(hr - hl, 2.8), damp(9, dt));
   P.kick = lerp(P.kick, 0, damp(7, dt));
@@ -1779,7 +1961,7 @@ function updatePlayer(dt) {
     if (depth > 0.1 && Math.abs(P.speed) > 1.5) for (const sx of [-1.5, 1.5]) part('glow', P.x + rx * sx + fx * 2, P.y + 0.6, P.z + rz * sx + fz * 2, rx * sx * 2 + rand(-1, 1), rand(2, 4), rz * sx * 2 + rand(-1, 1), 0.6, 0.35, 0.1, 0xe8f6ff, 9, 0, 0.8);
     else if (Math.abs(P.speed) > 5 && Math.random() < 0.5) dustPuff(P.x - fx * 3.6 + rx * rand(-1.3, 1.3), P.y, P.z - fz * 3.6 + rz * rand(-1.3, 1.3), 0.5 + Math.abs(P.speed) / 30);
   }
-  if (depth > 0.3 && !game.flags.fordMsg && P.alive) { game.flags.fordMsg = true; callout('FORD: SLOW GOING!', '#7fd4ff'); }
+  if (depth > 0.3 && !game.flags.fordMsg && P.alive) { game.flags.fordMsg = true; callout(C.swim && depth > 1.2 ? 'SWIMMING!' : 'FORD: SLOW GOING!', '#7fd4ff'); }
   if (P.hp < P.maxHp * 0.35 && P.alive && Math.random() < dt * 6) smokePuff(P.x, P.y + 2, P.z, true);
   P.reload = Math.max(0, P.reload - dt);
   SFX.engine(P.speed, thr, game.state === 'play' && P.alive);
@@ -1857,7 +2039,7 @@ function computeAim() {
   lav.gun.rotation.x = clamp(elev - P.pitch * Math.cos(P.tYaw - P.yaw), -0.14, 0.4);
 }
 function fireShell() {
-  const C = CONFIG.player; P.reload = C.reload; game.shots++;
+  const C = PT; P.reload = C.reload; game.shots++;
   lav.muzzle.getWorldPosition(_v);
   _v2.copy(aim.point).sub(_v); let dist = _v2.length();
   if (dist < 6) { _v2.set(fwdX(P.tYaw), 0, fwdZ(P.tYaw)); dist = 60; _v2.multiplyScalar(dist); }
@@ -1871,7 +2053,7 @@ function fireShell() {
   for (const e of enemies) if (e.alive && Math.hypot(e.x - P.x, e.z - P.z) < 140) alertGroup(e.grp);
 }
 function updateShells(dt) {
-  const g = CONFIG.player.shellGravity;
+  const g = PT.shellGravity;
   for (let i = shells.length - 1; i >= 0; i--) {
     const s = shells[i]; s.age += dt; let boom = null;
     const n = Math.max(1, Math.ceil(s.v.length() * dt / 1.2));
@@ -1886,7 +2068,7 @@ function updateShells(dt) {
     }
     if (!boom && s.age > 3.5) { scene.remove(s.m); shells.splice(i, 1); continue; }
     s.m.position.copy(s.p); _v3.copy(s.p).add(s.v); s.m.lookAt(_v3);
-    if (boom) { scene.remove(s.m); shells.splice(i, 1); if (boom.water) splash(boom.x, boom.y, boom.z, 1); else explosion(boom.x, boom.y, boom.z, 1); blast(boom.x, boom.y, boom.z, CONFIG.player.splash, CONFIG.player.damage, true); }
+    if (boom) { scene.remove(s.m); shells.splice(i, 1); if (boom.water) splash(boom.x, boom.y, boom.z, 1); else explosion(boom.x, boom.y, boom.z, 1); blast(boom.x, boom.y, boom.z, PT.splash, PT.damage, true); }
   }
 }
 function blast(x, y, z, radius, dmg, byPlayer, fromAir = false) {
@@ -2545,6 +2727,8 @@ function captureDepot(s) {
   SFX.pickup(); callout('SUPPLY DEPOT SECURED!', '#7dff9a');
   floater(add > 1 ? 'FULLY REPAIRED' : 'CHECKPOINT', s.x, s.y + 4, s.z, '#7dff9a');
   if (!game.flags.depot) { game.flags.depot = true; radio('COMMAND', "Supply depot secured! You're patched up, and if you get knocked out you'll restart right here."); }
+  // checkpoint: bank the coins so far and remember the depot, even if the game gets closed
+  game.total += game.coins - game.banked; game.banked = game.coins; store.set('coins', game.total); store.set('resume', { m: 'm1', depot: s.depot.idx });
 }
 function respawnAtDepot() {
   const d = game.depot; if (!d) { startMission(); return; }
@@ -2579,8 +2763,8 @@ function updateCamera(dt) {
   cam.yaw = P.tYaw;
   const p = P.aimPitch, cp = Math.cos(p), sp = Math.sin(p);
   const dx = fwdX(cam.yaw) * cp, dy = sp, dz = fwdZ(cam.yaw) * cp;
-  const px = P.x, py = P.y + 2.6, pz = P.z, dist = 11.5;
-  _desired.set(px - dx * dist, py - dy * dist + 2.3, pz - dz * dist);
+  const px = P.x, py = P.y + 2.6, pz = P.z, dist = PT.camDist;
+  _desired.set(px - dx * dist, py - dy * dist + PT.camH, pz - dz * dist);
   const gh = Math.max(groundAt(_desired.x, _desired.z), waterSurface(_desired.x, _desired.z)) + 1.4; if (_desired.y < gh) _desired.y = gh;
   if (cam.pos.lengthSq() === 0) cam.pos.copy(_desired);
   cam.pos.lerp(_desired, damp(16, dt));
@@ -2595,6 +2779,8 @@ function titleCamera(dt) {
   const a = game.titleA, r = 15;
   camera.position.set(P.x + Math.sin(a) * r, P.y + 4.5, P.z + Math.cos(a) * r);
   camera.lookAt(P.x, P.y + 1.6, P.z);
+  // in the Garage on a wide screen, slide the tank over to the right so the menu doesn't hide it
+  if (!$('garage').classList.contains('hidden') && innerWidth > 900) { _v.set(1, 0, 0).applyQuaternion(camera.quaternion); camera.lookAt(P.x - _v.x * 6.5, P.y + 1.6, P.z - _v.z * 6.5); }
 }
 function placeSky() {
   sky.position.copy(camera.position);
@@ -2642,7 +2828,7 @@ function updateCoinsHud() { $('coinHud').textContent = `🪙 ${game.coins}`; }
 function fmtDist(d) { return d >= 1000 ? (d / 1000).toFixed(2) + ' km' : Math.round(d) + ' m'; }
 function updateHud(dt) {
   updateHpHud();
-  reloadRing.setAttribute('stroke-dashoffset', (163.4 * (P.reload / CONFIG.player.reload)).toFixed(1));
+  reloadRing.setAttribute('stroke-dashoffset', (163.4 * (P.reload / PT.reload)).toFixed(1));
   reloadRing.setAttribute('stroke', P.reload > 0 ? '#ffb070' : (aim.lock ? '#ffd25a' : '#fff'));
   $('crossLines').setAttribute('stroke', aim.lock ? '#ffd25a' : '#fff');
   const lt = aim.lock ? (aim.lock.kind === 'bunker' ? 'COMMAND BUNKER' : aim.lock.kind === 'tech' ? 'TRUCK' : aim.lock.kind === 'transport' ? 'TRANSPORT' : aim.lock.kind === 'soldier' ? 'SOLDIER' : aim.lock.kind === 'tower' ? 'WATCHTOWER' : aim.lock.kind === 'fuel' ? 'FUEL TANK' : aim.lock.kind === 'gate' ? 'BARRIER' : aim.lock.kind === 'barrels' ? 'EXPLOSIVE BARRELS' : aim.lock.kind === 'mast' ? 'OLD RADIO MAST' : aim.lock.kind === 'statue' ? 'STATUE OF VANE' : aim.lock.kind === 'ruin' ? 'CRUMBLY OLD TOWER' : aim.lock.kind === 'fortgate' ? 'FORT GATE' : aim.lock.kind === 'tank' ? 'ENEMY TANK · HIT THE BACK' : aim.lock.kind === 'rival' ? `${game.rival} · HIT THE BACK` : aim.lock.kind === 'heli' ? 'GUNSHIP' : aim.lock.kind === 'pillbox' ? 'PILLBOX' : 'TARGET') : '';
@@ -2799,7 +2985,7 @@ function turnAim(dx, dy) {
 fireBtn.addEventListener('pointerdown', e => { input.fire = true; input.queued = 0.45; fireBtn.classList.add('press'); hideTouchHints(); e.preventDefault(); e.stopPropagation(); });
 for (const ev of ['pointerup', 'pointercancel', 'pointerleave']) fireBtn.addEventListener(ev, () => { input.fire = false; fireBtn.classList.remove('press'); });
 addEventListener('keydown', e => {
-  if (e.target && e.target.tagName === 'INPUT') { if (e.code === 'Enter') startMission(); return; }
+  if (e.target && e.target.tagName === 'INPUT') { if (e.code === 'Enter') openCampaign(); return; }
   keys[e.code] = true;
   if (game.state === 'play') {
     if (e.code === 'Space') { input.fire = true; if (!e.repeat) input.queued = 0.45; e.preventDefault(); }
@@ -2825,7 +3011,7 @@ function hideTouchHints() { if (touchHintsShown) { touchHintsShown = false; setT
 /* =========================================================
    SCREENS
    ========================================================= */
-const screens = ['loading', 'title', 'settings', 'pause', 'win', 'lose', 'bigMap'];
+const screens = ['loading', 'title', 'settings', 'pause', 'win', 'lose', 'bigMap', 'garage', 'campaign'];
 function show(id) { screens.forEach(s => $(s).classList.toggle('hidden', s !== id)); }
 const csIn = $('callsign'), rvIn = $('rival');
 csIn.value = store.get('callsign', '') || (SKY_CALLSIGN || heroName()); rvIn.value = store.get('rival', '') || evilName();
@@ -2835,7 +3021,9 @@ if (SKY_CALLSIGN) { $('skyLink').classList.remove('hidden'); $('skyLink').textCo
 $('keysInfo').innerHTML = isTouch
   ? 'Left thumb: push where you want to drive · Right thumb: drag to aim · FIRE to shoot'
   : '<kbd>W</kbd><kbd>S</kbd> drive · <kbd>A</kbd><kbd>D</kbd> steer · mouse aims (click to grab it) · click or <kbd>Space</kbd> fires · <kbd>F</kbd> or right-click machine gun · <kbd>G</kbd> smoke · <kbd>R</kbd> air strike · <kbd>M</kbd> map · <kbd>Esc</kbd> pause';
-function refreshBest() { const b = store.get('best', null); $('bestLine').textContent = (b ? `Best: ${'★'.repeat(b.stars)}${'☆'.repeat(3 - b.stars)} · ` : '') + `Coins saved: 🪙 ${game.total}`; }
+function refreshBest() {
+  const r = store.get('resume', null), cb = $('continueBtn'); cb.classList.toggle('hidden', !r); if (r) cb.textContent = `CONTINUE FROM SUPPLY DEPOT ${r.depot + 1}`;
+  const b = (store.get('progress', {}).m1) || store.get('best', null); $('bestLine').textContent = (b ? `Best: ${'★'.repeat(b.stars)}${'☆'.repeat(3 - b.stars)} · ` : '') + `Coins saved: 🪙 ${game.total}`; }
 refreshBest();
 let settingsBack = 'title';
 function syncSettings() {
@@ -2849,9 +3037,13 @@ $('sSens').oninput = e => { settings.sens = parseFloat(e.target.value); saveSett
 $('openSettings').onclick = () => { settingsBack = 'title'; syncSettings(); show('settings'); };
 $('pSettings').onclick = () => { settingsBack = 'pause'; syncSettings(); show('settings'); };
 $('closeSettings').onclick = () => show(settingsBack);
-$('deploy').onclick = startMission;
+$('deploy').onclick = openCampaign;
+$('openGarage').onclick = () => openGarage('title');
+$('continueBtn').onclick = () => { const r = store.get('resume', null); startMission(r ? { depot: r.depot } : {}); };
+$('winGarage').onclick = () => openGarage('win'); $('loseGarage').onclick = () => openGarage('lose');
 $('resume').onclick = resumeGame;
 $('pRestart').onclick = () => startMission();
+$('pQuit').title = 'Your last supply depot is saved';
 $('pQuit').onclick = toTitle;
 $('pauseBtn').onclick = pauseGame;
 $('miniWrap').onclick = openMap;
@@ -2859,15 +3051,95 @@ $('closeMap').onclick = closeMap;
 $('winAgain').onclick = () => startMission(); $('winTitle').onclick = toTitle;
 $('loseAgain').onclick = () => startMission(); $('loseTitle').onclick = toTitle; $('loseDepot').onclick = respawnAtDepot;
 
-function startMission() {
-  SFX.init();
+/* ---------- the Garage ---------- */
+let garageBack = 'title', gView = GS.sel;
+const stars = n => `${'★'.repeat(n)}<span style="opacity:.25">${'★'.repeat(3 - n)}</span>`;
+function openGarage(back) {
+  garageBack = back || 'title'; gView = GS.sel; game.state = game.state === 'play' ? 'play' : 'title';
+  hud.classList.add('hidden'); touchLayer.classList.add('hidden'); renderGarage(); show('garage');
+}
+function renderGarage() {
+  $('gCoins').textContent = `🪙 ${game.total}`;
+  $('tankList').innerHTML = Object.entries(TANKS).map(([id, T]) => {
+    const own = GS.owned.includes(id), sub = T.locked ? 'LOCKED' : own ? `Desert ${stars(T.terrain.desert)}` : `🪙 ${T.price}`;
+    return `<button class="tcard ${id === gView ? 'on' : ''} ${id === GS.sel ? 'sel' : ''} ${T.locked ? 'lock' : ''}" data-t="${id}">${T.name}<small>${sub}</small></button>`;
+  }).join('');
+  const T = TANKS[gView], d = $('tDetail');
+  if (T.locked) { d.innerHTML = `<h3>${T.name}</h3><p>${T.blurb}</p>`; setPlayerModel(GS.sel); return; }
+  setPlayerModel(gView);
+  const st = statsFor(gView), own = GS.owned.includes(gView);
+  const bar = (label, v, txt) => `<div class="sRow"><span>${label}</span><div class="sBar"><i style="width:${clamp(v, 0.05, 1) * 100}%"></i></div><span>${txt}</span></div>`;
+  let h = `<h3>${T.name}</h3><p>${T.blurb}</p>` +
+    bar('Armour', st.hp / 300, st.hp) + bar('Firepower', st.damage / 130, st.damage) + bar('Speed', (T.speed * (1 + 0.07 * upOf(gView).engine)) / 25, Math.round(T.speed * (1 + 0.07 * upOf(gView).engine) * 3.6) + ' km/h') + bar('Reload', (2.2 - st.reload) / 1.6, st.reload.toFixed(2) + ' s') +
+    `<div class="terr">${['desert', 'arctic', 'jungle', 'city'].map(k => `<div class="${k === 'desert' ? 'here' : ''}">${k.toUpperCase()}<b>${stars(T.terrain[k])}</b></div>`).join('')}</div>` +
+    `<p style="font-size:12px;color:#c9b393">Fewer stars on a world's ground means a slower, clumsier tank there.${T.swim ? ' <b style="color:#7fd4ff">Swims across rivers!</b>' : ''}${T.pivot ? ' Tracks let it spin on the spot.' : ''}</p>`;
+  if (!own) {
+    const short = T.price - game.total;
+    h += `<button class="big" data-buy="${gView}" ${short > 0 ? 'disabled style="opacity:.55"' : ''}>${short > 0 ? `NEED 🪙 ${short} MORE` : `BUY FOR 🪙 ${T.price}`}</button>`;
+  } else {
+    h += UPGRADES.map(U => { const lv = upOf(gView)[U.k], cost = UP_COST[lv]; return `<div class="upRow"><span>${U.name}<small>${U.what} per level</small></span><span class="pips">${'●'.repeat(lv)}${'○'.repeat(3 - lv)}</span>${lv >= 3 ? '<button class="buy" disabled>MAX</button>' : `<button class="buy" data-up="${U.k}" ${cost > game.total ? 'disabled' : ''}>🪙 ${cost}</button>`}</div>`; }).join('');
+    h += `<div class="upRow" style="display:block"><span>Paint</span><div class="paints">${Object.entries(PAINTS).map(([k, p]) => { const has = GS.paints.includes(k); return `<button class="sw ${paintOf(gView) === k ? 'on' : ''}" data-paint="${k}" title="${p.name}" style="background:#${p.c.toString(16).padStart(6, '0')}">${has ? '' : `<span>🪙${p.price}</span>`}</button>`; }).join('')}</div></div>`;
+    h += gView === GS.sel ? `<button class="big" disabled style="opacity:.7">IN USE ✓</button>` : `<button class="big" data-use="${gView}">USE THIS TANK</button>`;
+  }
+  d.innerHTML = h;
+}
+$('garage').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b || b.disabled) return;
+  if (b.dataset.t) { gView = b.dataset.t; renderGarage(); return; }
+  if (b.dataset.buy) { const T = TANKS[b.dataset.buy]; if (game.total >= T.price) { game.total -= T.price; GS.owned.push(b.dataset.buy); GS.sel = b.dataset.buy; store.set('coins', game.total); saveGarage(); SFX.init(); SFX.pickup(); renderGarage(); } return; }
+  if (b.dataset.up) { const u = upOf(gView), lv = u[b.dataset.up], c = UP_COST[lv]; if (lv < 3 && game.total >= c) { game.total -= c; u[b.dataset.up]++; store.set('coins', game.total); saveGarage(); SFX.init(); SFX.coin(); renderGarage(); } return; }
+  if (b.dataset.paint) { const k = b.dataset.paint, p = PAINTS[k]; if (!GS.paints.includes(k)) { if (game.total < p.price) return; game.total -= p.price; GS.paints.push(k); store.set('coins', game.total); SFX.init(); SFX.coin(); } GS.paint[gView] = k; saveGarage(); renderGarage(); return; }
+  if (b.dataset.use) { GS.sel = b.dataset.use; saveGarage(); SFX.init(); SFX.coin(); renderGarage(); return; }
+});
+$('gDone').onclick = () => { setPlayerModel(GS.sel); PT = statsFor(GS.sel); if (garageBack === 'campaign') openCampaign(); else { refreshBest(); show(garageBack === 'title' ? 'title' : garageBack); } };
+
+/* ---------- the campaign map ---------- */
+const WORLDS = [
+  { id: 'desert', name: 'VARRAKAN DOMINION', boss: 'General-King Vane', col: 'linear-gradient(160deg,#f3c47c,#c9813e)', open: true },
+  { id: 'arctic', name: 'FROSTMARK DIRECTORATE', boss: 'The Director', col: 'linear-gradient(160deg,#e6f6ff,#8ec4dc)', need: 'arctic' },
+  { id: 'jungle', name: 'OBSIDIAN REPUBLIC', boss: 'Supreme Chairman Mork', col: 'linear-gradient(160deg,#9bd27a,#3f7a34)', need: 'jungle' },
+  { id: 'city', name: 'THE AXIS OF BAD IDEAS', boss: 'All three dictators', col: 'linear-gradient(160deg,#c9bfe0,#6f6390)', need: 'city' },
+];
+let cSel = 'desert';
+function openCampaign() { game.state = 'title'; renderCampaign(); show('campaign'); setPlayerModel(GS.sel); }
+function renderCampaign() {
+  $('cCoins').textContent = `🪙 ${game.total}`;
+  const prog = store.get('progress', {}), best = prog.m1 || store.get('best', null);
+  $('worlds').innerHTML = WORLDS.map((w, i) => `<button class="world ${w.id === cSel ? 'on' : ''} ${w.open ? '' : 'locked'}" data-w="${w.id}" style="background:${w.col}">${i + 1}. ${w.name}<small>${w.boss}</small>${w.open ? `<small>${best ? stars(best.stars) : 'NEW!'}</small>` : '<span class="lk">🔒</span>'}</button>`).join('');
+  const w = WORLDS.find(x => x.id === cSel), T = TANKS[GS.sel];
+  let h;
+  if (w.open) {
+    const st = T.terrain.desert, r = store.get('resume', null);
+    h = `<h3>MISSION 1 · FORT SCORPION</h3>General-King Vane is dug in at Fort Scorpion. Get over the river, up Scorpion Rock, and destroy his command bunker. Any route you like.
+      <div style="margin-top:8px">Your tank: <b>${T.name}</b> · Desert <b style="color:var(--gold)">${stars(st)}</b></div>
+      ${st === 1 ? `<div class="warnBox">The ${T.name} isn't built for sand, so it'll be slow here. A tank with more Desert stars would do better.</div>` : ''}
+      <button class="big" id="cDeploy">DEPLOY</button>${r ? `<button class="ghost" id="cResume">CONTINUE FROM SUPPLY DEPOT ${r.depot + 1}</button>` : ''}`;
+  } else {
+    const ok = Object.keys(TANKS).filter(id => GS.owned.includes(id) && !TANKS[id].locked && TANKS[id].terrain[w.need] >= 2);
+    h = `<h3>${w.name}</h3>This world opens in a later update. ${w.boss} is getting ready for you.
+      <div style="margin-top:8px">You'll need a tank with <b>${w.need[0].toUpperCase() + w.need.slice(1)} ★★</b> or better. ${ok.length ? `You already have one: <b>${ok.map(i => TANKS[i].name).join(', ')}</b>.` : 'Check the Garage!'}</div>`;
+  }
+  $('brief').innerHTML = h;
+}
+$('campaign').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  if (b.dataset.w) { cSel = b.dataset.w; renderCampaign(); return; }
+  if (b.id === 'cDeploy') startMission();
+  if (b.id === 'cResume') { const r = store.get('resume', null); startMission(r ? { depot: r.depot } : {}); }
+});
+$('cGarage').onclick = () => openGarage('campaign');
+$('cBack').onclick = () => { refreshBest(); show('title'); };
+
+function startMission(opts = {}) {
+  SFX.init(); if (opts && opts.type) opts = {};   // (when called straight from a click)
+  PT = statsFor(GS.sel); setPlayerModel(GS.sel);
   game.callsign = (csIn.value.trim() || heroName()).toUpperCase().slice(0, 16); game.rival = (rvIn.value.trim() || evilName()).toUpperCase().slice(0, 16);
   store.set('callsign', game.callsign); store.set('rival', game.rival);
   game.pilot = (SKY_CALLSIGN || heroName()).toUpperCase().slice(0, 16);
   buildMission(); lav.root.traverse(o => { if (o.isMesh && o.userData.mat) o.material = o.userData.mat; });
   updateChunks(P.x, P.z, 999);
   radioBox.innerHTML = ''; radioQ.length = 0; crewRun.forEach(c => scene.remove(c.m.g)); crewRun.length = 0;
-  $('hpName').textContent = `${CONFIG.player.name} · ${game.callsign}`; updateCoinsHud(); objMark.classList.remove('hidden');
+  $('hpName').textContent = `${PT.name} · ${game.callsign}`; updateCoinsHud(); objMark.classList.remove('hidden');
   game.state = 'play'; show(null); hud.classList.remove('hidden'); setTouchUI(isTouch); $('abil').classList.toggle('hidden', isTouch);
   touchHintsShown = true; $('touchHints').style.opacity = 1;
   const kb = $('kbHint'); kb.classList.toggle('hidden', isTouch); kb.style.opacity = 1; kb.innerHTML = 'Click to grab the mouse · <b>W A S D</b> drive · mouse aims · click fires · <b>F</b> or right-click machine gun · <b>M</b> map';
@@ -2877,6 +3149,14 @@ function startMission() {
   radio('COMMAND', 'His command bunker is in Fort Scorpion. Follow the gold diamond or the star on your mini-map. Any route you like.');
   radio('COMMAND', isTouch ? 'Left thumb: push where you want to go. Right thumb: drag to swing the turret. FIRE when the ring is full, MG for the machine gun.' : 'W and S drive, A and D steer, the mouse swings the turret. Click to fire the cannon; hold F or right-click for the machine gun.');
   game.flags.rivalT = 16;
+  if (opts.depot !== undefined) {
+    // carry on from a supply depot: the ones before it are already ours
+    for (const s of structures) if (s.kind === 'depot' && s.depot.idx <= opts.depot) { s.captured = true; s.flagT = 1; s.obj.userData.flag.position.y = 5.9; }
+    const d = WD.depots[opts.depot]; game.depot = d;
+    Object.assign(P, { x: d.spawn.x, z: d.spawn.z, yaw: d.spawn.yaw, tYaw: d.spawn.yaw }); P.y = groundAt(P.x, P.z); P.safe = { x: P.x, z: P.z, yaw: P.yaw };
+    updateChunks(P.x, P.z, 999); radioQ.length = 0; radio('COMMAND', `Welcome back, ${esc(game.callsign)}. You're at supply depot ${opts.depot + 1}. Fort Scorpion is waiting.`);
+  } else store.set('resume', null);
+  if (PT.stars === 1) radio('COMMAND', `Heads up: the ${PT.name} isn't built for sand. It'll be slow out here.`);
 }
 function toTitle() {
   if (document.pointerLockElement) document.exitPointerLock();
@@ -2895,10 +3175,11 @@ function finishMission(won) {
     const stars = 1 + (P.hp >= P.maxHp * 0.5 ? 1 : 0) + (game.t < CONFIG.starTime ? 1 : 0);
     const earned = game.coins + CONFIG.coins.finish + stars * CONFIG.coins.star;
     game.total += earned - game.banked; game.banked = game.coins; store.set('coins', game.total);
-    const best = store.get('best', null); if (!best || stars > best.stars || (stars === best.stars && game.t < best.time)) store.set('best', { stars, time: Math.round(game.t) });
+    const prog = store.get('progress', {}), best = prog.m1 || store.get('best', null); if (!best || stars > best.stars || (stars === best.stars && game.t < best.time)) { prog.m1 = { stars, time: Math.round(game.t) }; store.set('progress', prog); }
+    store.set('resume', null);
     $('winStars').innerHTML = [0, 1, 2].map(i => `<span class="${i < stars ? '' : 'off'}">★</span>`).join('');
     $('winStats').innerHTML = `<span>Time</span><b>${mins}:${secs}</b><span>Enemies defeated</span><b>${game.kills}</b><span>Hits</span><b>${acc}%</b><span>Armour left</span><b>${Math.round(P.hp / P.maxHp * 100)}%</b>${game.respawns ? `<span>Respawns</span><b>${game.respawns}</b>` : ''}<span>Coins this mission</span><b>🪙 ${earned}</b><span>Coins saved</span><b>🪙 ${game.total}</b>`;
-    $('winNote').innerHTML = `★ for winning · ★ for keeping half your armour · ★ for finishing in under ${CONFIG.starTime / 60} minutes.<br>Save those coins: the Garage is coming.`;
+    $('winNote').innerHTML = `★ for winning · ★ for keeping half your armour · ★ for finishing in under ${CONFIG.starTime / 60} minutes.<br>Spend your coins on new tanks, upgrades and paint in the Garage!`;
     show('win');
   } else {
     game.total += game.coins - game.banked; game.banked = game.coins; store.set('coins', game.total);
