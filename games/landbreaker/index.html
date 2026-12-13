@@ -1413,6 +1413,11 @@ function crushProp(p, yaw) {
   if (p.t === 'bonus' && game.state === 'play' && THEME.bonus) {
     award(5, p.x, p.y + 2.5, p.z, THEME.bonus.name);
     if (!game.flags.bonus) { game.flags.bonus = true; radio('COMMAND', THEME.bonus.line); }
+    GS.squash = (GS.squash || 0) + 1; saveGarage();
+    if (GS.squash >= 25 && !GS.owned.includes('kugel')) {
+      GS.owned.push('kugel'); saveGarage(); callout('SECRET TANK UNLOCKED!', '#d9b4ff');
+      radio('COMMAND', `Uh, ${esc(game.callsign)}? Somebody just left a... ball? A ball with a gun on it? In your Garage. It's yours now, I guess.`);
+    }
   }
 }
 
@@ -1526,6 +1531,63 @@ function buildLeopard(main, dark) {
   const muzzle = new THREE.Object3D(); muzzle.position.set(0, 0, -5.6); gun.add(muzzle); const flash = gunFlash(muzzle);
   bake(gun); bake(turret); bake(root);
   return { root, turret, gun, muzzle, flash, wheels, len: 2.3 };
+}
+function buildMarkI(main, dark) {
+  // Mark I "Creme de Menthe", 1916: the very first tank. Rhombus-shaped tracks that run right round the hull, guns in side sponsons, steering wheels on the tail.
+  // (The little rooftop gun is a game addition so it can aim all the way round.)
+  const root = new THREE.Group();
+  const prof = (k) => { const sh = new THREE.Shape(); [[4.5 * k, 1.35], [3.55 * k, 2.55], [-2.7 * k, 2.55], [-4.15 * k, 0.95], [-3.2 * k, 0.05], [2.9 * k, 0.05]].forEach(([x, y], i) => i ? sh.lineTo(x, y) : sh.moveTo(x, y)); sh.closePath(); return sh; };
+  for (const sx of [-1, 1]) {
+    const tg = new THREE.ExtrudeGeometry(prof(1), { depth: 0.85, bevelEnabled: true, bevelThickness: 0.08, bevelSize: 0.08, bevelSegments: 2 }).rotateY(Math.PI / 2).translate(sx * 1.55 - 0.42, 0, 0);
+    const tr = new THREE.Mesh(tg, M.track); root.add(tr);
+    const fg = new THREE.ExtrudeGeometry(prof(0.86), { depth: 0.9, bevelEnabled: false }).rotateY(Math.PI / 2).translate(sx * 1.55 - 0.45, 0.18, 0).scale(1, 0.86, 1);
+    const fr = new THREE.Mesh(fg, main); root.add(fr);
+    for (let k = 0; k < 9; k++) { const r = cyl(0.09, 0.09, 0.95, 6, dark, sx * 1.55 + sx * 0.02, 1.25, -3.2 + k * 0.8, root); r.rotation.z = Math.PI / 2; }   // rivets
+    // the side sponson with its gun
+    box(0.85, 1.05, 2.3, main, sx * 2.32, 1.25, -0.2, root); const sp = box(0.5, 0.9, 1.5, dark, sx * 2.6, 1.25, -0.45, root); sp.rotation.y = sx * 0.25;
+    const g = cyl(0.11, 0.13, 1.5, 12, M.gun, sx * 2.95, 1.3, -1.1, root); g.rotation.x = Math.PI / 2; g.rotation.z = sx * 0.35;
+  }
+  box(2.3, 1.7, 6.4, main, 0, 1.5, -0.1, root);
+  box(2.0, 0.6, 1.4, dark, 0, 2.55, -0.6, root);                                            // the cab
+  box(1.4, 0.12, 0.12, M.glass, 0, 2.15, -3.32, root); box(1.2, 0.5, 0.5, dark, 0, 1.6, -3.3, root);
+  const net = box(2.2, 0.08, 5.2, dark, 0, 3.05, 0.2, root); net.rotation.x = 0.02;   // the anti-grenade roof frame
+  for (const z of [-2, 0.2, 2.4]) box(0.08, 0.5, 0.08, dark, 0, 2.8, z, root);
+  // the tail with its two steering wheels
+  box(0.25, 0.25, 2.2, dark, -0.55, 1.0, 4.3, root); box(0.25, 0.25, 2.2, dark, 0.55, 1.0, 4.3, root);
+  const wheels = [];
+  for (const sx of [-1, 1]) { const w = tyreGeoMesh(0.62, 0.28, dark); w.position.set(sx * 0.6, 0.62, 5.3); root.add(w); wheels.push(w); }
+  flagPair(root, 2.78, 1.9, 0.6);
+  const turret = new THREE.Group(); turret.position.set(0, 3.15, -0.6); turret.userData.keep = true; root.add(turret);
+  cyl(0.62, 0.72, 0.6, 16, main, 0, 0.3, 0, turret); cyl(0.45, 0.6, 0.25, 16, dark, 0, 0.72, 0, turret);
+  const gun = new THREE.Group(); gun.position.set(0, 0.35, -0.55); gun.userData.keep = true; turret.add(gun);
+  const b = cyl(0.09, 0.11, 2.2, 12, M.gun, 0, 0, -1.1, gun); b.rotation.x = Math.PI / 2;
+  const muzzle = new THREE.Object3D(); muzzle.position.set(0, 0, -2.3); gun.add(muzzle); const flash = gunFlash(muzzle);
+  bake(gun); bake(turret); bake(root);
+  return { root, turret, gun, muzzle, flash, wheels, len: 2.6 };
+}
+function tyreGeoMesh(r, w, mat) { const m = new THREE.Mesh(new THREE.CylinderGeometry(r, r, w, 16).rotateZ(Math.PI / 2), mat); m.userData.keep = true; return m; }
+function buildKugel(main, dark) {
+  // the Kugelpanzer ("ball tank"): a steel ball whose two halves are the wheels, with a little tail wheel to stop it rolling over. Mostly.
+  const root = new THREE.Group(), R = 1.15, wheels = [];
+  for (const sx of [-1, 1]) {
+    const w = new THREE.Group(); w.position.set(sx * 0.35, R, 0); w.userData.keep = true; root.add(w);
+    const half = new THREE.Mesh(new THREE.SphereGeometry(R, 26, 18, sx > 0 ? Math.PI / 2 : -Math.PI / 2, Math.PI), main); half.scale.x = 0.8; w.add(half);
+    for (let k = 0; k < 6; k++) { const a = k * Math.PI / 3, bolt = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.22, 0.22), dark); bolt.position.set(sx * 0.7, Math.cos(a) * 0.75, Math.sin(a) * 0.75); bolt.rotation.x = a; w.add(bolt); }
+    const hub = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.32, 0.1, 16).rotateZ(Math.PI / 2), dark); hub.position.x = sx * 0.9; w.add(hub);
+    wheels.push(w);
+  }
+  const band = cyl(R * 0.97, R * 0.97, 0.95, 28, dark, 0, R, 0, root); band.rotation.z = Math.PI / 2;
+  box(0.7, 0.12, 0.1, M.glass, 0, R + 0.35, -R * 0.93, root);                               // the viewing slit
+  box(0.18, 0.18, 2.0, dark, 0, 0.7, 1.6, root);                                             // the tail arm
+  const tw = tyreGeoMesh(0.3, 0.18, M.track); tw.position.set(0, 0.3, 2.55); root.add(tw); wheels.push(tw);
+  flagPair(root, 0.55, R + 0.6, 0.4, 0.5);
+  const turret = new THREE.Group(); turret.position.set(0, R * 2 - 0.05, 0); turret.userData.keep = true; root.add(turret);
+  const dome = new THREE.Mesh(new THREE.SphereGeometry(0.42, 18, 12, 0, Math.PI * 2, 0, Math.PI / 2), main); turret.add(dome);
+  const gun = new THREE.Group(); gun.position.set(0, 0.2, -0.3); gun.userData.keep = true; turret.add(gun);
+  const b = cyl(0.07, 0.08, 1.3, 10, M.gun, 0, 0, -0.65, gun); b.rotation.x = Math.PI / 2;
+  const muzzle = new THREE.Object3D(); muzzle.position.set(0, 0, -1.35); gun.add(muzzle); const flash = gunFlash(muzzle);
+  bake(gun); bake(turret); bake(root);
+  return { root, turret, gun, muzzle, flash, wheels, len: 0.7 };
 }
 function buildAbrams(main, dark) {
   // M1A2 Abrams: long, low and wide, with a flat angular turret and a basket on the back
@@ -2074,8 +2136,15 @@ const TANKS = {
     terrain: { desert: 3, arctic: 2, jungle: 1, city: 3 }, blurb: "Canada's real battle tank. Canadian Leopards served in the deserts of Kandahar, Afghanistan. Tough and hard-hitting." },
   abrams: { name: 'M1A2 ABRAMS', price: 2500, hp: 230, speed: 18, reverse: 7, accel: 7.5, turn: 1.2, pivot: true, reload: 1.7, dmg: 100, splash: 10, camDist: 13, camH: 2.4, build: buildAbrams,
     terrain: { desert: 3, arctic: 2, jungle: 1, city: 3 }, blurb: 'The American heavyweight, with a jet-turbine engine. The toughest tank in the Garage.' },
-  marki: { name: 'LEGENDARY', locked: true, blurb: 'A legendary tank from history. Unlocks in a later update.' },
-  secret: { name: '???', locked: true, blurb: 'Nobody knows what this is. Yet.' },
+  marki: { get name() { return this.locked ? 'LEGENDARY' : 'MARK I'; }, get locked() { return !bestFor('m4'); }, lockText: 'A legendary tank from history. Beat Mission 4, the Axis of Bad Ideas, to unlock it.',
+    price: 3000, hp: 260, speed: 11, reverse: 5, accel: 5, turn: 1.0, pivot: true, reload: 1.3, dmg: 85, splash: 9, crawl: true, climb: 1.5, camDist: 14, camH: 2.9, build: buildMarkI,
+    terrain: { desert: 2, arctic: 2, jungle: 3, city: 2 },
+    blurb: 'The Mark I "Cr\u00e8me de Menthe": the very first tank in the world, from 1916. The real Cr\u00e8me de Menthe helped Canadian soldiers capture the town of Courcelette, in France. Painfully slow and very tough, and its huge tracks climb steep slopes and crawl right through rivers.' },
+  kugel: { get name() { return this.locked ? '???' : 'KUGELPANZER'; }, get locked() { return !GS.owned.includes('kugel'); },
+    get lockText() { return `A secret tank. Rumour says it shows up after you squash 25 snowmen, garden gnomes or staff cars. So far: ${Math.min(25, GS.squash || 0)} of 25.`; },
+    price: 0, hp: 70, speed: 22, reverse: 9, accel: 12, turn: 2.6, pivot: true, reload: 0.9, dmg: 45, splash: 6, ball: true, camDist: 9, camH: 2.0, build: buildKugel,
+    terrain: { desert: 2, arctic: 2, jungle: 2, city: 3 },
+    blurb: 'The Kugelpanzer, a real German "ball tank" from the 1940s. Only one exists, in a museum in Russia, and nobody is quite sure what it was for. Tiny, wobbly, paper-thin armour, and it goes VERY fast downhill.' },
 };
 const UPGRADES = [
   { k: 'armour', name: 'Armour', what: '+15% armour' }, { k: 'gun', name: 'Firepower', what: '+12% damage' },
@@ -2086,7 +2155,7 @@ const PAINTS = { sand: { name: 'Desert sand', c: 0xc4a06a, price: 0 }, woodland:
   night: { name: 'Night grey', c: 0x41464b, price: 100 }, maple: { name: 'Maple red', c: 0xb0342b, price: 100 }, purple: { name: 'Royal purple', c: 0x5f3c8c, price: 100 } };
 const STAR_MULT = { 3: 1, 2: 0.88, 1: 0.72 };
 const GS = Object.assign({ owned: ['lav6'], sel: 'lav6', up: {}, paints: ['sand'], paint: {} }, store.get('garage', {}));
-if (!TANKS[GS.sel] || TANKS[GS.sel].locked || !GS.owned.includes(GS.sel)) GS.sel = 'lav6';
+if (!TANKS[GS.sel] || !GS.owned.includes(GS.sel)) GS.sel = 'lav6';
 const saveGarage = () => store.set('garage', GS);
 const upOf = id => GS.up[id] || (GS.up[id] = { armour: 0, gun: 0, engine: 0, loader: 0 });
 const paintOf = id => GS.paint[id] || 'sand';
@@ -2094,7 +2163,7 @@ function statsFor(id, terrain = 'desert') {
   const T = TANKS[id], u = upOf(id), stars = T.terrain[terrain], tm = STAR_MULT[stars];
   return Object.assign({}, CONFIG.player, { id, name: T.name, hp: Math.round(T.hp * (1 + 0.15 * u.armour)), maxSpeed: T.speed * (1 + 0.07 * u.engine) * tm, reverseSpeed: T.reverse * tm,
     accel: T.accel * (1 + 0.07 * u.engine) * tm, turnRate: T.turn * (0.8 + 0.2 * tm), reload: T.reload * (1 - 0.1 * u.loader), damage: Math.round(T.dmg * (1 + 0.12 * u.gun)), splash: T.splash,
-    pivot: T.pivot, swim: !!T.swim, camDist: T.camDist, camH: T.camH, stars });
+    pivot: T.pivot, swim: !!T.swim, crawl: !!T.crawl, ball: !!T.ball, climb: T.climb || 1.05, camDist: T.camDist, camH: T.camH, stars });
 }
 let PT = statsFor(GS.sel);
 let lav = null;
@@ -2400,8 +2469,8 @@ function updatePlayer(dt) {
   const hHere = groundAt(P.x, P.z), hAhead = groundAt(P.x + fx * 3, P.z + fz * 3);
   const slope = (hAhead - hHere) / 3;
   const depth = waterDepth(P.x, P.z);
-  const wade = C.swim ? (depth > 0.4 ? 0.55 : 1) : depth > 0.25 ? clamp(1 - (depth - 0.25) * 1.15, 0.3, 1) : 1;      // shallow water slows you right down; the Viking swims
-  const maxF = C.maxSpeed * (1 - clamp(slope, 0, 0.9) * 0.55) * (1 + clamp(-slope, 0, 0.5) * 0.25) * wade;
+  const wade = C.swim ? (depth > 0.4 ? 0.55 : 1) : C.crawl ? (depth > 0.4 ? 0.5 : 1) : depth > 0.25 ? clamp(1 - (depth - 0.25) * 1.15, 0.3, 1) : 1;      // shallow water slows you right down; the Viking swims
+  const maxF = C.maxSpeed * (1 - clamp(slope, 0, 0.9) * (C.ball ? 0.8 : 0.55)) * (1 + clamp(-slope, 0, 0.5) * (C.ball ? 1.8 : 0.25)) * wade;   // the ball tank rockets downhill
   const target = thr >= 0 ? thr * maxF : thr * C.reverseSpeed * Math.max(wade, 0.5);
   const acc = (target !== 0 && Math.sign(target) !== Math.sign(P.speed) && Math.abs(P.speed) > 0.5) ? C.brake : (Math.abs(target) > Math.abs(P.speed) ? C.accel : C.decel);
   P.speed += clamp(target - P.speed, -acc * dt, acc * dt);
@@ -2418,8 +2487,8 @@ function updatePlayer(dt) {
   const step = P.speed * dt, nx = P.x + fwdX(P.yaw) * step, nz = P.z + fwdZ(P.yaw) * step;
   if (Math.abs(step) > 1e-5) {
     const probe = Math.sign(step) * 1.6, px = P.x + fwdX(P.yaw) * probe, pz = P.z + fwdZ(P.yaw) * probe, h1 = groundAt(px, pz);
-    const dAhead = waterDepth(px, pz), deep = !C.swim && dAhead > CONFIG.river.maxWade && dAhead > depth;
-    if ((h1 - hHere) / 1.6 > 1.05 || deep) { P.speed *= -0.2; if (P.bumpT <= 0) { if (deep) tooDeep(); else SFX.thud(); P.bumpT = 0.5; } }
+    const dAhead = waterDepth(px, pz), deep = !C.swim && !C.crawl && dAhead > CONFIG.river.maxWade && dAhead > depth;
+    if ((h1 - hHere) / 1.6 > C.climb || deep) { P.speed *= -0.2; if (P.bumpT <= 0) { if (deep) tooDeep(); else SFX.thud(); P.bumpT = 0.5; } }
     else { P.x = nx; P.z = nz; }
   }
   P.bumpT -= dt;
@@ -2443,7 +2512,7 @@ function updatePlayer(dt) {
   // fell in the deep water (off a home-made bridge, say)? the crew hops out and the LAV gets winched back to the bank
   const dNow = waterDepth(P.x, P.z);
   if (dNow < 0.2 && P.alive) { P.safeT -= dt; if (P.safeT <= 0) { P.safeT = 0.5; P.safe = { x: P.x, z: P.z, yaw: P.yaw }; } }
-  if (dNow > 2.2 && P.alive && game.state === 'play' && !C.swim) {
+  if (dNow > 2.2 && P.alive && game.state === 'play' && !C.swim && !C.crawl) {
     P.deepT += dt;
     if (P.deepT > 0.6) {
       P.deepT = 0; splash(P.x, P.y + 1, P.z, 1.4);
@@ -2454,7 +2523,7 @@ function updatePlayer(dt) {
   } else P.deepT = 0;
   // sit on the ground (or a bridge)
   const rx = -fwdZ(P.yaw), rz = fwdX(P.yaw);
-  const gh = C.swim ? (x, z) => Math.max(groundAt(x, z), waterSurface(x, z) - 0.9) : groundAt;   // floating, for the Viking
+  const gh = C.swim ? (x, z) => Math.max(groundAt(x, z), waterSurface(x, z) - 0.9) : C.crawl ? (x, z) => Math.max(groundAt(x, z), waterSurface(x, z) - 1.7) : groundAt;   // floating for the Viking, wading for the Mark I
   const hf = gh(P.x + fx * 2.4, P.z + fz * 2.4), hb = gh(P.x - fx * 2.4, P.z - fz * 2.4);
   const hr = gh(P.x + rx * 1.4, P.z + rz * 1.4), hl = gh(P.x - rx * 1.4, P.z - rz * 1.4);
   const ty = Math.max((hf + hb + hr + hl) / 4, gh(P.x, P.z) - 0.1);
@@ -2462,6 +2531,7 @@ function updatePlayer(dt) {
   P.pitch = lerp(P.pitch, Math.atan2(hf - hb, 4.8), damp(9, dt)); P.roll = lerp(P.roll, Math.atan2(hr - hl, 2.8), damp(9, dt));
   P.kick = lerp(P.kick, 0, damp(7, dt));
   lav.root.position.set(P.x, P.y, P.z); lav.root.rotation.set(P.pitch + P.kick, P.yaw, P.roll, 'YXZ');
+  if (C.ball) { const tt = performance.now() / 1000, sp = Math.min(1, Math.abs(P.speed) / 6); lav.root.rotation.z += Math.sin(tt * 9) * 0.09 * sp + Math.sin(tt * 1.7) * 0.03; lav.root.rotation.x += Math.sin(tt * 6.3) * 0.04 * sp; }   // wobble wobble
   lav.turret.rotation.y = P.tYaw - P.yaw;
   if (P.shield > 0) { P.shield -= dt; lav.root.visible = P.shield <= 0 || Math.floor(P.shield * 10) % 2 === 0; } else lav.root.visible = true;
   for (const w of lav.wheels) { w.rotation.x -= P.speed * dt / 0.62; if (w.userData.front) w.rotation.y = steer * 0.35; }
@@ -3685,14 +3755,14 @@ function renderGarage() {
     return `<button class="tcard ${id === gView ? 'on' : ''} ${id === GS.sel ? 'sel' : ''} ${T.locked ? 'lock' : ''}" data-t="${id}">${T.name}<small>${sub}</small></button>`;
   }).join('');
   const T = TANKS[gView], d = $('tDetail');
-  if (T.locked) { d.innerHTML = `<h3>${T.name}</h3><p>${T.blurb}</p>`; setPlayerModel(GS.sel); return; }
+  if (T.locked) { d.innerHTML = `<h3>${T.name}</h3><p>${T.lockText}</p>`; setPlayerModel(GS.sel); return; }
   setPlayerModel(gView);
   const st = statsFor(gView, cw), own = GS.owned.includes(gView);
   const bar = (label, v, txt) => `<div class="sRow"><span>${label}</span><div class="sBar"><i style="width:${clamp(v, 0.05, 1) * 100}%"></i></div><span>${txt}</span></div>`;
   let h = `<h3>${T.name}</h3><p>${T.blurb}</p>` +
     bar('Armour', st.hp / 300, st.hp) + bar('Firepower', st.damage / 130, st.damage) + bar('Speed', (T.speed * (1 + 0.07 * upOf(gView).engine)) / 25, Math.round(T.speed * (1 + 0.07 * upOf(gView).engine) * 3.6) + ' km/h') + bar('Reload', (2.2 - st.reload) / 1.6, st.reload.toFixed(2) + ' s') +
     `<div class="terr">${['desert', 'arctic', 'jungle', 'city'].map(k => `<div class="${k === cw ? 'here' : ''}">${k.toUpperCase()}<b>${stars(T.terrain[k])}</b></div>`).join('')}</div>` +
-    `<p style="font-size:12px;color:#c9b393">Fewer stars on a world's ground means a slower, clumsier tank there.${T.swim ? ' <b style="color:#7fd4ff">Swims across rivers!</b>' : ''}${T.pivot ? ' Tracks let it spin on the spot.' : ''}</p>`;
+    `<p style="font-size:12px;color:#c9b393">Fewer stars on a world's ground means a slower, clumsier tank there.${T.swim ? ' <b style="color:#7fd4ff">Swims across rivers!</b>' : ''}${T.crawl ? ' <b style="color:#7fd4ff">Crawls through rivers and up steep slopes!</b>' : ''}${T.ball ? ' <b style="color:#d9b4ff">Rolls extra fast downhill!</b>' : ''}${T.pivot ? ' Tracks let it spin on the spot.' : ''}</p>`;
   if (!own) {
     const short = T.price - game.total;
     h += `<button class="big" data-buy="${gView}" ${short > 0 ? 'disabled style="opacity:.55"' : ''}>${short > 0 ? `NEED 🪙 ${short} MORE` : `BUY FOR 🪙 ${T.price}`}</button>`;
