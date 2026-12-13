@@ -8,7 +8,7 @@
 <title>Landbreaker</title>
 <link rel="icon" href="data:,">
 <meta name="claude:viewport-fit-sides" content="cover">
-<meta name="claude:search" content="Landbreaker is a 3D tank game played in the browser, the sequel to Skybreaker. The player drives a Canadian LAV 6 armoured vehicle across a big open desert, any route they like, fights enemy trucks and soldiers, and destroys General-King Vane's command bunker at Fort Scorpion.">
+<meta name="claude:search" content="Landbreaker is a 3D tank game played in the browser, the sequel to Skybreaker. The player drives Canadian armoured vehicles across big open worlds, a desert and a snowy arctic with pine forests and an icy river, any route they like, fights enemy trucks, tanks, gunships and soldiers, and destroys each dictator's command bunker. A garage lets them buy and upgrade tanks.">
 <style>
   :root { --sand:#f2c27b; --sand2:#ffe3b0; --rust:#e86a33; --red:#ff4d4d; --green:#7dff9a; --gold:#ffd25a; --purple:#c58bff; --panel:rgba(30,20,10,.86); --line:rgba(242,194,123,.3); --mm:150px; }
   * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
@@ -222,7 +222,7 @@
 
 <div id="title" class="screen hidden"><div class="card">
   <div class="logo">LANDBREAKER</div>
-  <div class="sub">VARRAKAN DOMINION · OPERATION DUST DEVIL</div>
+  <div class="sub" id="titleSub">VARRAKAN DOMINION · OPERATION DUST DEVIL</div>
   <div class="field">
     <label for="callsign">YOUR CALL SIGN</label>
     <div class="row"><input id="callsign" type="text" maxlength="16" autocomplete="off" spellcheck="false" placeholder="TYPE ONE IN"><button class="dice" id="diceMe" aria-label="Random call sign">🎲</button></div>
@@ -230,9 +230,9 @@
   <div class="field">
     <label for="rival">RIVAL TANK COMMANDER</label>
     <div class="row"><input id="rival" type="text" maxlength="16" autocomplete="off" spellcheck="false" placeholder="A NASTY NAME"><button class="dice" id="diceRival" aria-label="Random rival name">🎲</button></div>
-    <small>General-King Vane's top tank commander. Make it a nasty one.</small>
+    <small id="rivalNote">General-King Vane's top tank commander. Make it a nasty one.</small>
   </div>
-  <div class="mission"><b>MISSION 1 · FORT SCORPION</b><br>General-King Vane is dug in at Fort Scorpion. Drive your LAV 6 across the desert, any route you like. Get over the river, up Scorpion Rock, and destroy his command bunker.</div>
+  <div class="mission" id="titleMission"><b>MISSION 1 · FORT SCORPION</b><br>General-King Vane is dug in at Fort Scorpion. Drive your LAV 6 across the desert, any route you like. Get over the river, up Scorpion Rock, and destroy his command bunker.</div>
   <div class="meta hidden" id="skyLink"></div>
   <button class="big" id="deploy">CAMPAIGN</button>
   <button class="ghost hidden" id="continueBtn">CONTINUE</button>
@@ -273,14 +273,14 @@
 </div></div>
 
 <div id="bigMap" class="screen hidden"><div class="card" style="width:min(700px,100%)">
-  <h2>FORT SCORPION AREA</h2>
+  <h2 id="mapTitle">FORT SCORPION AREA</h2>
   <canvas id="bigMapCv" width="640" height="640"></canvas>
-  <div class="meta">★ Fort Scorpion · ▲ enemy camps · + repair crates · ⚑ supply depots · ➤ you</div>
+  <div class="meta" id="mapMeta">★ Fort Scorpion · ▲ enemy camps · + repair crates · ⚑ supply depots · ➤ you</div>
   <button class="big" id="closeMap">BACK TO THE FIGHT</button>
 </div></div>
 
 <div id="win" class="screen hidden"><div class="card">
-  <div class="logo" style="font-size:clamp(28px,6vw,46px)">FORT SCORPION<br>DESTROYED!</div>
+  <div class="logo" style="font-size:clamp(28px,6vw,46px)" id="winLogo">FORT SCORPION<br>DESTROYED!</div>
   <div class="stars" id="winStars"></div>
   <div class="stats" id="winStats"></div>
   <div class="meta" id="winNote"></div>
@@ -431,19 +431,24 @@ function applyGfx() {
   renderer.shadowMap.enabled = settings.gfx === 'high';
   sun.castShadow = settings.gfx === 'high';
   scene.fog.near = viewDist() * 0.42; scene.fog.far = viewDist() * 0.97;
+  if (snowFx) snowFx.pts.geometry.setDrawRange(0, settings.gfx === 'high' ? snowFx.N : snowFx.N / 2);
   scene.traverse(o => { if (o.material) { const ms = Array.isArray(o.material) ? o.material : [o.material]; ms.forEach(m => m.needsUpdate = true); } });
 }
 function resize() { renderer.setSize(innerWidth, innerHeight, false); camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); }
 
 // sky dome: warm haze at the horizon, blue overhead
 const sky = (() => {
-  const g = new THREE.SphereGeometry(900, 32, 16); const pa = g.attributes.position; const cols = [];
-  const top = new THREE.Color(0x5f9fd6), hor = new THREE.Color(0xf0d6a6), c = new THREE.Color();
-  for (let i = 0; i < pa.count; i++) { const t = clamp(pa.getY(i) / 900 * 1.7 + 0.04, 0, 1); c.copy(hor).lerp(top, Math.pow(t, 0.75)); cols.push(c.r, c.g, c.b); }
-  g.setAttribute('color', new THREE.Float32BufferAttribute(cols, 3));
+  const g = new THREE.SphereGeometry(900, 32, 16);
+  g.setAttribute('color', new THREE.Float32BufferAttribute(new Float32Array(g.attributes.position.count * 3), 3));
   const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.BackSide, fog: false, depthWrite: false }));
   m.renderOrder = -2; scene.add(m); return m;
 })();
+function paintSky(topC, horC) {
+  const g = sky.geometry, pa = g.attributes.position, ca = g.attributes.color, top = new THREE.Color(topC), hor = new THREE.Color(horC), c = new THREE.Color();
+  for (let i = 0; i < pa.count; i++) { const t = clamp(pa.getY(i) / 900 * 1.7 + 0.04, 0, 1); c.copy(hor).lerp(top, Math.pow(t, 0.75)); ca.setXYZ(i, c.r, c.g, c.b); }
+  ca.needsUpdate = true;
+}
+paintSky(0x5f9fd6, 0xf0d6a6);
 const glowTex = (() => {
   const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d');
   const gr = g.createRadialGradient(32, 32, 0, 32, 32, 32); gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(0.35, 'rgba(255,255,255,.55)'); gr.addColorStop(1, 'rgba(255,255,255,0)');
@@ -522,12 +527,83 @@ const varrakanTex = canvasTex(128, 80, g => {
   for (let i = 0; i < 8; i++) { g.rotate(Math.PI / 4); g.beginPath(); g.moveTo(-5, -9); g.lineTo(0, -24); g.lineTo(5, -9); g.fill(); }
   g.beginPath(); g.arc(0, 0, 11, 0, TAU); g.fill(); g.fillStyle = '#6f1c1c'; g.beginPath(); g.arc(0, 0, 5, 0, TAU); g.fill(); g.restore();
 });
+const frostTex = canvasTex(128, 80, g => {
+  g.fillStyle = '#1f3b5c'; g.fillRect(0, 0, 128, 80); g.fillStyle = '#9fb4c4'; g.fillRect(0, 0, 30, 80); g.fillStyle = '#e8f4ff'; g.fillRect(30, 0, 5, 80);
+  g.strokeStyle = '#e8f4ff'; g.lineCap = 'round'; g.save(); g.translate(80, 40);
+  for (let i = 0; i < 6; i++) { g.rotate(Math.PI / 3); g.lineWidth = 4.5; g.beginPath(); g.moveTo(0, 0); g.lineTo(0, -25); g.stroke(); g.lineWidth = 3; g.beginPath(); g.moveTo(-7, -21); g.lineTo(0, -14); g.lineTo(7, -21); g.stroke(); }
+  g.restore();
+});
+let enemyTex = varrakanTex;
 const plusTex = canvasTex(64, 64, g => {
   g.fillStyle = 'rgba(40,200,90,.95)'; g.beginPath(); g.arc(32, 32, 30, 0, TAU); g.fill();
   g.fillStyle = '#fff'; g.fillRect(26, 12, 12, 40); g.fillRect(12, 26, 40, 12);
 });
 const flagMatC = new THREE.MeshLambertMaterial({ map: canadaTex, side: THREE.DoubleSide });
 const flagMatV = new THREE.MeshLambertMaterial({ map: varrakanTex, side: THREE.DoubleSide });
+
+/* =========================================================
+   MISSIONS AND WORLD THEMES
+   Each mission has its own fixed seed, names and radio lines. Each world has its own look.
+   ========================================================= */
+const TERR_NAME = { desert: 'Desert', arctic: 'Arctic', jungle: 'Jungle', city: 'City' };
+const MISSIONS = {
+  m1: { id: 'm1', n: 1, world: 'desert', seed: 1916, country: 'VARRAKAN DOMINION', op: 'OPERATION DUST DEVIL', fort: 'FORT SCORPION', fortName: 'Fort Scorpion', rock: 'SCORPION ROCK',
+    villain: 'GENERAL-KING VANE', boss: 'General-King Vane', rivalTank: 'SCORPION KING', statue: 'VANE STATUE', ground: 'sand', loadTxt: 'POURING SAND…',
+    brief: 'General-King Vane is dug in at Fort Scorpion. Get over the river, up Scorpion Rock, and destroy his command bunker. Any route you like.',
+    rivalNote: "General-King Vane's top tank commander. Make it a nasty one.",
+    L: {
+      intro: cs => `${cs}, welcome to the Varrakan Dominion. General-King Vane lost his Hive to the air force, so now he's dug in on the ground.`,
+      intro2: 'His command bunker is in Fort Scorpion. Follow the gold diamond or the star on your mini-map. Any route you like.',
+      resume: (cs, n) => `Welcome back, ${cs}. You're at supply depot ${n}. Fort Scorpion is waiting.`,
+      rivalHello: cs => `So you're ${cs}. I command Vane's tanks. Enjoy the desert. I'll be waiting.`,
+      rivalSpawn: cs => `${cs}! Told you I'd be waiting. Meet my Scorpion King. Bet you can't get behind me.`,
+      rivalHalf: cs => `Lucky shot! My Scorpion King has plenty more armour, ${cs}!`,
+      rivalDead: cs => `My beautiful Scorpion King! Fine, keep your silly desert. I'll see you in Frostmark, ${cs}, with a much bigger tank.`,
+      bunkerHalf: 'Stop shooting my bunker! It has a hot tub in it!',
+      statueDead: 'MY STATUE! Do you know how much bronze that was?!',
+      statueSee: "Admire my magnificent statue, little car! Forty metres of pure ME. Don't you DARE touch it.",
+      statueBridge: cs => `Ha! General-King Vane just became a bridge. Drive right over his belly, ${cs}.`,
+      alarm: 'You dare roll into MY desert? Guards! Trucks! Everybody! Squash that little maple-leaf car!',
+      rock: "Fort Scorpion sits up on a rock. The ramp road goes straight to the main gate, and they'll be waiting. Those crumbly old stone towers at the bottom of the cliff look like they'd fall into a nice ramp...",
+      river: (swim, side) => `River ahead, and it's too deep to drive through.${swim ? ' Your Viking floats, though, so you can swim straight across!' : ''} The road bridge is crawling with Vane's men. There's a shallow ford off to the ${side}, and I bet you could knock something tall across the water to make your own bridge.`,
+      win: cs => `Fort Scorpion is rubble! Outstanding driving, ${cs}.`,
+      winRival: cs => `Lucky shot, ${cs}. Next time you see me, it'll be tank against tank.`,
+      noTank: n => `The ${n} isn't built for sand.`,
+    } },
+  m2: { id: 'm2', n: 2, world: 'arctic', seed: 1867, country: 'FROSTMARK DIRECTORATE', op: 'OPERATION DEEP FREEZE', fort: 'FORT FROSTBITE', fortName: 'Fort Frostbite', rock: 'FROSTBITE RIDGE',
+    villain: 'THE DIRECTOR', boss: 'The Director', rivalTank: 'FROST KING', statue: 'ICE DIRECTOR', ground: 'snow', loadTxt: 'SHOVELLING SNOW…', rivalCfg: { hp: 240 },
+    brief: "The Director is dug in at Fort Frostbite, high on Frostbite Ridge. Cross the icy river, climb the ridge, and destroy his command bunker. Bring a scarf.",
+    rivalNote: "The Director's top tank commander. Make it a nasty one.",
+    L: {
+      intro: cs => `${cs}, welcome to the Frostmark Directorate. The air force wrecked the Director's Blackout Array, so now he's dug in on the ground. It's minus thirty out there.`,
+      intro2: 'His command bunker is in Fort Frostbite, up on Frostbite Ridge. Follow the gold diamond or the star on your mini-map. Any route you like.',
+      resume: (cs, n) => `Welcome back, ${cs}. You're at supply depot ${n}. The heater's fixed. Fort Frostbite is waiting.`,
+      rivalHello: cs => `Remember me, ${cs}? I promised you a bigger tank. It has two cannons. And heated seats.`,
+      rivalSpawn: cs => `${cs}! Meet the Frost King: bigger, colder, and twice the cannons. Bet you STILL can't get behind me.`,
+      rivalHalf: cs => `You scratched the Frost King! Do you know how hard it is to get paint to dry at minus thirty, ${cs}?`,
+      rivalDead: cs => `Not AGAIN! Fine, keep your snow. I'm going somewhere warm. Somewhere with vines. Watch your back, ${cs}.`,
+      bunkerHalf: 'Stop that at once! My coffee machine is in that bunker. Do you know how hard it is to get a good latte up here?',
+      statueDead: 'MY STATUE! Two hundred sculptors! One very long winter! Do you have ANY idea how inefficient that was?!',
+      statueSee: 'Behold my statue, carved from one solid glacier. Ninety-nine percent ice, one percent genius. Do NOT touch it.',
+      statueBridge: cs => `Ha! The Director just became a bridge. Drive over his coat, ${cs}, and mind the top hat.`,
+      alarm: 'Intruder detected. This is extremely inefficient. All units, remove that maple-leaf vehicle from my glacier. Form an orderly queue!',
+      rock: "Fort Frostbite sits up on the ridge. The ramp road runs straight to the main gate, and they'll be waiting. Those frozen old stone towers at the foot of the cliff look like they'd tip over into a nice ramp...",
+      river: (swim, side) => `Icy river ahead, and it's too deep to drive through.${swim ? ' Your Viking floats, though, so you can swim straight across!' : ''} The bridge is guarded. There's a shallow ford off to the ${side}, and I bet you could knock something tall across the water.`,
+      win: cs => `Fort Frostbite is a pile of ice cubes! Outstanding driving, ${cs}.`,
+      winRival: cs => `Brrr. You win again, ${cs}. I'm off somewhere warmer. Much warmer. With vines.`,
+      noTank: n => `The ${n} would get stuck in Frostmark's deep snow. Its wheels just spin.`,
+    } },
+};
+let MIS = MISSIONS.m1;
+const THEMES = {
+  desert: { snow: false, hill: 1, dune: 4.6, peaks: false, fog: 0xe7cfa4, skyTop: 0x5f9fd6, skyHor: 0xf0d6a6, hemiSky: 0xfff0d8, hemiGround: 0xa0703e, hemiI: 1.25, sunC: 0xfff0d0, sunI: 2.1, sunSprite: 0xfff3d0,
+    water: [0x2b7a93, 0x7cc2bd], dust: 0xdcbd8c, debris: { shrub: 0x8f8a4c, palm: 0x5c7a32, tree: 0x7a6550 }, rubble: [0.78, 0.6, 0.4], mapRoad: 'rgba(92,64,36,.85)', rivalScale: 1.22, tex: 'varrakan', mats: {} },
+  arctic: { snow: true, hill: 1.45, dune: 2.0, peaks: true, fog: 0xd2dee8, skyTop: 0x6496c6, skyHor: 0xdfe9f1, hemiSky: 0xeef4ff, hemiGround: 0x7d8fa0, hemiI: 1.05, sunC: 0xfff6ea, sunI: 1.65, sunSprite: 0xf6f9ff,
+    water: [0x2f5d73, 0x8fc2cf], dust: 0xf2f6fa, debris: { shrub: 0xe8eef2, palm: 0x2e4a34, tree: 0x2e4a34, snowman: 0xffffff }, rubble: [0.6, 0.64, 0.68], mapRoad: 'rgba(70,74,82,.85)', rivalScale: 1.34, tex: 'frost',
+    mats: { uniform: 0x3f5f80, pants: 0x5a6a78, helmet: 0xe4e9ec, scarf: 0xa9c3d6, truck: 0xdfe4e6, truckDark: 0x7e8a93, stripe: 0x2f6496, canvas: 0xc8d2d6, hesco: 0xd9dfe2, hescoD: 0xb6c0c6, sandbag: 0xd2d8dc,
+      tent: 0xe2e7ea, tentD: 0xa9b4bb, armor: 0xcfd6db, armorD: 0x6f7c86, rivalC: 0x1f3550, rivalD: 0x121d2c, heliC: 0xd0d7dc, heliD: 0x2f6496, stone: 0x9aa6b0, stoneD: 0x6f7c88, gateMat: 0x2c3e55, wood: 0x6e5a48, woodD: 0x4a3c30 } },
+};
+let THEME = THEMES.desert;
 
 /* =========================================================
    WORLD DATA: road, mesas, flat pads, the height function
@@ -537,14 +613,14 @@ const WD = { road: [], roadGrid: new Map(), river: [], riverGrid: new Map(), mes
 const RG = 40;
 const rgKey = (ix, iz) => (ix + 200) * 1000 + (iz + 200);
 
-function baseHeight(x, z) { return (fbm(x * 0.0032 + 11.3, z * 0.0032 - 7.7, SEED, 3) - 0.5) * 36; }
+function baseHeight(x, z) { return (fbm(x * 0.0032 + 11.3, z * 0.0032 - 7.7, SEED, 3) - 0.5) * 36 * THEME.hill; }
 function duneHeight(x, z) {
   const warp = fbm(x * 0.005 + 3, z * 0.005 + 9, SEED + 5, 2) * 5;
   const ph = (x * 0.62 + z * 0.78) * 0.028 + warp;
   const s = ph - Math.floor(ph);
   let p = s < 0.72 ? s / 0.72 : (1 - s) / 0.28; p = p * p * (3 - 2 * p);
   const mask = smoothstep(0.36, 0.68, fbm(x * 0.0024 - 5, z * 0.0024 + 2, SEED + 9, 2));
-  return p * 4.6 * mask;
+  return p * THEME.dune * mask;
 }
 const RN = { d: Infinity, h: 0, i: 0 };
 function roadNear(x, z) {
@@ -582,10 +658,15 @@ function heightCore(x, z, det) {
   let h = baseHeight(x, z) + duneHeight(x, z);
   let mesa = 0;
   for (let k = 0; k < WD.mesas.length; k++) {
-    const m = WD.mesas[k], dx = x - m.x, dz = z - m.z, d2 = dx * dx + dz * dz, lim = m.r * 1.2 + 14;
+    const m = WD.mesas[k], dx = x - m.x, dz = z - m.z, d2 = dx * dx + dz * dz, lim = m.r * (m.peak ? 1.62 : 1.2) + 14;
     if (d2 > lim * lim) continue;
     const d = Math.sqrt(d2), a = Math.atan2(dz, dx);
     const edge = m.r * (1 + 0.36 * (vnoise(Math.cos(a) * 1.7 + m.i * 13.1, Math.sin(a) * 1.7, SEED + 33) - 0.5));
+    if (m.peak) {   // a snowy crag: a craggy peak instead of a flat top
+      const q = clamp(1 - d / (edge * 1.32), 0, 1);
+      if (q > 0) { const v = m.h * 1.3 * Math.pow(q, 1.25) * (0.82 + 0.36 * vnoise(x * 0.06, z * 0.06, SEED + 45)); if (v > mesa) mesa = v; }
+      continue;
+    }
     const t = smoothstep(edge + 10, edge + 1.5, d);
     if (t > 0) { const v = t * (m.h + (vnoise(x * 0.09, z * 0.09, SEED + 44) - 0.5) * 1.4); if (v > mesa) mesa = v; }
   }
@@ -637,6 +718,7 @@ function slopeAt(x, z) { const s = 1.5; const dx = heightAt(x + s, z) - heightAt
 // sRGB colour of the ground at a point (used by the 3D terrain and the map)
 const TC = [0, 0, 0];
 function terrainColor(x, z, h, ny, rw, fw, mesa, rd, rvd = Infinity, wl = -1e9) {
+  if (THEME.snow) return snowColor(x, z, h, ny, rw, fw, mesa, rd, rvd, wl);
   const n = vnoise(x * 0.045, z * 0.045, SEED + 3), n2 = vnoise(x * 0.33, z * 0.33, SEED + 4);
   let r = 0.91 + (n - 0.5) * 0.09 + (n2 - 0.5) * 0.03, g = 0.77 + (n - 0.5) * 0.09 + (n2 - 0.5) * 0.03, b = 0.56 + (n - 0.5) * 0.07;
   const steep = 1 - ny;
@@ -662,6 +744,29 @@ function terrainColor(x, z, h, ny, rw, fw, mesa, rd, rvd = Infinity, wl = -1e9) 
   TC[0] = r; TC[1] = g; TC[2] = b; return TC;
 }
 
+function snowColor(x, z, h, ny, rw, fw, mesa, rd, rvd, wl) {
+  const n = vnoise(x * 0.045, z * 0.045, SEED + 3), n2 = vnoise(x * 0.33, z * 0.33, SEED + 4);
+  let r = 0.86 + (n - 0.5) * 0.06 + (n2 - 0.5) * 0.02, g = 0.9 + (n - 0.5) * 0.05 + (n2 - 0.5) * 0.02, b = 0.95 + (n - 0.5) * 0.03;
+  const steep = 1 - ny;
+  const rockT = mesa > 2 ? smoothstep(0.2, 0.42, steep) : smoothstep(0.3, 0.5, steep) * 0.85;   // bare rock where it's too steep for snow
+  if (rockT > 0) {
+    const band = Math.sin(h * 0.5 + n * 3.0) * 0.5 + 0.5;
+    r = lerp(r, lerp(0.4, 0.55, band), rockT); g = lerp(g, lerp(0.43, 0.57, band), rockT); b = lerp(b, lerp(0.48, 0.62, band), rockT);
+  }
+  if (rvd < 40) {
+    const ice = smoothstep(32, 18, rvd) * (h > wl + 0.2 ? 0.55 : 0);   // blue-white ice along the banks
+    r = lerp(r, 0.74, ice); g = lerp(g, 0.84, ice); b = lerp(b, 0.92, ice);
+    const wet = smoothstep(wl + 0.5, wl - 0.3, h);                     // dark gravel riverbed
+    r = lerp(r, 0.34, wet); g = lerp(g, 0.38, wet); b = lerp(b, 0.42, wet);
+  }
+  if (fw > 0) { const t = fw * 0.55; r = lerp(r, 0.78, t); g = lerp(g, 0.81, t); b = lerp(b, 0.86, t); }   // trampled snow
+  if (rw > 0) {
+    const rut = rd < 6 ? (1 - smoothstep(0, 0.9, Math.abs(rd - 1.9))) * 0.6 : 0;
+    const t = smoothstep(0, 0.6, rw);
+    r = lerp(r, 0.6 - rut * 0.14, t); g = lerp(g, 0.6 - rut * 0.14, t); b = lerp(b, 0.63 - rut * 0.12, t);   // a ploughed gravel road
+  }
+  TC[0] = r; TC[1] = g; TC[2] = b; return TC;
+}
 function minRoadDist(x, z) { let best = Infinity; const R = WD.road; for (let i = 0; i < R.length; i += 2) { const d = Math.hypot(R[i].x - x, R[i].z - z); if (d < best) best = d; } return best; }
 function nearestRoadIndex(x, z) { let best = Infinity, bi = 0; const R = WD.road; for (let i = 0; i < R.length; i++) { const d = Math.hypot(R[i].x - x, R[i].z - z); if (d < best) { best = d; bi = i; } } return bi; }
 const roadAt = f => WD.road[clamp(Math.round(f * (WD.road.length - 1)), 0, WD.road.length - 1)];
@@ -692,12 +797,13 @@ function buildWorldData(seed) {
   const endH = pts[pts.length - 1].h, rockH = endH + CONFIG.plateau;
   pts.forEach(p => { p.h = lerp(p.h, rockH, smoothstep(150, 18, p.ramp)); });
   WD.road = pts;
-  for (let i = 0; i < pts.length - 1; i++) {
+  const gridRoad = () => { WD.roadGrid.clear(); for (let i = 0; i < pts.length - 1; i++) {
     const a = pts[i], b = pts[i + 1];
     const x0 = Math.floor((Math.min(a.x, b.x) - 20) / RG), x1 = Math.floor((Math.max(a.x, b.x) + 20) / RG);
     const z0 = Math.floor((Math.min(a.z, b.z) - 20) / RG), z1 = Math.floor((Math.max(a.z, b.z) + 20) / RG);
     for (let ix = x0; ix <= x1; ix++) for (let iz = z0; iz <= z1; iz++) { const k = rgKey(ix, iz); if (!WD.roadGrid.has(k)) WD.roadGrid.set(k, []); WD.roadGrid.get(k).push(i); }
-  }
+  } };
+  gridRoad();
   // Fort Scorpion sits on a cliff-ringed rock past the end of the road
   const last = pts[pts.length - 1], prev = pts[pts.length - 6];
   const bdx = last.x - prev.x, bdz = last.z - prev.z, bl = Math.hypot(bdx, bdz);
@@ -754,6 +860,17 @@ function buildWorldData(seed) {
   const rdist = p => minRiverDist(p.x, p.z);
   while (ia > 0 && rdist(pts[ia]) < 36) ia--;
   while (ib < pts.length - 1 && rdist(pts[ib]) < 36) ib++;
+  // bridges are straight: pull the road over the water onto a straight line
+  for (let i = ia + 1; i < ib; i++) { const t = (i - ia) / (ib - ia); pts[i].x = lerp(pts[ia].x, pts[ib].x, t); pts[i].z = lerp(pts[ia].z, pts[ib].z, t); }
+  {   // and line up the road on both banks with the bridge, so there's no sharp turn onto it
+    const A = pts[ia], B = pts[ib], L = Math.hypot(B.x - A.x, B.z - A.z), ux = (B.x - A.x) / L, uz = (B.z - A.z) / L;
+    for (let k = 1; k <= 10; k++) {
+      const w = smoothstep(11, 1, k);
+      if (ia - k >= 0) { const p = pts[ia - k], d = Math.hypot(p.x - A.x, p.z - A.z); p.x = lerp(p.x, A.x - ux * d, w); p.z = lerp(p.z, A.z - uz * d, w); }
+      if (ib + k < pts.length) { const p = pts[ib + k], d = Math.hypot(p.x - B.x, p.z - B.z); p.x = lerp(p.x, B.x + ux * d, w); p.z = lerp(p.z, B.z + uz * d, w); }
+    }
+  }
+  gridRoad();
   {
     const i = Math.min(pts.length - 1, ib + 6), p = pts[i], yaw = roadYawAt(i), side = westFord ? 1 : -1;
     const rx = Math.cos(yaw), rz = -Math.sin(yaw);
@@ -789,7 +906,7 @@ function buildWorldData(seed) {
     if (Math.hypot(x - WD.base.x, z - WD.base.z) < r + 180) continue;
     if (WD.flats.some(f => Math.hypot(x - f.x, z - f.z) < r + f.r + 60)) continue;
     if (WD.mesas.some(m => Math.hypot(x - m.x, z - m.z) < m.r + r + 50)) continue;
-    WD.mesas.push({ x, z, r, h: 16 + R() * 20, i: k });
+    WD.mesas.push({ x, z, r, h: 16 + R() * 20, i: k, peak: THEME.peaks });
   }
   // repair crates
   const sideKit = (f, side) => { const i = Math.round(f * (pts.length - 1)), p = pts[i], y = roadYawAt(i); return { x: p.x + Math.cos(y) * side * 10, z: p.z - Math.sin(y) * side * 10 }; };
@@ -817,9 +934,13 @@ function strut(ax, ay, az, bx, by, bz, r, mat, parent) {
   const m = new THREE.Mesh(new THREE.CylinderGeometry(r, r, L, 4), mat); m.position.set((ax + bx) / 2, (ay + by) / 2, (az + bz) / 2);
   m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), new THREE.Vector3(dx / L, dy / L, dz / L)); m.castShadow = true; parent.add(m); return m;
 }
+let worldGroup = null;
+const floes = { mesh: null, list: [] };
 function buildWorldMeshes() {
+  if (worldGroup) { scene.remove(worldGroup); worldGroup.traverse(o => { if (o.isMesh && o.geometry && !o.geometry.userData.shared) o.geometry.dispose(); }); }
+  worldGroup = new THREE.Group(); scene.add(worldGroup);
   // the water: one ribbon that follows the river
-  const R = WD.river, pos = [], col = [], idx = [], c1 = new THREE.Color(0x2b7a93), c2 = new THREE.Color(0x7cc2bd), c = new THREE.Color();
+  const R = WD.river, pos = [], col = [], idx = [], c1 = new THREE.Color(THEME.water[0]), c2 = new THREE.Color(THEME.water[1]), c = new THREE.Color();
   R.forEach((p, i) => {
     const a = R[Math.max(0, i - 1)], b = R[Math.min(R.length - 1, i + 1)]; let tx = b.x - a.x, tz = b.z - a.z; const l = Math.hypot(tx, tz); tx /= l; tz /= l;
     const nx = -tz, nz = tx, W = 20; c.copy(c1).lerp(c2, p.f);
@@ -827,7 +948,7 @@ function buildWorldMeshes() {
     if (i < R.length - 1) { const k = i * 2; idx.push(k, k + 1, k + 2, k + 1, k + 3, k + 2); }
   });
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); g.setIndex(idx); g.computeVertexNormals();
-  const water = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ vertexColors: true, transparent: true, opacity: 0.84, side: THREE.DoubleSide, depthWrite: false })); water.receiveShadow = true; water.renderOrder = 1; scene.add(water);
+  const water = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ vertexColors: true, transparent: true, opacity: 0.84, side: THREE.DoubleSide, depthWrite: false })); water.receiveShadow = true; water.renderOrder = 1; worldGroup.add(water);
   WD.waterMesh = water;
   // the road bridge
   const b = WD.bridge, dx = b.bx - b.ax, dz = b.bz - b.az, L = Math.hypot(dx, dz);
@@ -836,15 +957,39 @@ function buildWorldMeshes() {
   box(9.2, 1.0, L, M.concrete, 0, -0.5, 0, br); box(0.5, 0.35, L, M.concreteD, -4.35, 0.17, 0, br); box(0.5, 0.35, L, M.concreteD, 4.35, 0.17, 0, br);
   for (const sx of [-1, 1]) { box(0.14, 0.14, L, M.metal, sx * 4.6, 1.15, 0, br); for (let k = 0; k <= Math.floor(L / 4); k++) box(0.16, 1.1, 0.16, M.metal, sx * 4.6, 0.6, -L / 2 + k * (L / Math.floor(L / 4)), br); }
   for (let k = 0; k < 8; k++) box(0.25, 0.02, 2.2, M.white, 0, 0.01, -L / 2 + (k + 0.5) * L / 8, br);
-  bake(br); scene.add(br);
+  bake(br); worldGroup.add(br);
   const rvh = riverNear((b.ax + b.bx) / 2, (b.az + b.bz) / 2).h;
-  for (const t of [0.33, 0.67]) { const x = lerp(b.ax, b.bx, t), z = lerp(b.az, b.bz, t), top = lerp(b.h0, b.h1, t) - 1, bot = rvh - CONFIG.river.deep - 0.5; const pil = cyl(1.4, 1.7, top - bot, 10, M.concreteD, x, (top + bot) / 2, z); scene.add(pil); }
+  for (const t of [0.33, 0.67]) { const x = lerp(b.ax, b.bx, t), z = lerp(b.az, b.bz, t), top = lerp(b.h0, b.h1, t) - 1, bot = rvh - CONFIG.river.deep - 0.5; const pil = cyl(1.4, 1.7, top - bot, 10, M.concreteD, x, (top + bot) / 2, z); worldGroup.add(pil); }
   // striped posts marking the ford
   const F = WD.ford;
   for (const side of [-1, 1]) for (const along of [-11, 11]) {
     const x = F.x + F.nx * side * 18 + F.tx * along, z = F.z + F.nz * side * 18 + F.tz * along, y = heightAt(x, z);
-    const pg = new THREE.Group(); for (let k = 0; k < 4; k++) box(0.3, 0.5, 0.3, k % 2 ? M.white : M.red, 0, 0.25 + k * 0.5, 0, pg); bake(pg); pg.position.set(x, y, z); scene.add(pg);
+    const pg = new THREE.Group(); for (let k = 0; k < 4; k++) box(0.3, 0.5, 0.3, k % 2 ? M.white : M.red, 0, 0.25 + k * 0.5, 0, pg); bake(pg); pg.position.set(x, y, z); worldGroup.add(pg);
   }
+  // ice floes drifting down a frozen river
+  floes.list.length = 0; floes.mesh = null;
+  if (THEME.snow) {
+    const N = 170, geo = tint(jitter(new THREE.CylinderGeometry(1, 1, 0.3, 7), 0.3), 0.9, 0.95, 0.99, 0.05);
+    floes.mesh = new THREE.InstancedMesh(geo, propMat, N); floes.mesh.receiveShadow = true; floes.mesh.frustumCulled = false; floes.mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage); worldGroup.add(floes.mesh);
+    const FR = mulberry32(SEED + 77);
+    for (let i = 0; i < N; i++) floes.list.push({ u: FR() * (R.length - 2), off: (FR() - 0.5) * 30, s: 0.7 + FR() * 2.2, a: FR() * TAU, sp: 0.05 + FR() * 0.05, ph: FR() * TAU });
+    updateFloes(0);
+  }
+}
+const _fm = new THREE.Matrix4(), _fq = new THREE.Quaternion(), _fe = new THREE.Euler(), _fv = new THREE.Vector3(), _fs = new THREE.Vector3();
+function updateFloes(dt) {
+  if (!floes.mesh) return;
+  const R = WD.river, t = performance.now() / 1000;
+  floes.list.forEach((f, i) => {
+    f.u += f.sp * dt; if (f.u > R.length - 2) f.u -= R.length - 2;
+    const k = Math.floor(f.u), fr = f.u - k, a = R[k], b = R[k + 1];
+    let tx = b.x - a.x, tz = b.z - a.z; const l = Math.hypot(tx, tz); tx /= l; tz /= l;
+    const shallow = lerp(a.f, b.f, fr), off = f.off * (1 - shallow * 0.5);
+    _fv.set(lerp(a.x, b.x, fr) - tz * off, lerp(a.h, b.h, fr) + 0.04 + Math.sin(t * 1.3 + f.ph) * 0.04, lerp(a.z, b.z, fr) + tx * off);
+    f.a += dt * 0.05; _fe.set(Math.sin(t + f.ph) * 0.03, f.a, 0); _fq.setFromEuler(_fe); _fs.set(f.s, 1, f.s * 0.8);
+    _fm.compose(_fv, _fq, _fs); floes.mesh.setMatrixAt(i, _fm);
+  });
+  floes.mesh.instanceMatrix.needsUpdate = true;
 }
 
 /* =========================================================
@@ -870,6 +1015,32 @@ const PROP_GEO = {
     tint(new THREE.CylinderGeometry(0.17, 0.28, 6, 10, 6).translate(0, 3, 0), 0.56, 0.43, 0.29),
     ...[0, 1, 2, 3, 4, 5].map(i => tint(new THREE.ConeGeometry(0.55, 3.8, 6, 3).scale(1, 1, 0.25).translate(0, 1.9, 0).rotateZ(-1.95).rotateY(i * TAU / 6 + 0.3).translate(0, 6, 0), 0.30 + (i % 2) * 0.05, 0.48, 0.20))]),
 };
+// Frostmark: snowy bushes, snow-capped rocks, pine trees, and snowmen (the Directorate's lookouts)
+const W3 = [0.93, 0.96, 0.99];
+function pineGeo(s) {
+  const parts = [tint(new THREE.CylinderGeometry(0.14 * s, 0.24 * s, 1.8 * s, 7).translate(0, 0.9 * s, 0), 0.36, 0.27, 0.2, 0.03)];
+  [[1.55, 2.7, 1.2], [1.2, 2.3, 2.6], [0.85, 1.9, 3.8], [0.5, 1.3, 4.9]].forEach(([r, h, yb], i) => {
+    parts.push(tint(new THREE.ConeGeometry(r * s, h * s, 9).translate(0, (yb + h / 2) * s, 0), 0.15 + i * 0.015, 0.3 + i * 0.02, 0.22, 0.05));
+    // snow resting on each layer of branches
+    const y0 = yb + h * 0.3, y1 = yb + h * (i === 3 ? 1 : 0.62), r0 = r * (1 - 0.3) * 1.05, r1 = i === 3 ? 0.001 : r * (1 - 0.62) * 1.05;
+    parts.push(tint(new THREE.CylinderGeometry(r1 * s, r0 * s, (y1 - y0) * s, 9, 1, true).translate(0, (y0 + y1) / 2 * s, 0), ...W3, 0.03));
+  });
+  return mergeGeometries(parts);
+}
+const PROP_ARCTIC = {
+  shrub: mergeGeometries([tint(jitter(new THREE.IcosahedronGeometry(0.8, 1), 0.3).scale(1, 0.6, 1).translate(0, 0.3, 0), 0.22, 0.34, 0.26, 0.06), tint(jitter(new THREE.IcosahedronGeometry(0.62, 1), 0.25).scale(1, 0.4, 1).translate(0, 0.62, 0), ...W3, 0.03)]),
+  rock: mergeGeometries([tint(jitter(new THREE.IcosahedronGeometry(0.6, 1), 0.35).scale(1, 0.62, 0.9).translate(0, 0.15, 0), 0.5, 0.53, 0.58), tint(jitter(new THREE.IcosahedronGeometry(0.5, 1), 0.25).scale(1, 0.3, 0.85).translate(0, 0.45, 0), ...W3, 0.03)]),
+  boulder: mergeGeometries([tint(jitter(new THREE.IcosahedronGeometry(1, 2), 0.3).scale(1.2, 0.85, 1).translate(0, 0.45, 0), 0.46, 0.5, 0.55), tint(jitter(new THREE.IcosahedronGeometry(0.95, 2), 0.2).scale(1.15, 0.35, 0.95).translate(0, 1.05, 0), ...W3, 0.03)]),
+  tree: pineGeo(1),
+  palm: pineGeo(1.7),
+  snowman: mergeGeometries([
+    tint(new THREE.IcosahedronGeometry(0.8, 2).translate(0, 0.65, 0), ...W3, 0.03), tint(new THREE.IcosahedronGeometry(0.56, 2).translate(0, 1.65, 0), ...W3, 0.03), tint(new THREE.IcosahedronGeometry(0.38, 2).translate(0, 2.38, 0), ...W3, 0.03),
+    tint(new THREE.ConeGeometry(0.08, 0.45, 6).rotateX(-Math.PI / 2).translate(0, 2.36, -0.55), 0.95, 0.5, 0.12, 0.02),
+    tint(new THREE.CylinderGeometry(0.42, 0.42, 0.05, 14).translate(0, 2.67, 0), 0.08, 0.08, 0.1, 0.01), tint(new THREE.CylinderGeometry(0.26, 0.27, 0.45, 12).translate(0, 2.9, 0), 0.08, 0.08, 0.1, 0.01),
+    tint(new THREE.TorusGeometry(0.4, 0.1, 6, 14).rotateX(Math.PI / 2).translate(0, 2.06, 0), 0.82, 0.16, 0.16, 0.02),
+    tint(new THREE.IcosahedronGeometry(0.055, 0).translate(-0.13, 2.47, -0.33), 0.06, 0.06, 0.06, 0), tint(new THREE.IcosahedronGeometry(0.055, 0).translate(0.13, 2.47, -0.33), 0.06, 0.06, 0.06, 0),
+    ...[0, 1, 2].map(k => tint(new THREE.IcosahedronGeometry(0.06, 0).translate(0, 1.45 + k * 0.2, -0.54 + Math.abs(k - 1) * 0.03), 0.06, 0.06, 0.06, 0))]),
+};
 const propMat = new THREE.MeshLambertMaterial({ vertexColors: true });
 const ZERO_M = new THREE.Matrix4().makeScale(0, 0, 0);
 class Pool {
@@ -884,12 +1055,13 @@ class Pool {
   set(i, m) { this.mesh.setMatrixAt(i, m); this.dirty = true; }
   flush() { if (this.dirty) { this.mesh.instanceMatrix.needsUpdate = true; this.dirty = false; } }
 }
-const POOLS = { shrub: new Pool(PROP_GEO.shrub, 2600, true), rock: new Pool(PROP_GEO.rock, 1400, true), boulder: new Pool(PROP_GEO.boulder, 800, true), tree: new Pool(PROP_GEO.tree, 600, true), palm: new Pool(PROP_GEO.palm, 500, true) };
-const CRUSHABLE = { shrub: 1, tree: 1, palm: 1 };
+const POOLS = { shrub: new Pool(PROP_GEO.shrub, 2600, true), rock: new Pool(PROP_GEO.rock, 1400, true), boulder: new Pool(PROP_GEO.boulder, 800, true), tree: new Pool(PROP_GEO.tree, 1700, true), palm: new Pool(PROP_GEO.palm, 700, true), snowman: new Pool(PROP_ARCTIC.snowman, 240, true) };
+Object.values(PROP_GEO).concat(Object.values(PROP_ARCTIC)).forEach(g => g.userData.shared = true);
+const CRUSHABLE = { shrub: 1, tree: 1, palm: 1, snowman: 1 };
 const _pm = new THREE.Matrix4(), _pq = new THREE.Quaternion(), _pe = new THREE.Euler(), _pv = new THREE.Vector3(), _ps = new THREE.Vector3();
 function placeProp(p) {
   if (p.slot < 0) return;
-  if (p.crushed && p.t === 'shrub') { _pe.set(0, p.rot, 0); _ps.set(p.s * 1.35, p.s * 0.16, p.s * 1.35); }
+  if (p.crushed && (p.t === 'shrub' || p.t === 'snowman')) { _pe.set(0, p.rot, 0); _ps.set(p.s * 1.35, p.s * 0.16, p.s * 1.35); }
   else if (p.crushed) { _pe.set(1.45, p.fall, 0, 'YXZ'); _ps.setScalar(p.s); }
   else { _pe.set(0, p.rot, 0); _ps.setScalar(p.s); }
   _pq.setFromEuler(_pe); _pv.set(p.x, p.y, p.z); _pm.compose(_pv, _pq, _ps); POOLS[p.t].set(p.slot, _pm);
@@ -929,15 +1101,20 @@ function getChunkData(cx, cz) {
     const h = heightCore(x, z, HD); if (HD.rd < 10 || HD.rvd < 18) return null; if (!allowFlat && HD.flat > 0.12) return null;
     if (slopeAt(x, z) > 0.5) return null; return h;
   };
-  const add = (t, x, z, s) => { const y = spot(x, z, t === 'palm'); if (y === null) return; d.props.push({ t, x, y: y - 0.05, z, s, rot: R() * TAU, fall: 0, crushed: false, slot: -1, r: t === 'boulder' ? s * 1.1 : 0 }); };
-  const nS = 7 + (R() * 10 | 0); for (let i = 0; i < nS; i++) add('shrub', x0 + R() * CH, z0 + R() * CH, 0.7 + R() * 0.8);
+  const add = (t, x, z, s) => { const y = spot(x, z, t === 'palm' || t === 'snowman'); if (y === null) return; d.props.push({ t, x, y: y - 0.05, z, s, rot: R() * TAU, fall: 0, crushed: false, slot: -1, r: t === 'boulder' ? s * 1.1 : 0 }); };
+  const snow = THEME.snow;
+  const nS = snow ? 4 + (R() * 6 | 0) : 7 + (R() * 10 | 0); for (let i = 0; i < nS; i++) add('shrub', x0 + R() * CH, z0 + R() * CH, 0.7 + R() * 0.8);
+  if (snow) {   // pine forests, and the odd snowman
+    if (R() < 0.5) { const fx = x0 + 15 + R() * (CH - 30), fz = z0 + 15 + R() * (CH - 30), nF = 4 + (R() * 8 | 0); for (let i = 0; i < nF; i++) add('tree', fx + (R() - 0.5) * 34, fz + (R() - 0.5) * 34, 0.8 + R() * 0.7); }
+    if (R() < 0.13) add('snowman', x0 + R() * CH, z0 + R() * CH, 0.9 + R() * 0.25);
+  }
   const nR = 2 + (R() * 5 | 0); for (let i = 0; i < nR; i++) add('rock', x0 + R() * CH, z0 + R() * CH, 0.6 + R() * 1.0);
   if (R() < 0.55) { const nT = 1 + (R() < 0.3 ? 1 : 0); for (let i = 0; i < nT; i++) add('tree', x0 + R() * CH, z0 + R() * CH, 0.8 + R() * 0.5); }
   if (R() < 0.42) { const bx = x0 + 10 + R() * (CH - 20), bz = z0 + 10 + R() * (CH - 20), nB = 2 + (R() * 3 | 0); for (let i = 0; i < nB; i++) add('boulder', bx + (R() - 0.5) * 12, bz + (R() - 0.5) * 12, 1.1 + R() * 1.6); }
   for (const f of WD.flats) {
     if (f.kind === 'base' || f.kind === 'basin') continue;
     if (f.x + f.r + 24 < x0 || f.x - f.r - 24 > x0 + CH || f.z + f.r + 24 < z0 || f.z - f.r - 24 > z0 + CH) continue;
-    for (let i = 0; i < 12; i++) { const a = R() * TAU, r = f.r + 4 + R() * 18, x = f.x + Math.cos(a) * r, z = f.z + Math.sin(a) * r; if (x >= x0 && x < x0 + CH && z >= z0 && z < z0 + CH) add('palm', x, z, 0.85 + R() * 0.4); }
+    for (let i = 0; i < 12; i++) { const a = R() * TAU, r = f.r + 4 + R() * 18, x = f.x + Math.cos(a) * r, z = f.z + Math.sin(a) * r; if (x >= x0 && x < x0 + CH && z >= z0 && z < z0 + CH) add(snow && i < 2 ? 'snowman' : 'palm', x, z, snow && i < 2 ? 1 : 0.85 + R() * 0.4); }
   }
   if (WD.river.length) for (let i = 0; i < 10; i++) { const x = x0 + R() * CH, z = z0 + R() * CH, rv = riverNear(x, z).d; if (rv > 19 && rv < 34 && R() < 0.65) add('palm', x, z, 0.8 + R() * 0.45); }
   chunkData.set(k, d); return d;
@@ -977,9 +1154,13 @@ function forNearProps(x, z, rad, fn) {
 const crushedList = [];
 function crushProp(p, yaw) {
   p.crushed = true; p.fall = yaw; crushedList.push(p); placeProp(p); POOLS[p.t].flush();
-  const col = p.t === 'shrub' ? 0x8f8a4c : p.t === 'palm' ? 0x5c7a32 : 0x7a6550;
+  const col = THEME.debris[p.t] || THEME.debris.tree;
   for (let i = 0; i < 5; i++) part('lam', p.x + rand(-1, 1), p.y + rand(0.3, 1.2), p.z + rand(-1, 1), rand(-2, 2), rand(1, 4), rand(-2, 2), 0.8, 0.25, 0.15, col, 9, 0, 1);
   SFX.crunch();
+  if (p.t === 'snowman' && game.state === 'play') {
+    award(5, p.x, p.y + 2.5, p.z, 'SNOWMAN');
+    if (!game.flags.snowman) { game.flags.snowman = true; radio('COMMAND', "Did you just flatten a snowman? Bonus! The Directorate uses them as lookouts. Probably."); }
+  }
 }
 
 /* =========================================================
@@ -1002,7 +1183,7 @@ function paintMap() {
     img.data[k * 4] = clamp(col[0] * shade * 255, 0, 255); img.data[k * 4 + 1] = clamp(col[1] * shade * 255, 0, 255); img.data[k * 4 + 2] = clamp(col[2] * shade * 255, 0, 255); img.data[k * 4 + 3] = 255;
   }
   g.putImageData(img, 0, 0);
-  g.strokeStyle = 'rgba(92,64,36,.85)'; g.lineWidth = 2.4; g.lineJoin = 'round'; g.beginPath();
+  g.strokeStyle = THEME.mapRoad; g.lineWidth = 2.4; g.lineJoin = 'round'; g.beginPath();
   WD.road.forEach((p, i) => { const px = (p.x + half) / cell, pz = (p.z + half) / cell; i ? g.lineTo(px, pz) : g.moveTo(px, pz); }); g.stroke();
   const B = WD.bridge; g.strokeStyle = '#9d968a'; g.lineWidth = 3.5; g.beginPath(); g.moveTo((B.ax + half) / cell, (B.az + half) / cell); g.lineTo((B.bx + half) / cell, (B.bz + half) / cell); g.stroke();
   mapImg = c;
@@ -1258,7 +1439,7 @@ function buildBunker() {
   cyl(0.12, 0.12, 1.5, 6, M.metal, -4.5, 5.8, 3, g);
   box(3, 2.6, 0.3, M.slit, 0, 1.1, 6.55, g);
   bake(g);
-  const flag = buildFlag(varrakanTex); flag.position.set(-7.5, 3.6, -4); flag.userData.keep = true; g.add(flag); g.userData.cloth = flag.userData.cloth;
+  const flag = buildFlag(enemyTex); flag.position.set(-7.5, 3.6, -4); flag.userData.keep = true; g.add(flag); g.userData.cloth = flag.userData.cloth;
   return g;
 }
 M.bronze = lam(0xb58a3a); M.bronzeD = lam(0x8a6526); M.stone = lam(0xc99b62); M.stoneD = lam(0xa27546); M.depot = lam(0x55613a); M.gateMat = lam(0x5a2a22);
@@ -1283,7 +1464,30 @@ function buildMast() {
   const light = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: 0xff3030, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true })); light.scale.setScalar(3); light.position.y = H + 0.6; pivot.add(light);
   root.userData.pivot = pivot; root.userData.light = light; return root;
 }
+M.ice = new THREE.MeshLambertMaterial({ color: 0xbfe4f2, emissive: 0x14303c }); M.iceD = new THREE.MeshLambertMaterial({ color: 0x86b9d2, emissive: 0x0c2230 });
+function buildIceStatue() {
+  // the Director, carved out of one glacier: long coat, top hat, round glasses, and a clipboard (of course)
+  const root = new THREE.Group(); box(9, 2, 9, M.concrete, 0, 1, 0, root); box(9.6, 0.4, 9.6, M.concreteD, 0, 2.05, 0, root);
+  const pivot = new THREE.Group(); pivot.rotation.order = 'YXZ'; pivot.position.y = 2.2; pivot.userData.keep = true; root.add(pivot);
+  const fig = new THREE.Group(); fig.rotation.y = Math.PI; pivot.add(fig);
+  box(3.1, 12, 3.5, M.ice, -2.1, 6, 0, fig); box(3.1, 12, 3.5, M.ice, 2.1, 6, 0, fig);
+  box(3.9, 1.4, 5, M.iceD, -2.1, 0.7, -0.4, fig); box(3.9, 1.4, 5, M.iceD, 2.1, 0.7, -0.4, fig);
+  const coat = cyl(4.3, 5.9, 15, 12, M.ice, 0, 16.5, 0, fig); coat.scale.z = 0.62;
+  box(9.4, 8.5, 5.4, M.ice, 0, 25.5, 0, fig);
+  for (let k = 0; k < 4; k++) { const b = cyl(0.5, 0.5, 0.5, 12, M.iceD, 0, 13 + k * 3.6, -3.2 - (k < 3 ? (3 - k) * 0.25 : -0.3), fig); b.rotation.x = Math.PI / 2; }
+  box(4.2, 1.2, 0.9, M.iceD, 0, 29.4, -2.6, fig);                                        // a stiff collar
+  const head = new THREE.Mesh(new THREE.SphereGeometry(2.5, 24, 18), M.ice); head.position.set(0, 32.2, 0); fig.add(head);
+  for (const sx of [-1, 1]) { const lens = new THREE.Mesh(new THREE.TorusGeometry(0.85, 0.2, 8, 20), M.iceD); lens.position.set(sx * 1.05, 32.5, -2.35); fig.add(lens); }
+  box(0.6, 0.2, 0.3, M.iceD, 0, 32.6, -2.45, fig);
+  cyl(3.7, 3.7, 0.5, 20, M.iceD, 0, 34.5, 0, fig); cyl(2.3, 2.45, 4.4, 20, M.ice, 0, 36.9, 0, fig); cyl(2.48, 2.48, 0.8, 20, M.iceD, 0, 35.2, 0, fig);   // the top hat
+  const armR = box(2.4, 12, 2.4, M.ice, 6.6, 28, -2.6, fig); armR.rotation.z = -0.55; armR.rotation.x = -0.95;      // pointing at you, probably
+  const armL = box(2.4, 9, 2.4, M.ice, -5.9, 22.6, -1.3, fig); armL.rotation.z = 0.25; armL.rotation.x = -0.55;
+  const clip = box(4.6, 6, 0.6, M.iceD, -6.6, 20.6, -3.9, fig); clip.rotation.x = -0.45;
+  bake(fig); bake(root);
+  root.userData.pivot = pivot; root.userData.plinth = root.children.filter(o => o.isMesh); return root;
+}
 function buildStatue() {
+  if (THEME.snow) return buildIceStatue();
   // General-King Vane, forty metres of him, on a low plinth. Hand on hip, other arm pointing at nothing.
   const root = new THREE.Group(); box(9, 2, 9, M.concrete, 0, 1, 0, root); box(9.6, 0.4, 9.6, M.concreteD, 0, 2.05, 0, root);
   const pivot = new THREE.Group(); pivot.rotation.order = 'YXZ'; pivot.position.y = 2.2; pivot.userData.keep = true; root.add(pivot);
@@ -1343,7 +1547,7 @@ function buildRubble(a, e, b, hw) {
       if (j === 0 || j === cols - 1) { off = (j === 0 ? -1 : 1) * (hw + 2.4); y = Math.min(heightAt(p.x + px * off, p.z + pz * off), p.h) - 0.7; }
       else { off = lerp(-hw, hw, (j - 1) / NC); y = p.h - 0.03 + (j === 1 || j === cols - 2 ? 0.2 : R() * 0.08); }
       pos.push(p.x + px * off, y, p.z + pz * off);
-      const k = 0.82 + R() * 0.22; c.setRGB(0.78 * k, 0.6 * k, 0.4 * k, THREE.SRGBColorSpace); col.push(c.r, c.g, c.b);
+      const k = 0.82 + R() * 0.22, rc = THEME.rubble; c.setRGB(rc[0] * k, rc[1] * k, rc[2] * k, THREE.SRGBColorSpace); col.push(c.r, c.g, c.b);
     }
     if (i < pts.length - 1) for (let j = 0; j < cols - 1; j++) { const v = i * cols + j; idx.push(v, v + 1, v + cols, v + 1, v + cols + 1, v + cols); }
   });
@@ -1364,7 +1568,7 @@ M.laser = new THREE.MeshBasicMaterial({ color: 0xff2a20, transparent: true, opac
 M.heliC = lam(0xa08d5e); M.heliD = lam(0x6e2424); M.chute = lam(0xeae2cf); M.hornet = lam(0x8f979e); M.hornetD = lam(0x5b6168);
 function buildEnemyTank(rival) {
   // a made-up Varrakan battle tank. The glowing engine deck at the back is its weak spot.
-  const g = new THREE.Group(), A = rival ? M.rivalC : M.armor, D = rival ? M.rivalD : M.armorD, S = rival ? 1.22 : 1;
+  const g = new THREE.Group(), A = rival ? M.rivalC : M.armor, D = rival ? M.rivalD : M.armorD, S = rival ? THEME.rivalScale : 1;
   const hull = new THREE.Group(); hull.scale.setScalar(S); g.add(hull);
   box(3.3, 1.05, 6.2, A, 0, 1.2, 0.1, hull);
   const glacis = box(3.25, 0.5, 1.7, A, 0, 1.25, -3.25, hull); glacis.rotation.x = 0.45;
@@ -1483,7 +1687,7 @@ function explosion(x, y, z, size = 1) {
   const d = Math.hypot(x - P.x, z - P.z); cam.shake = Math.max(cam.shake, clamp(1.2 - d / 90, 0, 1) * 0.8 * size);
   SFX.boom(d, size > 1.2);
 }
-function dustPuff(x, y, z, s = 1) { part('lam', x, y + 0.2, z, rand(-1, 1), rand(0.4, 1.2), rand(-1, 1), rand(0.6, 1.0), 0.3 * s, 1.1 * s, 0xdcbd8c, 0, 1.5, 0.4); }
+function dustPuff(x, y, z, s = 1) { part('lam', x, y + 0.2, z, rand(-1, 1), rand(0.4, 1.2), rand(-1, 1), rand(0.6, 1.0), 0.3 * s, 1.1 * s, THEME.dust, 0, 1.5, 0.4); }
 function smokePuff(x, y, z, dark = true) { part('lam', x + rand(-0.6, 0.6), y, z + rand(-0.6, 0.6), rand(-0.4, 0.4), rand(2.5, 4), rand(-0.4, 0.4), rand(2.2, 3.2), 0.7, 2.5, dark ? 0x2e2a26 : 0x6a625a, 0, 0.3, 0.6); }
 function firePuff(x, y, z) { part('glow', x + rand(-0.5, 0.5), y, z + rand(-0.5, 0.5), 0, rand(2, 4), 0, rand(0.3, 0.5), 0.7, 0.2, pickR([0xff8a2a, 0xffc04a]), 0, 0, 0.9); }
 
@@ -1651,8 +1855,8 @@ function spawnTech(x, z, yaw, grp, opt = {}) {
 }
 function spawnTank(x, z, yaw, grp, rival = false) {
   const m = buildEnemyTank(rival); scene.add(m.g);
-  const C = rival ? Object.assign({}, CONFIG.tank, CONFIG.rival) : CONFIG.tank;
-  const e = { kind: rival ? 'rival' : 'tank', m, obj: m.g, x, z, y: groundAt(x, z), yaw, tYaw: yaw, hp: C.hp, maxHp: C.hp, alive: true, state: 'idle', t: 0, grp, r: rival ? 4.6 : 3.8, hitY: 1.5,
+  const C = rival ? Object.assign({}, CONFIG.tank, CONFIG.rival, MIS.rivalCfg || {}) : CONFIG.tank;
+  const e = { kind: rival ? 'rival' : 'tank', m, obj: m.g, x, z, y: groundAt(x, z), yaw, tYaw: yaw, hp: C.hp, maxHp: C.hp, alive: true, state: 'idle', t: 0, grp, r: rival ? 3.8 * THEME.rivalScale : 3.8, hitY: 1.5,
     speed: 0, orbitDir: Math.random() < 0.5 ? 1 : -1, pitch: 0, roll: 0, smokeT: 0, stuckT: 0, revT: 0, lastX: x, lastZ: z, fireT: rand(1.5, 3), aimT: 0, C, msgT: 0 };
   m.g.position.set(x, e.y, z); m.g.rotation.y = yaw;
   enemies.push(e); return e;
@@ -1715,7 +1919,7 @@ function buildDepotStruct(d) {
 function buildBridgeOutpost(o) {
   const g = 12;
   addSandbags(o, -6, 6, o.yaw, 6); addSandbags(o, 6, -6, o.yaw + Math.PI / 2, 5);
-  addTent(o, 7, 4, o.yaw + 0.3); addTower(o, -6, -5, g); addFlag(o, 1, 0, varrakanTex); addBarrels(o, 4, -8, g);
+  addTent(o, 7, 4, o.yaw + 0.3); addTower(o, -6, -5, g); addFlag(o, 1, 0, enemyTex); addBarrels(o, 4, -8, g);
   for (let i = 0; i < 5; i++) { const a = i / 5 * TAU, p = local(o, Math.cos(a) * 9, Math.sin(a) * 9); spawnSoldier(p.x, p.z, g); }
   // a truck parked across the far end of the bridge, and another nearby
   const end = WD.road[Math.min(WD.road.length - 1, o.ib + 2)], ry = roadYawAt(o.ib + 2);
@@ -1736,7 +1940,7 @@ function buildOutpost(o) {
   addSandbags(o, -8, -4, o.yaw + Math.PI / 2, 5);
   addTent(o, 8, -6, o.yaw + 0.2); addTent(o, -2, -9, o.yaw + Math.PI / 2);
   addTower(o, -7, 4, g);
-  addFlag(o, 2, 2, varrakanTex); addBarrels(o, 5, 2, g); addBarrels(o, -4, -3, g);
+  addFlag(o, 2, 2, enemyTex); addBarrels(o, 5, 2, g); addBarrels(o, -4, -3, g);
   if (o.idx === 1) {   // the checkpoint: a striped barrier across the road
     const ry = roadYawAt(o.ri); const gate = addStruct('gate', buildGate(9.5), o.road.x, o.road.z, ry, { hp: 1, destructible: true, coins: CONFIG.coins.gate, grp: g, hit: { k: 'b', hw: 4.9, hd: 0.4, y0: 0.5, y1: 1.7 } });
     gate.rammable = true;
@@ -1751,7 +1955,7 @@ function buildOutpost(o) {
 }
 function buildCamp(c) {
   const g = 20 + c.idx;
-  addTent(c, -4, 2, c.yaw); addTent(c, 4, -3, c.yaw + 1.2); addBarrels(c, 0, 6, g); addFlag(c, -6, -5, varrakanTex);
+  addTent(c, -4, 2, c.yaw); addTent(c, 4, -3, c.yaw + 1.2); addBarrels(c, 0, 6, g); addFlag(c, -6, -5, enemyTex);
   addSandbags(c, 0, -8, c.yaw, 5);
   for (let i = 0; i < 3; i++) { const p = local(c, rand(-7, 7), rand(-7, 7)); spawnSoldier(p.x, p.z, g); }
   const tp = local(c, 9, 4); spawnTech(tp.x, tp.z, c.yaw, g);
@@ -1776,7 +1980,7 @@ function buildBase() {
   addFuel(bo, 28, 14, B.yaw, g); addFuel(bo, 28, 24, B.yaw, g);
   addBarrels(bo, -14, -26, g); addBarrels(bo, 16, -28, g); addBarrels(bo, -30, 26, g);
   addSandbags(bo, -10, -30, B.yaw, 6); addSandbags(bo, 10, -30, B.yaw, 6);
-  addFlag(bo, -6, -36, varrakanTex); addFlag(bo, 6, -36, varrakanTex);
+  addFlag(bo, -6, -36, enemyTex); addFlag(bo, 6, -36, enemyTex);
   for (let i = 0; i < 7; i++) { const p = local(bo, rand(-30, 30), rand(-30, 5)); spawnSoldier(p.x, p.z, g); }
   for (const sx of [-6, 6]) { const p = local(bo, sx, -70); spawnSoldier(p.x, p.z, g); }   // guards on the ramp road
   const t1 = local(bo, -14, -14), t2 = local(bo, 14, -6);
@@ -1935,7 +2139,7 @@ function updatePlayer(dt) {
     P.deepT += dt;
     if (P.deepT > 0.6) {
       P.deepT = 0; splash(P.x, P.y + 1, P.z, 1.4);
-      callout("SPLASH! THE LAV CAN'T SWIM", '#7fd4ff');
+      callout(`SPLASH! THE ${PT.name.toUpperCase()} CAN'T SWIM`, '#7fd4ff');
       P.x = P.safe.x; P.z = P.safe.z; P.yaw = P.safe.yaw; P.speed = 0; P.y = groundAt(P.x, P.z); cam.pos.set(0, 0, 0);
       damagePlayer(8, P.x, P.z);
     }
@@ -1968,7 +2172,7 @@ function updatePlayer(dt) {
 }
 function tooDeep() {
   callout('TOO DEEP! FIND ANOTHER WAY ACROSS', '#7fd4ff'); SFX.thud();
-  if (!game.flags.deepMsg) { game.flags.deepMsg = true; radio('COMMAND', "Whoa, too deep! The LAV 6 can't swim. Take the bridge, find the ford, or knock something tall across the water."); }
+  if (!game.flags.deepMsg) { game.flags.deepMsg = true; radio('COMMAND', `Whoa, too deep! The ${PT.name} can't swim. Take the bridge, find the ford, or knock something tall across the water.`); }
 }
 function splash(x, y, z, size = 1) {
   for (let i = 0; i < 14 * size; i++) part('glow', x + rand(-1.5, 1.5) * size, y, z + rand(-1.5, 1.5) * size, rand(-4, 4) * size, rand(6, 14) * size, rand(-4, 4) * size, rand(0.7, 1.1), 0.6 * size, 0.2, pickR([0xffffff, 0xd8f0ff, 0x9fd4ea]), 14, 0, 0.9);
@@ -2116,7 +2320,7 @@ function damageEnemy(e, dmg, fx, fz, mg = false) {
     else if (zone === 'front' && game.t - e.msgT > 3) { e.msgT = game.t; callout('BOUNCED! HIT THE GLOWING BACK!', '#ff8a5c'); SFX.ping(); if (!game.flags.armourTip) { game.flags.armourTip = true; radio('COMMAND', "Tank armour is super thick at the front. Get round the side or, better, the back, where the engine glows orange. Your LAV is faster than they are!"); } }
   }
   e.hp -= dmg; e.flashT = 0.12;
-  if (e.kind === 'rival' && !game.flags.rivalHalf && e.hp < e.maxHp * 0.5) { game.flags.rivalHalf = true; radio('RIVAL', `Lucky shot! My Scorpion King has plenty more armour, ${esc(game.callsign)}!`, esc(game.rival)); }
+  if (e.kind === 'rival' && !game.flags.rivalHalf && e.hp < e.maxHp * 0.5) { game.flags.rivalHalf = true; radio('RIVAL', MIS.L.rivalHalf(esc(game.callsign)), esc(game.rival)); }
   if (e.hp <= 0) killVehicle(e, fx, fz);
 }
 function knockSoldier(e, fx, fz, reward) {
@@ -2149,7 +2353,7 @@ function killVehicle(e, fx, fz) {
   const n = { tech: 2, transport: 1, tank: 3, rival: 3 }[e.kind] || 1;
   for (let i = 0; i < n; i++) { const s = spawnSoldier(e.x + rand(-2.5, 2.5), e.z + rand(-2.5, 2.5), -1); knockSoldier(s, e.x, e.z, false); s.t = 0.6; }
   if (e.kind === 'tech' && e.m.gunner) e.m.gunner.g.visible = false;
-  if (e.kind === 'rival') { radio('RIVAL', `My beautiful Scorpion King! Fine, keep your silly desert. I'll see you in Frostmark, ${esc(game.callsign)}, with a much bigger tank.`, esc(game.rival)); radio('COMMAND', `You beat ${esc(game.rival)}! Now finish the job at Fort Scorpion.`); }
+  if (e.kind === 'rival') { game.flags.rivalDown = true; radio('RIVAL', MIS.L.rivalDead(esc(game.callsign)), esc(game.rival)); radio('COMMAND', `You beat ${esc(game.rival)}! Now finish the job at ${MIS.fortName}.`); }
   if (!game.flags.firstKill) { game.flags.firstKill = true; radio('COMMAND', 'Nice shot! The crews always bail out and run for it. No hard feelings.'); }
 }
 function damageStruct(s, dmg, fx, fz) {
@@ -2157,7 +2361,7 @@ function damageStruct(s, dmg, fx, fz) {
   alertGroup(s.grp);
   s.hp -= dmg; s.flashT = 0.12;
   if (s === bunker) {
-    if (!game.flags.bunkerHalf && s.hp < s.maxHp * 0.5) { game.flags.bunkerHalf = true; radio('VANE', 'Stop shooting my bunker! It has a hot tub in it!', 'GENERAL-KING VANE'); }
+    if (!game.flags.bunkerHalf && s.hp < s.maxHp * 0.5) { game.flags.bunkerHalf = true; radio('VANE', MIS.L.bunkerHalf, MIS.villain); }
   }
   if (s.kind === 'statue' && s.hp > 0 && !game.flags.cracked) { game.flags.cracked = true; callout('CRACKED! ONE MORE!', '#ffd25a'); }
   if (s.hp <= 0) destroyStruct(s, fx, fz);
@@ -2191,7 +2395,7 @@ function destroyStruct(s, fx, fz) {
     const t = s.top, tx = s.x + fwdX(t.fall) * t.len, tz = s.z + fwdZ(t.fall) * t.len;
     s.hTip = heightAt(tx, tz); s.finalA = Math.PI / 2 + Math.atan2(heightAt(s.x, s.z) - s.hTip, t.len) - (s.kind === 'mast' ? Math.atan2(1.25, t.len) : 0);
     explosion(s.x, s.y + 2, s.z, 0.9); SFX.crunch();
-    if (s.kind === 'statue') radio('VANE', 'MY STATUE! Do you know how much bronze that was?!', 'GENERAL-KING VANE');
+    if (s.kind === 'statue') radio('VANE', MIS.L.statueDead, MIS.villain);
   } else if (s.kind === 'ruin') {
     removeCols(s); s.fallT = 0; explosion(s.x, s.y + 6, s.z, 1.1);
   }
@@ -2203,7 +2407,7 @@ function crushTent(s) {
 function triggerBaseAlarm() {
   game.alarm = true; game.transportT = 4; game.alarmT = game.t;
   for (const e of enemies) if (e.alive && e.grp === 99 && (e.state === 'idle' || e.state === 'parked')) { e.state = 'alert'; }
-  radio('VANE', `You dare roll into MY desert? Guards! Trucks! Everybody! Squash that little maple-leaf car!`, 'GENERAL-KING VANE');
+  radio('VANE', MIS.L.alarm, MIS.villain);
 }
 
 function enemyFire(e, from, dmg, spread) {
@@ -2708,7 +2912,7 @@ function landToppler(s) {
   cam.shake = Math.max(cam.shake, clamp(1.4 - Math.hypot(s.x - P.x, s.z - P.z) / 150, 0.2, 1)); SFX.boom(Math.hypot(s.x - P.x, s.z - P.z), true);
   callout('NEW BRIDGE!', '#7dff9a');
   if (s.kind === 'mast') radio('COMMAND', 'Timber! That old radio mast makes a fine bridge. Drive across, nice and straight.');
-  else radio('COMMAND', `Ha! General-King Vane just became a bridge. Drive right over his belly, ${esc(game.callsign)}.`);
+  else radio('COMMAND', MIS.L.statueBridge(esc(game.callsign)));
 }
 function landRuin(s) {
   const r = s.ruin; s.obj.visible = false;
@@ -2728,7 +2932,7 @@ function captureDepot(s) {
   floater(add > 1 ? 'FULLY REPAIRED' : 'CHECKPOINT', s.x, s.y + 4, s.z, '#7dff9a');
   if (!game.flags.depot) { game.flags.depot = true; radio('COMMAND', "Supply depot secured! You're patched up, and if you get knocked out you'll restart right here."); }
   // checkpoint: bank the coins so far and remember the depot, even if the game gets closed
-  game.total += game.coins - game.banked; game.banked = game.coins; store.set('coins', game.total); store.set('resume', { m: 'm1', depot: s.depot.idx });
+  game.total += game.coins - game.banked; game.banked = game.coins; store.set('coins', game.total); store.set('resume', { m: MIS.id, depot: s.depot.idx });
 }
 function respawnAtDepot() {
   const d = game.depot; if (!d) { startMission(); return; }
@@ -2740,7 +2944,7 @@ function respawnAtDepot() {
   Object.assign(P, { x: d.spawn.x, z: d.spawn.z, yaw: d.spawn.yaw, tYaw: d.spawn.yaw, aimPitch: 0, speed: 0, hp: P.maxHp, alive: true, reload: 0, shield: CONFIG.respawnShield, pitch: 0, roll: 0, kick: 0 });
   P.y = groundAt(P.x, P.z); P.safe = { x: P.x, z: P.z, yaw: P.yaw }; cam.pos.set(0, 0, 0); game.respawns++;
   objMark.classList.remove('hidden'); game.state = 'play'; setTouchUI(isTouch);
-  radio('COMMAND', `Spare LAV ready at the supply depot, ${esc(game.callsign)}. Back into it!`);
+  radio('COMMAND', `Spare ${PT.name} ready at the supply depot, ${esc(game.callsign)}. Back into it!`);
   AP.ri = nearestRoadIndex(P.x, P.z); AP.passedGate = false;
 }
 function winSequence() {
@@ -2749,8 +2953,8 @@ function winSequence() {
   for (let i = 0; i < 6; i++) setTimeout(() => explosion(B.x + rand(-7, 7), B.y + rand(2, 6), B.z + rand(-5, 5), i === 5 ? 2.4 : 1.5), i * 260);
   B.collapseT = 0; B.burnT = 60;
   B.obj.traverse(o => { if (o.isMesh && o.material === M.concrete) o.material = M.concreteD; });
-  radio('COMMAND', `Fort Scorpion is rubble! Outstanding driving, ${esc(game.callsign)}.`);
-  setTimeout(() => radio('RIVAL', `Lucky shot, ${esc(game.callsign)}. Next time you see me, it'll be tank against tank.`, esc(game.rival)), 1800);
+  radio('COMMAND', MIS.L.win(esc(game.callsign)));
+  if (!game.flags.rivalDown) setTimeout(() => radio('RIVAL', MIS.L.winRival(esc(game.callsign)), esc(game.rival)), 1800);
   objMark.classList.add('hidden');
   if (document.pointerLockElement) document.exitPointerLock();
 }
@@ -2781,6 +2985,60 @@ function titleCamera(dt) {
   camera.lookAt(P.x, P.y + 1.6, P.z);
   // in the Garage on a wide screen, slide the tank over to the right so the menu doesn't hide it
   if (!$('garage').classList.contains('hidden') && innerWidth > 900) { _v.set(1, 0, 0).applyQuaternion(camera.quaternion); camera.lookAt(P.x - _v.x * 6.5, P.y + 1.6, P.z - _v.z * 6.5); }
+}
+// falling snow: a box of flakes that always surrounds the camera
+const snowFx = (() => {
+  const N = 2600, B = 70, H = 46, pos = new Float32Array(N * 3), sp = new Float32Array(N);
+  for (let i = 0; i < N; i++) { pos[i * 3] = (Math.random() * 2 - 1) * B; pos[i * 3 + 1] = Math.random() * H; pos[i * 3 + 2] = (Math.random() * 2 - 1) * B; sp[i] = 1.3 + Math.random() * 1.7; }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  const m = new THREE.PointsMaterial({ color: 0xffffff, size: 0.34, map: glowTex, transparent: true, depthWrite: false, opacity: 0.95 });
+  const pts = new THREE.Points(g, m); pts.frustumCulled = false; pts.visible = false; pts.renderOrder = 2; scene.add(pts);
+  return { pts, pos, sp, N, B, H };
+})();
+function updateSnow(dt) {
+  const S = snowFx; if (!S.pts.visible) return;
+  const cx = camera.position.x, cy = camera.position.y - 12, cz = camera.position.z, t = performance.now() / 1000, p = S.pos, B = S.B, B2 = B * 2;
+  for (let i = 0; i < S.N; i++) {
+    const k = i * 3;
+    p[k + 1] -= S.sp[i] * dt; p[k] += (Math.sin(t * 0.7 + i) * 0.5 + 0.7) * dt;   // drifting on a light breeze
+    if (p[k + 1] < cy) p[k + 1] += S.H; else if (p[k + 1] > cy + S.H) p[k + 1] -= S.H;
+    const dx = p[k] - cx; if (dx > B) p[k] -= B2; else if (dx < -B) p[k] += B2;
+    const dz = p[k + 2] - cz; if (dz > B) p[k + 2] -= B2; else if (dz < -B) p[k + 2] += B2;
+  }
+  S.pts.geometry.attributes.position.needsUpdate = true;
+}
+const M_ORIG = {};
+function applyTheme() {
+  const T = THEME;
+  for (const k in M) if (M[k] && M[k].color && !(k in M_ORIG)) M_ORIG[k] = M[k].color.getHex();
+  for (const k in M_ORIG) M[k].color.setHex(k in T.mats ? T.mats[k] : M_ORIG[k]);
+  scene.fog.color.setHex(T.fog); scene.background.setHex(T.fog); paintSky(T.skyTop, T.skyHor);
+  hemi.color.setHex(T.hemiSky); hemi.groundColor.setHex(T.hemiGround); hemi.intensity = T.hemiI;
+  sun.color.setHex(T.sunC); sun.intensity = T.sunI; sunSprite.material.color.setHex(T.sunSprite);
+  enemyTex = T.tex === 'frost' ? frostTex : varrakanTex; flagMatV.map = enemyTex; flagMatV.needsUpdate = true;
+  const G = T.snow ? PROP_ARCTIC : PROP_GEO;
+  for (const k of ['shrub', 'rock', 'boulder', 'tree', 'palm']) POOLS[k].mesh.geometry = G[k];
+  snowFx.pts.visible = T.snow; snowFx.pts.geometry.setDrawRange(0, settings.gfx === 'high' ? snowFx.N : snowFx.N / 2);
+  VNAME.rival = MIS.rivalTank;
+}
+// swap the whole world for another mission's: new seed, new look, new army
+async function loadMission(id) {
+  const fill = $('loadFill'), txt = $('loadTxt'), tick = () => new Promise(r => setTimeout(r, 0));
+  game.state = 'loading'; show('loading'); hud.classList.add('hidden'); touchLayer.classList.add('hidden'); SFX.engine(0, 0, false);
+  MIS = MISSIONS[id]; THEME = THEMES[MIS.world];
+  txt.textContent = 'DRAWING UP THE BATTLE PLAN…'; fill.style.width = '5%'; await tick();
+  clearMission(); decks.length = 0;
+  for (const c of [...chunks.values()]) unloadChunk(c); chunkData.clear(); crushedList.length = 0;
+  applyTheme();
+  buildWorldData(MIS.seed); fill.style.width = '10%'; await tick();
+  txt.textContent = 'FILLING THE RIVER…'; buildWorldMeshes(); await tick();
+  txt.textContent = 'DRAWING THE MAP…'; paintMap(); fill.style.width = '35%'; await tick();
+  txt.textContent = 'PLACING THE ENEMY…'; buildMission(); fill.style.width = '45%'; await tick();
+  lav.root.position.set(P.x, P.y, P.z); lav.root.rotation.set(0, P.yaw, 0);
+  txt.textContent = MIS.loadTxt;
+  let left = 1, n = 0; while (left > 0) { left = updateChunks(P.x, P.z, 6); n += 6; fill.style.width = Math.min(98, 45 + n * 0.6) + '%'; await tick(); }
+  updatePlayer(0.016); P.y = heightAt(P.x, P.z);
+  store.set('lastMission', MIS.id); syncTitle();
 }
 function placeSky() {
   sky.position.copy(camera.position);
@@ -2831,12 +3089,12 @@ function updateHud(dt) {
   reloadRing.setAttribute('stroke-dashoffset', (163.4 * (P.reload / PT.reload)).toFixed(1));
   reloadRing.setAttribute('stroke', P.reload > 0 ? '#ffb070' : (aim.lock ? '#ffd25a' : '#fff'));
   $('crossLines').setAttribute('stroke', aim.lock ? '#ffd25a' : '#fff');
-  const lt = aim.lock ? (aim.lock.kind === 'bunker' ? 'COMMAND BUNKER' : aim.lock.kind === 'tech' ? 'TRUCK' : aim.lock.kind === 'transport' ? 'TRANSPORT' : aim.lock.kind === 'soldier' ? 'SOLDIER' : aim.lock.kind === 'tower' ? 'WATCHTOWER' : aim.lock.kind === 'fuel' ? 'FUEL TANK' : aim.lock.kind === 'gate' ? 'BARRIER' : aim.lock.kind === 'barrels' ? 'EXPLOSIVE BARRELS' : aim.lock.kind === 'mast' ? 'OLD RADIO MAST' : aim.lock.kind === 'statue' ? 'STATUE OF VANE' : aim.lock.kind === 'ruin' ? 'CRUMBLY OLD TOWER' : aim.lock.kind === 'fortgate' ? 'FORT GATE' : aim.lock.kind === 'tank' ? 'ENEMY TANK · HIT THE BACK' : aim.lock.kind === 'rival' ? `${game.rival} · HIT THE BACK` : aim.lock.kind === 'heli' ? 'GUNSHIP' : aim.lock.kind === 'pillbox' ? 'PILLBOX' : 'TARGET') : '';
+  const lt = aim.lock ? (aim.lock.kind === 'bunker' ? 'COMMAND BUNKER' : aim.lock.kind === 'tech' ? 'TRUCK' : aim.lock.kind === 'transport' ? 'TRANSPORT' : aim.lock.kind === 'soldier' ? 'SOLDIER' : aim.lock.kind === 'tower' ? 'WATCHTOWER' : aim.lock.kind === 'fuel' ? 'FUEL TANK' : aim.lock.kind === 'gate' ? 'BARRIER' : aim.lock.kind === 'barrels' ? 'EXPLOSIVE BARRELS' : aim.lock.kind === 'mast' ? 'OLD RADIO MAST' : aim.lock.kind === 'statue' ? MIS.statue : aim.lock.kind === 'ruin' ? 'CRUMBLY OLD TOWER' : aim.lock.kind === 'fortgate' ? 'FORT GATE' : aim.lock.kind === 'tank' ? 'ENEMY TANK · HIT THE BACK' : aim.lock.kind === 'rival' ? `${game.rival} · HIT THE BACK` : aim.lock.kind === 'heli' ? 'GUNSHIP' : aim.lock.kind === 'pillbox' ? 'PILLBOX' : 'TARGET') : '';
   if (lockTxt.textContent !== lt) lockTxt.textContent = lt;
   const B = bunker;
   if (B && B.alive) {
     const d = Math.hypot(B.x - P.x, B.z - P.z);
-    $('dist').textContent = 'FORT SCORPION · ' + fmtDist(d);
+    $('dist').textContent = MIS.fort + ' · ' + fmtDist(d);
     // project a point in the bunker's direction (but no further than the camera can see)
     _c.set(B.x - camera.position.x, B.y + 11 - camera.position.y, B.z - camera.position.z); const l = _c.length(); if (l > 700) _c.multiplyScalar(700 / l); _c.add(camera.position);
     _v.copy(_c).applyMatrix4(camera.matrixWorldInverse); const behind = _v.z > 0;
@@ -2845,7 +3103,7 @@ function updateHud(dt) {
     if (behind) { sx = innerWidth - sx; sy = innerHeight - 60; }
     const m = 46; sx = clamp(sx, m, innerWidth - m); sy = clamp(sy, m + 30, innerHeight - m);
     objMark.style.left = sx + 'px'; objMark.style.top = sy + 'px'; objDist.textContent = fmtDist(d);
-  } else $('dist').textContent = 'FORT SCORPION DESTROYED';
+  } else $('dist').textContent = MIS.fort + ' DESTROYED';
   if (calloutT > 0) { calloutT -= dt; if (calloutT <= 0) $('callout').style.opacity = 0; }
   vigT = Math.max(0, vigT - dt * 1.6); const lowPulse = P.alive && P.hp < P.maxHp * 0.25 ? 0.25 + Math.sin(game.t * 6) * 0.12 : 0;
   $('vig').style.opacity = Math.max(vigT, lowPulse).toFixed(2);
@@ -2856,7 +3114,7 @@ function updateHud(dt) {
   $('heatFill').style.background = P.over ? '#ff3a2a' : '';
   const R = game.rivalTank, bossOn = !!(R && R.alive && game.state === 'play');
   $('boss').classList.toggle('hidden', !bossOn);
-  if (bossOn) { $('bossName').textContent = `${game.rival} · SCORPION KING`; $('bossFill').style.width = (R.hp / R.maxHp * 100).toFixed(1) + '%'; }
+  if (bossOn) { $('bossName').textContent = `${game.rival} · ${MIS.rivalTank}`; $('bossFill').style.width = (R.hp / R.maxHp * 100).toFixed(1) + '%'; }
   const sm = clamp(P.smokeCd / CONFIG.smoke.cooldown, 0, 1), ai = clamp((air.cd > 0 ? air.cd : 0) / CONFIG.air.cooldown, 0, 1) || (air.active ? 1 : 0);
   $('abSmoke').classList.toggle('wait', sm > 0); $('abSmoke').querySelector('.cd').style.transform = `scaleX(${1 - sm})`;
   $('abAir').classList.toggle('wait', ai > 0); $('abAir').querySelector('.cd').style.transform = `scaleX(${1 - ai})`;
@@ -2922,11 +3180,11 @@ function drawBigMap() {
   for (const p of pickups) if (p.alive) { c.fillStyle = '#1fbf52'; c.fillRect(tx(p.x) - 6, tx(p.z) - 2, 12, 4); c.fillRect(tx(p.x) - 2, tx(p.z) - 6, 4, 12); }
   for (const s of structures) {
     if (s.kind === 'depot') flagIcon(c, tx(s.x), tx(s.z), 1.1, s.captured);
-    if ((s.kind === 'mast' || s.kind === 'statue') && s.alive) { c.fillStyle = '#e8d9b0'; c.fillRect(tx(s.x) - 4, tx(s.z) - 4, 8, 8); label(s.kind === 'mast' ? 'OLD MAST' : 'VANE STATUE', tx(s.x), tx(s.z) + 18); }
+    if ((s.kind === 'mast' || s.kind === 'statue') && s.alive) { c.fillStyle = '#e8d9b0'; c.fillRect(tx(s.x) - 4, tx(s.z) - 4, 8, 8); label(s.kind === 'mast' ? 'OLD MAST' : MIS.statue, tx(s.x), tx(s.z) + 18); }
     if (s.kind === 'ruin' && s.alive) { c.fillStyle = '#c99b62'; c.fillRect(tx(s.x) - 3, tx(s.z) - 3, 6, 6); }
   }
   label('FORD', tx(WD.ford.x), tx(WD.ford.z) - 10, '#bff0ff'); label('BRIDGE', tx((WD.bridge.ax + WD.bridge.bx) / 2) + 30, tx((WD.bridge.az + WD.bridge.bz) / 2) + 4);
-  label('SCORPION ROCK', tx(WD.base.x), tx(WD.base.z) + 40);
+  label(MIS.rock, tx(WD.base.x), tx(WD.base.z) + 40);
   if (bunker) star(c, tx(bunker.x), tx(bunker.z), 15, bunker.alive ? '#ffd25a' : '#777');
   c.save(); c.translate(tx(P.x), tx(P.z)); c.rotate(-P.yaw); c.fillStyle = '#fff'; c.strokeStyle = '#111'; c.lineWidth = 2.5;
   c.beginPath(); c.moveTo(0, -14); c.lineTo(10, 11); c.lineTo(0, 6); c.lineTo(-10, 11); c.closePath(); c.fill(); c.stroke(); c.restore();
@@ -3021,9 +3279,19 @@ if (SKY_CALLSIGN) { $('skyLink').classList.remove('hidden'); $('skyLink').textCo
 $('keysInfo').innerHTML = isTouch
   ? 'Left thumb: push where you want to drive · Right thumb: drag to aim · FIRE to shoot'
   : '<kbd>W</kbd><kbd>S</kbd> drive · <kbd>A</kbd><kbd>D</kbd> steer · mouse aims (click to grab it) · click or <kbd>Space</kbd> fires · <kbd>F</kbd> or right-click machine gun · <kbd>G</kbd> smoke · <kbd>R</kbd> air strike · <kbd>M</kbd> map · <kbd>Esc</kbd> pause';
+function bestFor(id) { const p = store.get('progress', {}); return p[id] || (id === 'm1' ? store.get('best', null) : null); }
 function refreshBest() {
-  const r = store.get('resume', null), cb = $('continueBtn'); cb.classList.toggle('hidden', !r); if (r) cb.textContent = `CONTINUE FROM SUPPLY DEPOT ${r.depot + 1}`;
-  const b = (store.get('progress', {}).m1) || store.get('best', null); $('bestLine').textContent = (b ? `Best: ${'★'.repeat(b.stars)}${'☆'.repeat(3 - b.stars)} · ` : '') + `Coins saved: 🪙 ${game.total}`; }
+  const r = store.get('resume', null), cb = $('continueBtn'); cb.classList.toggle('hidden', !r); if (r) cb.textContent = `CONTINUE MISSION ${MISSIONS[r.m || 'm1'].n} · SUPPLY DEPOT ${r.depot + 1}`;
+  const b = bestFor(MIS.id); $('bestLine').textContent = (b ? `Best: ${'★'.repeat(b.stars)}${'☆'.repeat(3 - b.stars)} · ` : '') + `Coins saved: 🪙 ${game.total}`; }
+function syncTitle() {
+  $('titleSub').textContent = `${MIS.country} · ${MIS.op}`;
+  $('rivalNote').textContent = MIS.rivalNote;
+  $('titleMission').innerHTML = `<b>MISSION ${MIS.n} · ${MIS.fort}</b><br>${MIS.brief}`;
+  $('mapTitle').textContent = `${MIS.fort} AREA`;
+  $('mapMeta').textContent = `★ ${MIS.fortName} · ▲ enemy camps · + repair crates · ⚑ supply depots · ➤ you`;
+  $('winLogo').innerHTML = `${MIS.fort}<br>DESTROYED!`;
+  refreshBest();
+}
 refreshBest();
 let settingsBack = 'title';
 function syncSettings() {
@@ -3039,7 +3307,7 @@ $('pSettings').onclick = () => { settingsBack = 'pause'; syncSettings(); show('s
 $('closeSettings').onclick = () => show(settingsBack);
 $('deploy').onclick = openCampaign;
 $('openGarage').onclick = () => openGarage('title');
-$('continueBtn').onclick = () => { const r = store.get('resume', null); startMission(r ? { depot: r.depot } : {}); };
+$('continueBtn').onclick = () => { const r = store.get('resume', null); startMission(r ? { mission: r.m || 'm1', depot: r.depot } : {}); };
 $('winGarage').onclick = () => openGarage('win'); $('loseGarage').onclick = () => openGarage('lose');
 $('resume').onclick = resumeGame;
 $('pRestart').onclick = () => startMission();
@@ -3058,20 +3326,21 @@ function openGarage(back) {
   garageBack = back || 'title'; gView = GS.sel; game.state = game.state === 'play' ? 'play' : 'title';
   hud.classList.add('hidden'); touchLayer.classList.add('hidden'); renderGarage(); show('garage');
 }
+function curWorld() { return garageBack === 'campaign' && cSel ? cSel : MIS.world; }
 function renderGarage() {
-  $('gCoins').textContent = `🪙 ${game.total}`;
+  $('gCoins').textContent = `🪙 ${game.total}`; const cw = curWorld();
   $('tankList').innerHTML = Object.entries(TANKS).map(([id, T]) => {
-    const own = GS.owned.includes(id), sub = T.locked ? 'LOCKED' : own ? `Desert ${stars(T.terrain.desert)}` : `🪙 ${T.price}`;
+    const own = GS.owned.includes(id), sub = T.locked ? 'LOCKED' : own ? `${TERR_NAME[cw]} ${stars(T.terrain[cw])}` : `🪙 ${T.price}`;
     return `<button class="tcard ${id === gView ? 'on' : ''} ${id === GS.sel ? 'sel' : ''} ${T.locked ? 'lock' : ''}" data-t="${id}">${T.name}<small>${sub}</small></button>`;
   }).join('');
   const T = TANKS[gView], d = $('tDetail');
   if (T.locked) { d.innerHTML = `<h3>${T.name}</h3><p>${T.blurb}</p>`; setPlayerModel(GS.sel); return; }
   setPlayerModel(gView);
-  const st = statsFor(gView), own = GS.owned.includes(gView);
+  const st = statsFor(gView, cw), own = GS.owned.includes(gView);
   const bar = (label, v, txt) => `<div class="sRow"><span>${label}</span><div class="sBar"><i style="width:${clamp(v, 0.05, 1) * 100}%"></i></div><span>${txt}</span></div>`;
   let h = `<h3>${T.name}</h3><p>${T.blurb}</p>` +
     bar('Armour', st.hp / 300, st.hp) + bar('Firepower', st.damage / 130, st.damage) + bar('Speed', (T.speed * (1 + 0.07 * upOf(gView).engine)) / 25, Math.round(T.speed * (1 + 0.07 * upOf(gView).engine) * 3.6) + ' km/h') + bar('Reload', (2.2 - st.reload) / 1.6, st.reload.toFixed(2) + ' s') +
-    `<div class="terr">${['desert', 'arctic', 'jungle', 'city'].map(k => `<div class="${k === 'desert' ? 'here' : ''}">${k.toUpperCase()}<b>${stars(T.terrain[k])}</b></div>`).join('')}</div>` +
+    `<div class="terr">${['desert', 'arctic', 'jungle', 'city'].map(k => `<div class="${k === cw ? 'here' : ''}">${k.toUpperCase()}<b>${stars(T.terrain[k])}</b></div>`).join('')}</div>` +
     `<p style="font-size:12px;color:#c9b393">Fewer stars on a world's ground means a slower, clumsier tank there.${T.swim ? ' <b style="color:#7fd4ff">Swims across rivers!</b>' : ''}${T.pivot ? ' Tracks let it spin on the spot.' : ''}</p>`;
   if (!own) {
     const short = T.price - game.total;
@@ -3091,48 +3360,60 @@ $('garage').addEventListener('click', e => {
   if (b.dataset.paint) { const k = b.dataset.paint, p = PAINTS[k]; if (!GS.paints.includes(k)) { if (game.total < p.price) return; game.total -= p.price; GS.paints.push(k); store.set('coins', game.total); SFX.init(); SFX.coin(); } GS.paint[gView] = k; saveGarage(); renderGarage(); return; }
   if (b.dataset.use) { GS.sel = b.dataset.use; saveGarage(); SFX.init(); SFX.coin(); renderGarage(); return; }
 });
-$('gDone').onclick = () => { setPlayerModel(GS.sel); PT = statsFor(GS.sel); if (garageBack === 'campaign') openCampaign(); else { refreshBest(); show(garageBack === 'title' ? 'title' : garageBack); } };
+$('gDone').onclick = () => { setPlayerModel(GS.sel); PT = statsFor(GS.sel, MIS.world); if (garageBack === 'campaign') openCampaign(); else { refreshBest(); show(garageBack === 'title' ? 'title' : garageBack); } };
 
 /* ---------- the campaign map ---------- */
 const WORLDS = [
-  { id: 'desert', name: 'VARRAKAN DOMINION', boss: 'General-King Vane', col: 'linear-gradient(160deg,#f3c47c,#c9813e)', open: true },
-  { id: 'arctic', name: 'FROSTMARK DIRECTORATE', boss: 'The Director', col: 'linear-gradient(160deg,#e6f6ff,#8ec4dc)', need: 'arctic' },
+  { id: 'desert', mission: 'm1', name: 'VARRAKAN DOMINION', boss: 'General-King Vane', col: 'linear-gradient(160deg,#f3c47c,#c9813e)', open: true },
+  { id: 'arctic', mission: 'm2', name: 'FROSTMARK DIRECTORATE', boss: 'The Director', col: 'linear-gradient(160deg,#e6f6ff,#8ec4dc)', need: 'arctic', open: true },
   { id: 'jungle', name: 'OBSIDIAN REPUBLIC', boss: 'Supreme Chairman Mork', col: 'linear-gradient(160deg,#9bd27a,#3f7a34)', need: 'jungle' },
   { id: 'city', name: 'THE AXIS OF BAD IDEAS', boss: 'All three dictators', col: 'linear-gradient(160deg,#c9bfe0,#6f6390)', need: 'city' },
 ];
-let cSel = 'desert';
-function openCampaign() { game.state = 'title'; renderCampaign(); show('campaign'); setPlayerModel(GS.sel); }
+let cSel = null;
+function openCampaign() { game.state = 'title'; cSel = cSel || MIS.world; renderCampaign(); show('campaign'); setPlayerModel(GS.sel); }
 function renderCampaign() {
   $('cCoins').textContent = `🪙 ${game.total}`;
-  const prog = store.get('progress', {}), best = prog.m1 || store.get('best', null);
-  $('worlds').innerHTML = WORLDS.map((w, i) => `<button class="world ${w.id === cSel ? 'on' : ''} ${w.open ? '' : 'locked'}" data-w="${w.id}" style="background:${w.col}">${i + 1}. ${w.name}<small>${w.boss}</small>${w.open ? `<small>${best ? stars(best.stars) : 'NEW!'}</small>` : '<span class="lk">🔒</span>'}</button>`).join('');
-  const w = WORLDS.find(x => x.id === cSel), T = TANKS[GS.sel];
+  $('worlds').innerHTML = WORLDS.map((w, i) => { const best = w.mission && bestFor(w.mission); return `<button class="world ${w.id === cSel ? 'on' : ''} ${w.open ? '' : 'locked'}" data-w="${w.id}" style="background:${w.col}">${i + 1}. ${w.name}<small>${w.boss}</small>${w.open ? `<small>${best ? stars(best.stars) : 'NEW!'}</small>` : '<span class="lk">🔒</span>'}</button>`; }).join('');
+  const w = WORLDS.find(x => x.id === cSel), T = TANKS[GS.sel], tn = TERR_NAME[w.id];
+  const good = Object.keys(TANKS).filter(id => GS.owned.includes(id) && !TANKS[id].locked && TANKS[id].terrain[w.id] >= 2);
   let h;
   if (w.open) {
-    const st = T.terrain.desert, r = store.get('resume', null);
-    h = `<h3>MISSION 1 · FORT SCORPION</h3>General-King Vane is dug in at Fort Scorpion. Get over the river, up Scorpion Rock, and destroy his command bunker. Any route you like.
-      <div style="margin-top:8px">Your tank: <b>${T.name}</b> · Desert <b style="color:var(--gold)">${stars(st)}</b></div>
-      ${st === 1 ? `<div class="warnBox">The ${T.name} isn't built for sand, so it'll be slow here. A tank with more Desert stars would do better.</div>` : ''}
-      <button class="big" id="cDeploy">DEPLOY</button>${r ? `<button class="ghost" id="cResume">CONTINUE FROM SUPPLY DEPOT ${r.depot + 1}</button>` : ''}`;
+    const Mi = MISSIONS[w.mission], st = T.terrain[w.id], r = store.get('resume', null), rOk = r && (r.m || 'm1') === Mi.id, fit = !w.need || st >= 2;
+    h = `<h3>MISSION ${Mi.n} · ${Mi.fort}</h3>${Mi.brief}
+      <div style="margin-top:8px">Your tank: <b>${T.name}</b> · ${tn} <b style="color:var(--gold)">${stars(st)}</b></div>`;
+    if (fit) {
+      if (st === 1) h += `<div class="warnBox">${Mi.L.noTank(T.name)} It'll be slow here. A tank with more ${tn} stars would do better.</div>`;
+      h += `<button class="big" id="cDeploy">DEPLOY</button>${rOk ? `<button class="ghost" id="cResume">CONTINUE FROM SUPPLY DEPOT ${r.depot + 1}</button>` : ''}`;
+    } else {
+      h += `<div class="warnBox">${Mi.L.noTank(T.name)} You need a tank with <b>${tn} ★★</b> or better.</div>`;
+      h += good.length ? good.map(id => `<button class="big" data-usew="${id}">USE THE ${TANKS[id].name.toUpperCase()}</button>`).join('') : `<button class="big" id="cShop">GO TO THE GARAGE</button><div class="meta">The Viking and the Leopard can both handle snow.</div>`;
+    }
   } else {
-    const ok = Object.keys(TANKS).filter(id => GS.owned.includes(id) && !TANKS[id].locked && TANKS[id].terrain[w.need] >= 2);
     h = `<h3>${w.name}</h3>This world opens in a later update. ${w.boss} is getting ready for you.
-      <div style="margin-top:8px">You'll need a tank with <b>${w.need[0].toUpperCase() + w.need.slice(1)} ★★</b> or better. ${ok.length ? `You already have one: <b>${ok.map(i => TANKS[i].name).join(', ')}</b>.` : 'Check the Garage!'}</div>`;
+      <div style="margin-top:8px">You'll need a tank with <b>${tn} ★★</b> or better. ${good.length ? `You already have one: <b>${good.map(i => TANKS[i].name).join(', ')}</b>.` : 'Check the Garage!'}</div>`;
   }
   $('brief').innerHTML = h;
 }
 $('campaign').addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return;
   if (b.dataset.w) { cSel = b.dataset.w; renderCampaign(); return; }
-  if (b.id === 'cDeploy') startMission();
-  if (b.id === 'cResume') { const r = store.get('resume', null); startMission(r ? { depot: r.depot } : {}); }
+  if (b.dataset.usew) { GS.sel = b.dataset.usew; saveGarage(); setPlayerModel(GS.sel); SFX.init(); SFX.coin(); renderCampaign(); return; }
+  const w = WORLDS.find(x => x.id === cSel);
+  if (b.id === 'cShop') openGarage('campaign');
+  if (b.id === 'cDeploy') startMission({ mission: w.mission });
+  if (b.id === 'cResume') { const r = store.get('resume', null); startMission(r ? { mission: r.m || 'm1', depot: r.depot } : { mission: w.mission }); }
 });
 $('cGarage').onclick = () => openGarage('campaign');
 $('cBack').onclick = () => { refreshBest(); show('title'); };
 
-function startMission(opts = {}) {
+let missionBusy = false;
+async function startMission(opts = {}) {
   SFX.init(); if (opts && opts.type) opts = {};   // (when called straight from a click)
-  PT = statsFor(GS.sel); setPlayerModel(GS.sel);
+  if (missionBusy) return;
+  const mid = opts.mission && MISSIONS[opts.mission] ? opts.mission : MIS.id;
+  if (mid !== MIS.id) { missionBusy = true; try { await loadMission(mid); } finally { missionBusy = false; } }
+  PT = statsFor(GS.sel, MIS.world); setPlayerModel(GS.sel);
+  Object.assign(AP, { ri: 0, stuck: 0, revT: 0, passedGate: false });
   game.callsign = (csIn.value.trim() || heroName()).toUpperCase().slice(0, 16); game.rival = (rvIn.value.trim() || evilName()).toUpperCase().slice(0, 16);
   store.set('callsign', game.callsign); store.set('rival', game.rival);
   game.pilot = (SKY_CALLSIGN || heroName()).toUpperCase().slice(0, 16);
@@ -3145,8 +3426,8 @@ function startMission(opts = {}) {
   const kb = $('kbHint'); kb.classList.toggle('hidden', isTouch); kb.style.opacity = 1; kb.innerHTML = 'Click to grab the mouse · <b>W A S D</b> drive · mouse aims · click fires · <b>F</b> or right-click machine gun · <b>M</b> map';
   setTimeout(() => kb.style.opacity = 0, 9000);
   cam.pos.set(0, 0, 0);
-  radio('COMMAND', `${esc(game.callsign)}, welcome to the Varrakan Dominion. General-King Vane lost his Hive to the air force, so now he's dug in on the ground.`);
-  radio('COMMAND', 'His command bunker is in Fort Scorpion. Follow the gold diamond or the star on your mini-map. Any route you like.');
+  radio('COMMAND', MIS.L.intro(esc(game.callsign)));
+  radio('COMMAND', MIS.L.intro2);
   radio('COMMAND', isTouch ? 'Left thumb: push where you want to go. Right thumb: drag to swing the turret. FIRE when the ring is full, MG for the machine gun.' : 'W and S drive, A and D steer, the mouse swings the turret. Click to fire the cannon; hold F or right-click for the machine gun.');
   game.flags.rivalT = 16;
   if (opts.depot !== undefined) {
@@ -3154,9 +3435,10 @@ function startMission(opts = {}) {
     for (const s of structures) if (s.kind === 'depot' && s.depot.idx <= opts.depot) { s.captured = true; s.flagT = 1; s.obj.userData.flag.position.y = 5.9; }
     const d = WD.depots[opts.depot]; game.depot = d;
     Object.assign(P, { x: d.spawn.x, z: d.spawn.z, yaw: d.spawn.yaw, tYaw: d.spawn.yaw }); P.y = groundAt(P.x, P.z); P.safe = { x: P.x, z: P.z, yaw: P.yaw };
-    updateChunks(P.x, P.z, 999); radioQ.length = 0; radio('COMMAND', `Welcome back, ${esc(game.callsign)}. You're at supply depot ${opts.depot + 1}. Fort Scorpion is waiting.`);
+    updateChunks(P.x, P.z, 999); radioQ.length = 0; radio('COMMAND', MIS.L.resume(esc(game.callsign), opts.depot + 1));
   } else store.set('resume', null);
-  if (PT.stars === 1) radio('COMMAND', `Heads up: the ${PT.name} isn't built for sand. It'll be slow out here.`);
+  if (PT.stars === 1) radio('COMMAND', `Heads up: the ${PT.name} isn't built for ${MIS.ground}. It'll be slow out here.`);
+  store.set('lastMission', MIS.id);
 }
 function toTitle() {
   if (document.pointerLockElement) document.exitPointerLock();
@@ -3175,7 +3457,7 @@ function finishMission(won) {
     const stars = 1 + (P.hp >= P.maxHp * 0.5 ? 1 : 0) + (game.t < CONFIG.starTime ? 1 : 0);
     const earned = game.coins + CONFIG.coins.finish + stars * CONFIG.coins.star;
     game.total += earned - game.banked; game.banked = game.coins; store.set('coins', game.total);
-    const prog = store.get('progress', {}), best = prog.m1 || store.get('best', null); if (!best || stars > best.stars || (stars === best.stars && game.t < best.time)) { prog.m1 = { stars, time: Math.round(game.t) }; store.set('progress', prog); }
+    const prog = store.get('progress', {}), best = bestFor(MIS.id); if (!best || stars > best.stars || (stars === best.stars && game.t < best.time)) { prog[MIS.id] = { stars, time: Math.round(game.t) }; store.set('progress', prog); }
     store.set('resume', null);
     $('winStars').innerHTML = [0, 1, 2].map(i => `<span class="${i < stars ? '' : 'off'}">★</span>`).join('');
     $('winStats').innerHTML = `<span>Time</span><b>${mins}:${secs}</b><span>Enemies defeated</span><b>${game.kills}</b><span>Hits</span><b>${acc}%</b><span>Armour left</span><b>${Math.round(P.hp / P.maxHp * 100)}%</b>${game.respawns ? `<span>Respawns</span><b>${game.respawns}</b>` : ''}<span>Coins this mission</span><b>🪙 ${earned}</b><span>Coins saved</span><b>🪙 ${game.total}</b>`;
@@ -3185,8 +3467,8 @@ function finishMission(won) {
     game.total += game.coins - game.banked; game.banked = game.coins; store.set('coins', game.total);
     const dep = !!game.depot;
     $('loseDepot').classList.toggle('hidden', !dep); $('loseAgain').textContent = dep ? 'RESTART THE WHOLE MISSION' : 'TRY AGAIN'; $('loseAgain').className = dep ? 'ghost' : 'big';
-    $('loseNote').textContent = dep ? "Your crew bailed out safely and hiked back to the supply depot. There's a spare LAV waiting." : "Your crew bailed out safely. The LAV 6 didn't.";
-    $('loseStats').innerHTML = `<span>Time</span><b>${mins}:${secs}</b><span>Enemies defeated</span><b>${game.kills}</b><span>Fort Scorpion</span><b>${fmtDist(Math.hypot(bunker.x - P.x, bunker.z - P.z))} away</b><span>Coins kept</span><b>🪙 ${game.coins}</b>`;
+    $('loseNote').textContent = dep ? `Your crew bailed out safely and hiked back to the supply depot. There's a spare ${PT.name} waiting.` : `Your crew bailed out safely. The ${PT.name} didn't.`;
+    $('loseStats').innerHTML = `<span>Time</span><b>${mins}:${secs}</b><span>Enemies defeated</span><b>${game.kills}</b><span>${MIS.fortName}</span><b>${fmtDist(Math.hypot(bunker.x - P.x, bunker.z - P.z))} away</b><span>Coins kept</span><b>🪙 ${game.coins}</b>`;
     setTimeout(() => (dep ? $('loseDepot') : $('loseAgain')).focus(), 50);
     show('lose');
     if (AUTO && dep) setTimeout(respawnAtDepot, 1500);
@@ -3205,8 +3487,9 @@ function autoDrive() {
     const inside = Math.hypot(P.x - WD.base.x, P.z - WD.base.z) < 40;
     if (inside) { tx = front.x; tz = front.z; stop = Math.hypot(tx - P.x, tz - P.z) < 8; } else { const dg = Math.hypot(gateP.x - P.x, gateP.z - P.z); if (dg > 10 && !AP.passedGate) { tx = gateP.x; tz = gateP.z; } else { AP.passedGate = true; tx = front.x; tz = front.z; } }
   } else {
-    for (let k = 0; k < 30 && AP.ri < WD.road.length - 1; k++) { const p = WD.road[AP.ri]; if (Math.hypot(p.x - P.x, p.z - P.z) < 22) AP.ri++; else break; }
-    const p = WD.road[Math.min(WD.road.length - 1, AP.ri + 2)]; tx = p.x; tz = p.z;
+    const Bg = WD.bridge, nearBr = Math.hypot(P.x - (Bg.ax + Bg.bx) / 2, P.z - (Bg.az + Bg.bz) / 2) < 110;   // follow the road tightly near the bridge
+    for (let k = 0; k < 30 && AP.ri < WD.road.length - 1; k++) { const p = WD.road[AP.ri]; if (Math.hypot(p.x - P.x, p.z - P.z) < (nearBr ? 10 : 22)) AP.ri++; else break; }
+    const p = WD.road[Math.min(WD.road.length - 1, AP.ri + (nearBr ? 1 : 2))]; tx = p.x; tz = p.z;
   }
   const want = yawTo(tx - P.x, tz - P.z), diff = angDiff(want, P.yaw);
   let thr = stop ? 0 : (Math.abs(diff) > 0.7 ? 0.45 : 1), steer = clamp(diff * 2.5, -1, 1);
@@ -3266,20 +3549,20 @@ function update(dt) {
   // mission script
   const F = game.flags;
   if (game.state === 'play') {
-    if (F.rivalT !== undefined && !F.rivalSaid) { F.rivalT -= dt; if (F.rivalT <= 0) { F.rivalSaid = true; radio('RIVAL', `So you're ${esc(game.callsign)}. I command Vane's tanks. Enjoy the desert. I'll be waiting.`, esc(game.rival)); } }
+    if (F.rivalT !== undefined && !F.rivalSaid) { F.rivalT -= dt; if (F.rivalT <= 0) { F.rivalSaid = true; radio('RIVAL', MIS.L.rivalHello(esc(game.callsign)), esc(game.rival)); } }
     for (const o of WD.outposts) if (!F['op' + o.idx] && Math.hypot(o.x - P.x, o.z - P.z) < 230) { F['op' + o.idx] = true; radio('COMMAND', o.idx === 0 ? 'Enemy outpost ahead. Riflemen, a watchtower and a truck. Blast them or drive around: your call.' : 'Checkpoint ahead, with a striped barrier across the road. Smash straight through it, or go around.'); }
-    if (!F.rock && bunker && Math.hypot(bunker.x - P.x, bunker.z - P.z) < 480) { F.rock = true; radio('COMMAND', "Fort Scorpion sits up on a rock. The ramp road goes straight to the main gate, and they'll be waiting. Those crumbly old stone towers at the bottom of the cliff look like they'd fall into a nice ramp..."); }
+    if (!F.rock && bunker && Math.hypot(bunker.x - P.x, bunker.z - P.z) < 480) { F.rock = true; radio('COMMAND', MIS.L.rock); }
     if (!F.base && bunker && Math.hypot(bunker.x - P.x, bunker.z - P.z) < CONFIG.baseAlarm) { F.base = true; alertGroup(99); }
     game.riverCheckT = (game.riverCheckT || 0) - dt;
-    if (!F.river && game.riverCheckT <= 0) { game.riverCheckT = 0.5; if (minRiverDist(P.x, P.z) < 270) { F.river = true; radio('COMMAND', `River ahead, and it's too deep for the LAV. The road bridge is crawling with Vane's men. There's a shallow ford off to the ${WD.ford.west ? 'west' : 'east'}, and I bet you could knock something tall across the water to make your own bridge.`); } }
+    if (!F.river && game.riverCheckT <= 0) { game.riverCheckT = 0.5; if (minRiverDist(P.x, P.z) < 270) { F.river = true; radio('COMMAND', MIS.L.river(PT.swim, WD.ford.west ? 'west' : 'east')); } }
     const st = structures.find(x => x.kind === 'statue');
-    if (!F.statue && st && st.alive && Math.hypot(st.x - P.x, st.z - P.z) < 230) { F.statue = true; radio('VANE', "Admire my magnificent statue, little car! Forty metres of pure ME. Don't you DARE touch it.", 'GENERAL-KING VANE'); }
+    if (!F.statue && st && st.alive && Math.hypot(st.x - P.x, st.z - P.z) < 230) { F.statue = true; radio('VANE', MIS.L.statueSee, MIS.villain); }
     if (F.river && !F.heli1 && bunker && Math.hypot(bunker.x - P.x, bunker.z - P.z) < 860) { F.heli1 = true; const b = WD.bridge; const h = spawnHeli((b.bx + b.ax) / 2 + rand(-200, 200), (b.bz + b.az) / 2 - 320, -2); radio('COMMAND', 'Gunship coming in from the north! Hammer it with the machine gun, or lead it with a shell. Keep moving when it fires rockets.'); callout('GUNSHIP INBOUND!', '#ff8a5c'); }
     if (!F.rivalSpawn && bunker && Math.hypot(bunker.x - P.x, bunker.z - P.z) < 640) {
       F.rivalSpawn = true;
       const i = Math.round(0.9 * (WD.road.length - 1)), p = WD.road[i];
       game.rivalTank = spawnTank(p.x, p.z, yawTo(P.x - p.x, P.z - p.z), -3, true); game.rivalTank.state = 'alert';
-      radio('RIVAL', `${esc(game.callsign)}! Told you I'd be waiting. Meet my Scorpion King. Bet you can't get behind me.`, esc(game.rival));
+      radio('RIVAL', MIS.L.rivalSpawn(esc(game.callsign)), esc(game.rival));
       callout(`${game.rival} IS HERE!`, '#d9b4ff');
     }
     if (game.alarm && !F.heli2 && game.t - (game.alarmT || game.t) > 12) { F.heli2 = true; const B = WD.base, p = local({ x: B.x, z: B.z, yaw: B.yaw }, 0, 30); spawnHeli(p.x, p.z, -2); callout('GUNSHIP LAUNCHING!', '#ff8a5c'); }
@@ -3303,6 +3586,7 @@ function frame(now) {
   else if (game.state === 'title') { titleCamera(dt); updateFx(dt); }
   if (game.state === 'play' || game.state === 'dying' || game.state === 'winning') updateFx(dt * STEPS);
   if (game.state !== 'loading') updateChunks(P.x, P.z, game.state === 'title' ? 4 : 1);
+  if (game.state !== 'loading') { updateSnow(dt); updateFloes(dt); }
   placeSky();
   renderer.render(scene, camera);
 }
@@ -3310,19 +3594,11 @@ function frame(now) {
 /* =========================================================
    BOOT
    ========================================================= */
-window.LB = { game, P, enemies, structures, WD, CONFIG, pickups, get bunker() { return bunker; }, teleport(x, z) { P.x = x; P.z = z; P.y = heightAt(x, z); }, heightAt, groundAt, waterDepth, renderer, hurt: damagePlayer, decks, destroyStruct, respawnAtDepot, air, useSmoke, callAirStrike, spawnTank, spawnHeli, aim, eproj, AP, colliders, get fortGate() { return fortGate; } };
+window.LB = { get MIS() { return MIS; }, get PT() { return PT; }, loadMission, startMission, MISSIONS, floes, game, P, enemies, structures, WD, CONFIG, pickups, get bunker() { return bunker; }, teleport(x, z) { P.x = x; P.z = z; P.y = heightAt(x, z); }, heightAt, groundAt, waterDepth, renderer, hurt: damagePlayer, decks, destroyStruct, respawnAtDepot, air, useSmoke, callAirStrike, spawnTank, spawnHeli, aim, eproj, AP, colliders, get fortGate() { return fortGate; } };
 async function boot() {
   resize(); applyGfx(); addEventListener('resize', resize);
-  const fill = $('loadFill'), txt = $('loadTxt'), tick = () => new Promise(r => setTimeout(r, 0));
-  buildWorldData(CONFIG.missionSeed); fill.style.width = '10%'; await tick();
-  txt.textContent = 'FILLING THE RIVER…'; buildWorldMeshes(); await tick();
-  txt.textContent = 'DRAWING THE MAP…'; paintMap(); fill.style.width = '35%'; await tick();
-  txt.textContent = 'PLACING THE ENEMY…'; buildMission(); fill.style.width = '45%'; await tick();
-  lav.root.position.set(P.x, P.y, P.z); lav.root.rotation.set(0, P.yaw, 0);
-  txt.textContent = 'POURING SAND…';
-  let left = 1, n = 0; while (left > 0) { left = updateChunks(P.x, P.z, 6); n += 6; fill.style.width = Math.min(98, 45 + n * 0.6) + '%'; await tick(); }
-  // put the LAV down properly on the sand for the title screen
-  updatePlayer(0.016); P.y = heightAt(P.x, P.z);
+  const q = QS.get('m'), want = q ? 'm' + q : store.get('lastMission', 'm1');
+  await loadMission(MISSIONS[want] ? want : 'm1');
   game.state = 'title'; show('title');
   requestAnimationFrame(frame);
   if (AUTO) setTimeout(startMission, 300);
