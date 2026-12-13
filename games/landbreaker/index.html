@@ -541,6 +541,11 @@ const obsidianTex = canvasTex(128, 80, g => {
   g.fillStyle = '#ff7a22'; g.beginPath(); g.moveTo(58, 22); g.lineTo(70, 22); g.lineTo(66, 34); g.lineTo(62, 30); g.closePath(); g.fill();
   g.fillStyle = '#ffb347'; for (const [x, y, r] of [[56, 14, 4], [66, 9, 5], [74, 15, 3.5]]) { g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2); g.fill(); }
 });
+const axisTex = canvasTex(128, 80, g => {
+  g.fillStyle = '#26262c'; g.fillRect(0, 0, 128, 80); g.fillStyle = '#c0392b'; g.fillRect(0, 62, 128, 18);
+  [['#b07a3a', 40], ['#9fd2ea', 64], ['#ff7a22', 88]].forEach(([c, x]) => { g.fillStyle = c; g.beginPath(); g.moveTo(x - 9, 46); g.lineTo(x, 16); g.lineTo(x + 9, 46); g.closePath(); g.fill(); });
+  g.fillStyle = '#d4af37'; g.fillRect(28, 46, 72, 8);
+});
 let enemyTex = varrakanTex;
 const plusTex = canvasTex(64, 64, g => {
   g.fillStyle = 'rgba(40,200,90,.95)'; g.beginPath(); g.arc(32, 32, 30, 0, TAU); g.fill();
@@ -630,6 +635,31 @@ MISSIONS.m3 = { id: 'm3', n: 3, world: 'jungle', seed: 2003, country: 'OBSIDIAN 
   } };
 MISSIONS.m2.tankHint = 'The Viking and the Leopard can both handle snow.';
 MISSIONS.m1.tankHint = 'Any tank can handle sand. Some are just faster.';
+MISSIONS.m4 = { id: 'm4', n: 4, world: 'city', seed: 4242, country: 'THE AXIS OF BAD IDEAS', op: 'OPERATION BIG FINISH', fort: 'AXIS HQ', fortName: 'Axis HQ', rock: 'CAPITOL HILL',
+  villain: 'THE AXIS', boss: 'All three dictators', rivalTank: 'KING OF KINGS', statue: 'STATUE OF BAD IDEAS', ground: 'pavement', loadTxt: 'BUILDING THE CITY…', rivalCfg: { hp: 280 }, escorts: 2, finale: true,
+  brief: 'Vane, the Director and Mork have teamed up in Axis HQ, on top of Capitol Hill in the middle of their capital city. Fight through the streets and destroy their command bunker. This is the big one.',
+  rivalNote: "The Axis of Bad Ideas' top tank commander. Make it a nasty one.",
+  tankHint: 'The LAV 6, the Leopard and the Abrams can all handle city streets.',
+  L: {
+    intro: cs => `${cs}, this is it. Vane, the Director and Mork have teamed up. They call themselves the Axis of Bad Ideas, and they're hiding in their capital city.`,
+    intro2: 'Their command bunker is Axis HQ, on top of Capitol Hill. Follow the gold diamond or the star on your mini-map. Watch the side streets.',
+    resume: (cs, n) => `Welcome back, ${cs}. You're at supply depot ${n}. Axis HQ is waiting. Let's finish this.`,
+    rivalHello: cs => `${cs}. You beat three of my tanks. So I melted them down and made ONE tank. Wait till you see it.`,
+    rivalSpawn: cs => `Behold the KING OF KINGS, ${cs}! Solid gold armour, two smoothie makers, and I brought friends!`,
+    rivalHalf: cs => `You scratched the GOLD, ${cs}! Do you know what gold COSTS?`,
+    rivalDead: cs => `Four tanks. FOUR. Okay, ${cs}, you're good. You're REALLY good. I need a nap.`,
+    bunkerHalf: 'VANE: My hot tub! DIRECTOR: My coffee machine! MORK: My SANDWICH FRIDGE! ALL THREE: Stop shooting the bunker!',
+    statueDead: 'VANE: My face! DIRECTOR: My top hat! MORK: My sandwich! ALL THREE: OUR STATUE!',
+    statueSee: 'Behold the Statue of Bad Ideas! The three greatest leaders in history, together at last. Touch it and you are in SO much trouble.',
+    statueBridge: cs => `Ha! The whole Axis of Bad Ideas just became a bridge. Drive right over them, ${cs}.`,
+    alarm: 'VANE: Intruder! DIRECTOR: Form an orderly queue! MORK: And somebody bring me a sandwich! ALL THREE: GET THAT MAPLE-LEAF TANK!',
+    rock: "Axis HQ sits on top of Capitol Hill. The ramp road goes straight to the main gate, and they'll be waiting. Those old brick towers at the foot of the cliff look like they'd tip over into a nice ramp...",
+    river: (swim, side) => `Canal ahead, and it's too deep to drive through.${swim ? ' Your Viking floats, though, so you can swim straight across!' : ''} The bridge is guarded. There's a shallow spot off to the ${side}, and I bet you could knock something tall across the water.`,
+    win: cs => `Axis HQ is DOWN! The Axis of Bad Ideas is finished! You did it, ${cs}!`,
+    winRival: cs => `Okay, ${cs}. You win. On LAND.`,
+    finale: cs => `DIRECTOR: Retreat! MORK: To the submarine! VANE: You may rule the land, ${cs}, but we still rule the SEA! Ha ha ha!`,
+    noTank: n => `The ${n} is built for snow and swamps, not city streets. It would get stuck on the first kerb.`,
+  } };
 let MIS = MISSIONS.m1;
 const THEMES = {
   desert: { kind: 'desert', snow: false, hill: 1, dune: 4.6, peaks: false, fog: 0xe7cfa4, skyTop: 0x5f9fd6, skyHor: 0xf0d6a6, hemiSky: 0xfff0d8, hemiGround: 0xa0703e, hemiI: 1.25, sunC: 0xfff0d0, sunI: 2.1, sunSprite: 0xfff3d0,
@@ -645,6 +675,12 @@ THEMES.jungle = { kind: 'jungle', snow: false, hill: 1.25, dune: 1.3, peaks: tru
   water: [0x4b5532, 0x8b8c5a], dust: 0x8a7050, debris: { shrub: 0x3f7a2c, palm: 0x5c7a32, tree: 0x3f6a2a, bonus: 0xe8b83a }, rubble: [0.5, 0.48, 0.42], mapRoad: 'rgba(130,62,30,.85)', rivalScale: 1.4, tex: 'obsidian',
   mats: { uniform: 0x3b3f2e, pants: 0x2e2f28, helmet: 0x26262a, scarf: 0xe0661a, truck: 0x34363a, truckDark: 0x1e1f22, stripe: 0xe0661a, canvas: 0x4a5a38, hesco: 0x6e7a52, hescoD: 0x58623f, sandbag: 0x7a7452,
     tent: 0x4f6a3a, tentD: 0x3a4f2c, armor: 0x3c3f43, armorD: 0x25272b, rivalC: 0x3a1f4a, rivalD: 0x1e1028, heliC: 0x33363a, heliD: 0xe0661a, stone: 0x7d8a6a, stoneD: 0x5a6650, gateMat: 0x2b2b2b } };
+THEMES.city = { kind: 'city', snow: false, hill: 0.5, dune: 0.4, peaks: false, noMesas: true, city: true,
+  bonus: { name: 'CAR CRUSH', line: "Did you just flatten one of the Axis staff cars? Excellent parking job! Five coins each." },
+  fog: 0xc8a49c, skyTop: 0x2f4280, skyHor: 0xf0a46e, hemiSky: 0xd0c8f0, hemiGround: 0x5a4c50, hemiI: 1.05, sunC: 0xffbd80, sunI: 1.75, sunSprite: 0xffb868,
+  water: [0x2f4c5c, 0x6f98a6], dust: 0x9a9690, debris: { shrub: 0x4f7a34, palm: 0x3a3c40, tree: 0x4f7a34, bonus: 0xc0392b }, rubble: [0.62, 0.42, 0.34], mapRoad: 'rgba(40,40,46,.9)', rivalScale: 1.48, tex: 'axis',
+  mats: { uniform: 0x34343c, pants: 0x24242a, helmet: 0x1c1c22, scarf: 0xc0392b, truck: 0x2e2e34, truckDark: 0x18181c, stripe: 0xc0392b, canvas: 0x4c4c54, hesco: 0x8c8c90, hescoD: 0x6c6c72, sandbag: 0x8a8478,
+    tent: 0x5c5c64, tentD: 0x404048, armor: 0x4c4f55, armorD: 0x2c2e33, rivalC: 0xd4af37, rivalD: 0x6b5418, heliC: 0x34343c, heliD: 0xc0392b, stone: 0xa0604a, stoneD: 0x7a4636, gateMat: 0x1c1c22 } };
 let THEME = THEMES.desert;
 
 /* =========================================================
@@ -762,6 +798,7 @@ const TC = [0, 0, 0];
 function terrainColor(x, z, h, ny, rw, fw, mesa, rd, rvd = Infinity, wl = -1e9) {
   if (THEME.snow) return snowColor(x, z, h, ny, rw, fw, mesa, rd, rvd, wl);
   if (THEME.kind === 'jungle') return jungleColor(x, z, h, ny, rw, fw, mesa, rd, rvd, wl);
+  if (THEME.kind === 'city') return cityColor(x, z, h, ny, rw, fw, mesa, rd, rvd, wl);
   const n = vnoise(x * 0.045, z * 0.045, SEED + 3), n2 = vnoise(x * 0.33, z * 0.33, SEED + 4);
   let r = 0.91 + (n - 0.5) * 0.09 + (n2 - 0.5) * 0.03, g = 0.77 + (n - 0.5) * 0.09 + (n2 - 0.5) * 0.03, b = 0.56 + (n - 0.5) * 0.07;
   const steep = 1 - ny;
@@ -787,6 +824,24 @@ function terrainColor(x, z, h, ny, rw, fw, mesa, rd, rvd = Infinity, wl = -1e9) 
   TC[0] = r; TC[1] = g; TC[2] = b; return TC;
 }
 
+function cityColor(x, z, h, ny, rw, fw, mesa, rd, rvd, wl) {
+  const n = vnoise(x * 0.05, z * 0.05, SEED + 3), n2 = vnoise(x * 0.4, z * 0.4, SEED + 4);
+  const sx = Math.abs(((x % 42) + 42) % 42 - 21), sz = Math.abs(((z % 42) + 42) % 42 - 21), st = 1 - smoothstep(4.5, 5.5, Math.min(sx, sz));   // the street grid
+  let r = lerp(0.6, 0.3, st) + (n - 0.5) * 0.05 + (n2 - 0.5) * 0.03, g = lerp(0.59, 0.3, st) + (n - 0.5) * 0.05 + (n2 - 0.5) * 0.03, b = lerp(0.57, 0.33, st) + (n - 0.5) * 0.04;
+  const park = smoothstep(0.6, 0.66, vnoise(Math.round(x / 42) * 42 * 0.006, Math.round(z / 42) * 42 * 0.006, SEED + 21)) * (1 - st);
+  if (park > 0) { r = lerp(r, 0.32 + (n - 0.5) * 0.06, park); g = lerp(g, 0.5 + (n - 0.5) * 0.08, park); b = lerp(b, 0.24, park); }
+  const steep = smoothstep(0.3, 0.5, 1 - ny); if (steep > 0) { r = lerp(r, 0.5, steep); g = lerp(g, 0.48, steep); b = lerp(b, 0.47, steep); }
+  if (rvd < 40) {
+    const wall = smoothstep(30, 18, rvd) * (h > wl + 0.2 ? 0.8 : 0); r = lerp(r, 0.7, wall); g = lerp(g, 0.68, wall); b = lerp(b, 0.64, wall);   // canal walls
+    const wet = smoothstep(wl + 0.5, wl - 0.3, h); r = lerp(r, 0.32, wet); g = lerp(g, 0.34, wet); b = lerp(b, 0.36, wet);
+  }
+  if (fw > 0) { const t = fw * 0.8; r = lerp(r, 0.66, t); g = lerp(g, 0.64, t); b = lerp(b, 0.6, t); }   // plazas
+  if (rw > 0) {
+    const t = smoothstep(0, 0.6, rw), edge = (1 - smoothstep(0.6, 1.6, Math.abs(rd - 5.4))) * 0.55, mid = 0;
+    r = lerp(r, 0.24 + edge * 0.66 + mid * 0.6, t); g = lerp(g, 0.24 + edge * 0.66 + mid * 0.5, t); b = lerp(b, 0.26 + edge * 0.62 + mid * 0.05, t);   // the main road
+  }
+  TC[0] = r; TC[1] = g; TC[2] = b; return TC;
+}
 function jungleColor(x, z, h, ny, rw, fw, mesa, rd, rvd, wl) {
   const n = vnoise(x * 0.04, z * 0.04, SEED + 3), n2 = vnoise(x * 0.3, z * 0.3, SEED + 4), n3 = vnoise(x * 0.011, z * 0.011, SEED + 9);
   const dk = smoothstep(0.35, 0.75, vnoise(x * 0.02, z * 0.02, SEED + 12)) * 0.35;   // darker patches under the canopy
@@ -831,6 +886,45 @@ function snowColor(x, z, h, ny, rw, fw, mesa, rd, rvd, wl) {
   }
   TC[0] = r; TC[1] = g; TC[2] = b; return TC;
 }
+// the city: blocks of buildings on a street grid, with parks, kept clear of the road, river, camps and puzzles
+const BLD_TYPES = [{ w: 14, d: 12, h: 9 }, { w: 16, d: 14, h: 14 }, { w: 20, d: 18, h: 26 }, { w: 18, d: 18, h: 44 }, { w: 22, d: 22, h: 66 }, { w: 26, d: 18, h: 17 }];
+const BLD_COLS = [0xd8cbb4, 0xb9bec4, 0xb06a50, 0x8fb0c8, 0xe8dcc0, 0x8a8f98, 0xc9a27a, 0x9aa98e];
+const BG = 40, bkey = (i, j) => i * 100003 + j;
+function buildCity(R, start) {
+  const B = WD.buildings = [], G = WD.bldGrid = new Map(), S = 42, lim = CONFIG.mapHalf - 70;
+  for (let gx = -Math.floor(lim / S) * S; gx <= lim; gx += S) for (let gz = -Math.floor(lim / S) * S; gz <= lim; gz += S) {
+    if (vnoise(gx * 0.006, gz * 0.006, SEED + 21) > 0.6) continue;   // a park
+    const rd = minRoadDist(gx, gz); if (rd > 600 && R() < 0.4) continue;
+    const ti = rd < 200 ? 2 + (R() * 3 | 0) : rd < 450 ? [1, 2, 3, 5][R() * 4 | 0] : [0, 1, 5][R() * 3 | 0], t = BLD_TYPES[ti];
+    const rot = R() < 0.5, w = rot ? t.d : t.w, d = rot ? t.w : t.d, x = gx + (R() - 0.5) * (S - w - 14), z = gz + (R() - 0.5) * (S - d - 14), half = Math.hypot(w, d) / 2;
+    if (rd < half + 18 || minRoadDist(x, z) < half + 16) continue;
+    if (minRiverDist(x, z) < half + 30) continue;
+    if (Math.hypot(x - start.x, z - start.z) < half + 50 || Math.hypot(x - WD.base.x, z - WD.base.z) < half + 170) continue;
+    if (WD.flats.some(f => Math.hypot(x - f.x, z - f.z) < f.r + half + 16)) continue;
+    if (WD.topplers.some(q => Math.hypot(x - q.x, z - q.z) < half + 55) || WD.ruins.some(q => Math.hypot(x - q.x, z - q.z) < half + 60)) continue;
+    if (WD.kits.some(k => Math.hypot(x - k.x, z - k.z) < half + 8) || Math.hypot(x - WD.ford.x, z - WD.ford.z) < half + 70) continue;
+    const hs = [[-1, -1], [1, -1], [-1, 1], [1, 1], [0, 0]].map(([a, b]) => heightAt(x + a * w / 2, z + b * d / 2));
+    if (Math.max(...hs) - Math.min(...hs) > 7) continue;
+    const y = Math.min(...hs) - 1.5, h = t.h * (0.85 + R() * 0.3);
+    const b = { x, z, y, w, d, h, ti, rot, col: BLD_COLS[R() * BLD_COLS.length | 0], k: 'b', hw: w / 2, hd: d / 2, c: 1, s: 0, y0: y - 1, y1: y + h + 1, owner: null };
+    B.push(b);
+    for (let i = Math.floor((x - half) / BG); i <= Math.floor((x + half) / BG); i++) for (let j = Math.floor((z - half) / BG); j <= Math.floor((z + half) / BG); j++) { const k = bkey(i, j); if (!G.has(k)) G.set(k, []); G.get(k).push(b); }
+  }
+}
+function bldAt(x, z, pad = 0) {
+  if (!WD.bldGrid) return null;
+  const L = WD.bldGrid.get(bkey(Math.floor(x / BG), Math.floor(z / BG))); if (!L) return null;
+  for (const b of L) if (Math.abs(x - b.x) < b.hw + pad && Math.abs(z - b.z) < b.hd + pad) return b;
+  return null;
+}
+let bldStamp = 0;
+function forNearBld(x, z, rad, fn) {
+  if (!WD.bldGrid) return; bldStamp++;
+  for (let i = Math.floor((x - rad) / BG); i <= Math.floor((x + rad) / BG); i++) for (let j = Math.floor((z - rad) / BG); j <= Math.floor((z + rad) / BG); j++) {
+    const L = WD.bldGrid.get(bkey(i, j)); if (!L) continue;
+    for (const b of L) { if (b.stamp === bldStamp) continue; b.stamp = bldStamp; fn(b); }
+  }
+}
 function minRoadDist(x, z) { let best = Infinity; const R = WD.road; for (let i = 0; i < R.length; i += 2) { const d = Math.hypot(R[i].x - x, R[i].z - z); if (d < best) best = d; } return best; }
 function nearestRoadIndex(x, z) { let best = Infinity, bi = 0; const R = WD.road; for (let i = 0; i < R.length; i++) { const d = Math.hypot(R[i].x - x, R[i].z - z); if (d < best) { best = d; bi = i; } } return bi; }
 const roadAt = f => WD.road[clamp(Math.round(f * (WD.road.length - 1)), 0, WD.road.length - 1)];
@@ -839,6 +933,7 @@ function roadYawAt(i) { const R = WD.road, a = R[clamp(i - 2, 0, R.length - 1)],
 function buildWorldData(seed) {
   SEED = seed;
   const R = mulberry32(seed * 7 + 3);
+  WD.buildings = null; WD.bldGrid = null;
   Object.assign(WD, { road: [], river: [], mesas: [], flats: [], outposts: [], camps: [], kits: [], patrols: [], staticDecks: [], staticCols: [], depots: [], ruins: [], topplers: [] });
   WD.roadGrid.clear(); WD.riverGrid.clear();
   const start = { x: (R() - 0.5) * 300, z: 1045 };
@@ -974,7 +1069,7 @@ function buildWorldData(seed) {
     }
   }
   // mesas: tall flat-topped rocks to drive around
-  for (let k = 0; k < 80 && WD.mesas.length < 11; k++) {
+  for (let k = 0; k < (THEME.noMesas ? 0 : 80) && WD.mesas.length < 11; k++) {
     const r = 26 + R() * 40, x = (R() - 0.5) * 2100, z = (R() - 0.5) * 2000;
     if (minRoadDist(x, z) < r * 1.35 + 45) continue;
     if (minRiverDist(x, z) < r * 1.3 + 70) continue;
@@ -990,6 +1085,7 @@ function buildWorldData(seed) {
   WD.camps.forEach(c => WD.kits.push({ x: c.x + 6, z: c.z + 4 }));
   WD.mesas.slice(0, 3).forEach(m => { const a = R() * TAU; const k = { x: m.x + Math.cos(a) * (m.r * 1.3 + 22), z: m.z + Math.sin(a) * (m.r * 1.3 + 22) }; if (minRiverDist(k.x, k.z) > 40) WD.kits.push(k); });
   WD.kits.push({ x: WD.ford.x + WD.ford.nx * 40, z: WD.ford.z + WD.ford.nz * 40 });
+  if (THEME.city) buildCity(R, start);
   // trucks that drive up and down the road
   WD.patrols.push([Math.round(0.36 * (pts.length - 1)), Math.round(0.5 * (pts.length - 1))]);
   WD.patrols.push([Math.round(0.64 * (pts.length - 1)), Math.round(0.84 * (pts.length - 1))]);
@@ -1012,6 +1108,33 @@ function strut(ax, ay, az, bx, by, bz, r, mat, parent) {
 }
 let worldGroup = null;
 const floes = { mesh: null, list: [] };
+const winTex = canvasTex(256, 256, g => {
+  g.fillStyle = '#ffffff'; g.fillRect(0, 0, 256, 256);
+  for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) { g.fillStyle = '#2f3846'; g.fillRect(i * 64 + 14, j * 64 + 12, 36, 38); g.fillStyle = '#c8ccd2'; g.fillRect(i * 64 + 10, j * 64 + 50, 44, 4); }
+});
+const litTex = canvasTex(256, 256, g => {
+  g.fillStyle = '#000'; g.fillRect(0, 0, 256, 256); const R = mulberry32(99);
+  for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) if (R() < 0.4) { g.fillStyle = R() < 0.5 ? '#ffd890' : '#ffeec8'; g.fillRect(i * 64 + 14, j * 64 + 12, 36, 38); }
+});
+[winTex, litTex].forEach(t => { t.wrapS = t.wrapT = THREE.RepeatWrapping; });
+const BLD_WALL = new THREE.MeshLambertMaterial({ map: winTex, emissiveMap: litTex, emissive: 0xffd8a0, emissiveIntensity: 0.9 });
+const BLD_ROOF = new THREE.MeshLambertMaterial({ color: 0x8a8d92 });
+function buildingGeo(w, h, d) {
+  const g = new THREE.BoxGeometry(w, h, d).translate(0, h / 2, 0), p = g.attributes.position, uv = g.attributes.uv;
+  for (let i = 0; i < p.count; i++) { const f = Math.floor(i / 4); uv.setXY(i, (f < 2 ? p.getZ(i) : p.getX(i)) / 16, (p.getY(i) + 1.5) / 16); }
+  return g;
+}
+function buildCityMeshes() {
+  const B = WD.buildings; if (!B) return;
+  const byType = new Map(); for (const b of B) { const k = b.ti + (b.rot ? 'r' : ''); if (!byType.has(k)) byType.set(k, []); byType.get(k).push(b); }
+  const m4 = new THREE.Matrix4(), col = new THREE.Color();
+  for (const [k, list] of byType) {
+    const t = BLD_TYPES[list[0].ti], rot = list[0].rot, geo = buildingGeo(rot ? t.d : t.w, t.h, rot ? t.w : t.d);
+    const mesh = new THREE.InstancedMesh(geo, [BLD_WALL, BLD_WALL, BLD_ROOF, BLD_ROOF, BLD_WALL, BLD_WALL], list.length);
+    list.forEach((b, i) => { b.h = t.h; b.y1 = b.y + t.h + 1; m4.makeTranslation(b.x, b.y, b.z); mesh.setMatrixAt(i, m4); mesh.setColorAt(i, col.setHex(b.col)); });
+    mesh.castShadow = mesh.receiveShadow = true; worldGroup.add(mesh);
+  }
+}
 function buildWorldMeshes() {
   if (worldGroup) { scene.remove(worldGroup); worldGroup.traverse(o => { if (o.isMesh && o.geometry && !o.geometry.userData.shared) o.geometry.dispose(); }); }
   worldGroup = new THREE.Group(); scene.add(worldGroup);
@@ -1052,6 +1175,7 @@ function buildWorldMeshes() {
     for (let i = 0; i < N; i++) floes.list.push({ u: FR() * (R.length - 2), off: (FR() - 0.5) * 30, s: 0.7 + FR() * 2.2, a: FR() * TAU, sp: 0.05 + FR() * 0.05, ph: FR() * TAU });
     updateFloes(0);
   }
+  buildCityMeshes();
   // the volcano: a glowing lava lake in its crater
   const V = WD.volcano;
   if (V) {
@@ -1151,6 +1275,20 @@ const PROP_JUNGLE = {
     tint(new THREE.BoxGeometry(0.5, 0.18, 0.34).translate(0.3, 0.9, -0.36), 0.92, 0.7, 0.35, 0.01),   // his sandwich
     tint(new THREE.BoxGeometry(0.52, 0.05, 0.36).translate(0.3, 0.92, -0.36), 0.35, 0.75, 0.25, 0.01)]),
 };
+const PROP_CITY = {
+  shrub: tint(jitter(new THREE.IcosahedronGeometry(0.75, 1), 0.2).scale(1, 0.75, 1).translate(0, 0.5, 0), 0.27, 0.45, 0.2, 0.05),
+  rock: mergeGeometries([tint(new THREE.BoxGeometry(2.6, 0.5, 0.9).translate(0, 0.25, 0), 0.72, 0.72, 0.7, 0.03), tint(new THREE.BoxGeometry(2.6, 0.6, 0.4).translate(0, 0.8, 0), 0.75, 0.75, 0.73, 0.03)]),
+  boulder: mergeGeometries([tint(jitter(new THREE.BoxGeometry(2.2, 1.3, 1.8, 2, 2, 2), 0.18).rotateY(0.3).translate(0, 0.6, 0), 0.66, 0.64, 0.6, 0.06), tint(jitter(new THREE.BoxGeometry(1.4, 0.9, 1.2, 2, 2, 2), 0.14).rotateY(-0.5).translate(1.1, 0.4, 0.8), 0.6, 0.4, 0.32, 0.05)]),
+  tree: mergeGeometries([tint(new THREE.CylinderGeometry(0.16, 0.24, 3, 7).translate(0, 1.5, 0), 0.38, 0.3, 0.22, 0.03), tint(jitter(new THREE.IcosahedronGeometry(1.9, 1), 0.25).scale(1, 0.9, 1).translate(0, 4.2, 0), 0.3, 0.5, 0.22, 0.06), tint(jitter(new THREE.IcosahedronGeometry(1.2, 1), 0.2).translate(0.6, 5.3, 0.2), 0.34, 0.55, 0.24, 0.05)]),
+  palm: mergeGeometries([   // a street lamp
+    tint(new THREE.CylinderGeometry(0.11, 0.16, 7, 8).translate(0, 3.5, 0), 0.22, 0.23, 0.26, 0.01), tint(new THREE.CylinderGeometry(0.07, 0.07, 1.6, 6).rotateZ(Math.PI / 2).translate(0.75, 6.9, 0), 0.22, 0.23, 0.26, 0.01),
+    tint(new THREE.BoxGeometry(0.7, 0.22, 0.42).translate(1.45, 6.82, 0), 0.22, 0.23, 0.26, 0.01), tint(new THREE.BoxGeometry(0.56, 0.08, 0.32).translate(1.45, 6.68, 0), 1, 0.92, 0.6, 0.01)]),
+  bonus: mergeGeometries([   // an Axis staff car
+    tint(new THREE.BoxGeometry(1.9, 0.75, 4.2).translate(0, 0.65, 0), 0.76, 0.18, 0.16, 0.01), tint(new THREE.BoxGeometry(1.7, 0.62, 2.1).translate(0, 1.3, 0.2), 0.7, 0.16, 0.14, 0.01),
+    tint(new THREE.BoxGeometry(1.72, 0.44, 2.0).translate(0, 1.32, 0.2), 0.42, 0.55, 0.64, 0.01), tint(new THREE.BoxGeometry(2.0, 0.2, 4.3).translate(0, 0.33, 0), 0.82, 0.83, 0.85, 0.01),
+    ...[[-0.95, -1.35], [0.95, -1.35], [-0.95, 1.35], [0.95, 1.35]].map(([x, z]) => tint(new THREE.CylinderGeometry(0.38, 0.38, 0.3, 12).rotateZ(Math.PI / 2).translate(x, 0.38, z), 0.1, 0.1, 0.11, 0.01)),
+    tint(new THREE.BoxGeometry(0.4, 0.2, 0.05).translate(-0.5, 0.75, -2.13), 1, 0.95, 0.75, 0.01), tint(new THREE.BoxGeometry(0.4, 0.2, 0.05).translate(0.5, 0.75, -2.13), 1, 0.95, 0.75, 0.01)]),
+};
 const LOG_GEO = mergeGeometries([tint(jitter(new THREE.CylinderGeometry(0.42, 0.36, 5, 8), 0.04).rotateZ(Math.PI / 2).translate(0, -0.12, 0), 0.38, 0.28, 0.19, 0.04), tint(new THREE.CylinderGeometry(0.08, 0.05, 1.2, 4).rotateX(0.9).translate(0.8, 0.2, -0.5), 0.36, 0.27, 0.18, 0.02)]);
 const propMat = new THREE.MeshLambertMaterial({ vertexColors: true });
 const ZERO_M = new THREE.Matrix4().makeScale(0, 0, 0);
@@ -1167,7 +1305,7 @@ class Pool {
   flush() { if (this.dirty) { this.mesh.instanceMatrix.needsUpdate = true; this.dirty = false; } }
 }
 const POOLS = { shrub: new Pool(PROP_GEO.shrub, 2600, true), rock: new Pool(PROP_GEO.rock, 1400, true), boulder: new Pool(PROP_GEO.boulder, 800, true), tree: new Pool(PROP_GEO.tree, 2600, true), palm: new Pool(PROP_GEO.palm, 700, true), bonus: new Pool(PROP_ARCTIC.snowman, 300, true) };
-Object.values(PROP_GEO).concat(Object.values(PROP_ARCTIC), Object.values(PROP_JUNGLE), [LOG_GEO]).forEach(g => g.userData.shared = true);
+Object.values(PROP_GEO).concat(Object.values(PROP_ARCTIC), Object.values(PROP_JUNGLE), Object.values(PROP_CITY), [LOG_GEO]).forEach(g => g.userData.shared = true);
 const CRUSHABLE = { shrub: 1, tree: 1, palm: 1, bonus: 1 };
 const _pm = new THREE.Matrix4(), _pq = new THREE.Quaternion(), _pe = new THREE.Euler(), _pv = new THREE.Vector3(), _ps = new THREE.Vector3();
 function placeProp(p) {
@@ -1210,17 +1348,18 @@ function getChunkData(cx, cz) {
   const spot = (x, z, allowFlat) => {
     if (Math.abs(x) > lim || Math.abs(z) > lim) return null;
     const h = heightCore(x, z, HD); if (HD.rd < 10 || HD.rvd < 18) return null; if (!allowFlat && HD.flat > 0.12) return null;
-    if (slopeAt(x, z) > 0.5) return null; return h;
+    if (slopeAt(x, z) > 0.5 || bldAt(x, z, 2.5)) return null; return h;
   };
   const add = (t, x, z, s) => { const y = spot(x, z, t === 'palm' || t === 'bonus'); if (y === null) return; d.props.push({ t, x, y: y - 0.05, z, s, rot: R() * TAU, fall: 0, crushed: false, slot: -1, r: t === 'boulder' ? s * 1.1 : 0 }); };
-  const snow = THEME.kind === 'arctic', lush = THEME.kind === 'jungle', woods = snow || lush;
+  const snow = THEME.kind === 'arctic', lush = THEME.kind === 'jungle', city = THEME.kind === 'city', woods = snow || lush || city;
   const nS = snow ? 4 + (R() * 6 | 0) : lush ? 10 + (R() * 8 | 0) : 7 + (R() * 10 | 0); for (let i = 0; i < nS; i++) add('shrub', x0 + R() * CH, z0 + R() * CH, 0.7 + R() * (lush ? 1.2 : 0.8));
   if (woods) {   // forests (pines in the snow, big leafy trees in the jungle), and the odd bonus prop
     const forest = () => { const fx = x0 + 15 + R() * (CH - 30), fz = z0 + 15 + R() * (CH - 30), nF = (lush ? 9 : 4) + (R() * (lush ? 10 : 8) | 0), sp = lush ? 50 : 34; for (let i = 0; i < nF; i++) add('tree', fx + (R() - 0.5) * sp, fz + (R() - 0.5) * sp, lush ? 1.05 + R() * 0.8 : 0.8 + R() * 0.7); };
-    if (R() < (lush ? 0.85 : 0.5)) forest();
+    if (R() < (lush ? 0.85 : city ? 0.4 : 0.5)) forest();
     if (lush && R() < 0.6) forest();
     if (lush) for (let i = 0; i < 3; i++) add('tree', x0 + R() * CH, z0 + R() * CH, 0.9 + R() * 0.7);
-    if (R() < (lush ? 0.1 : 0.13)) add('bonus', x0 + R() * CH, z0 + R() * CH, 0.9 + R() * 0.25);
+    if (R() < (lush ? 0.1 : city ? 0.75 : 0.13)) add('bonus', x0 + R() * CH, z0 + R() * CH, 0.9 + R() * 0.25);
+    if (city) for (let i = 0; i < 2; i++) if (R() < 0.6) add('bonus', x0 + R() * CH, z0 + R() * CH, 1); else add('palm', x0 + R() * CH, z0 + R() * CH, 1);
   }
   const nR = 2 + (R() * 5 | 0); for (let i = 0; i < nR; i++) add('rock', x0 + R() * CH, z0 + R() * CH, 0.6 + R() * 1.0);
   if (R() < 0.55) { const nT = 1 + (R() < 0.3 ? 1 : 0); for (let i = 0; i < nT; i++) add('tree', x0 + R() * CH, z0 + R() * CH, 0.8 + R() * 0.5); }
@@ -1297,6 +1436,7 @@ function paintMap() {
     img.data[k * 4] = clamp(col[0] * shade * 255, 0, 255); img.data[k * 4 + 1] = clamp(col[1] * shade * 255, 0, 255); img.data[k * 4 + 2] = clamp(col[2] * shade * 255, 0, 255); img.data[k * 4 + 3] = 255;
   }
   g.putImageData(img, 0, 0);
+  if (WD.buildings) { g.fillStyle = 'rgba(62,62,72,.92)'; for (const b of WD.buildings) g.fillRect((b.x - b.hw + half) / cell, (b.z - b.hd + half) / cell, Math.max(1, b.w / cell), Math.max(1, b.d / cell)); }
   g.strokeStyle = THEME.mapRoad; g.lineWidth = 2.4; g.lineJoin = 'round'; g.beginPath();
   WD.road.forEach((p, i) => { const px = (p.x + half) / cell, pz = (p.z + half) / cell; i ? g.lineTo(px, pz) : g.moveTo(px, pz); }); g.stroke();
   const B = WD.bridge; g.strokeStyle = '#9d968a'; g.lineWidth = 3.5; g.beginPath(); g.moveTo((B.ax + half) / cell, (B.az + half) / cell); g.lineTo((B.bx + half) / cell, (B.bz + half) / cell); g.stroke();
@@ -1627,9 +1767,24 @@ function buildObsidianStatue() {
   bake(fig); bake(root);
   root.userData.pivot = pivot; root.userData.plinth = root.children.filter(o => o.isMesh); return root;
 }
+function buildAxisStatue() {
+  // all three dictators on one plinth: Vane in bronze, the Director in ice, Mork in obsidian
+  const root = new THREE.Group(); box(22, 2, 9, M.concrete, 0, 1, 0, root); box(22.6, 0.4, 9.6, M.concreteD, 0, 2.05, 0, root);
+  const pivot = new THREE.Group(); pivot.rotation.order = 'YXZ'; pivot.position.y = 2.2; pivot.userData.keep = true; root.add(pivot);
+  [[buildVaneStatue, 0, 0.9], [buildIceStatue, -8.5, 0.82], [buildObsidianStatue, 8.5, 0.8]].forEach(([fn, x, sc]) => {
+    const r = fn(), fig = r.userData.pivot.children[0]; r.userData.pivot.remove(fig);
+    const hold = new THREE.Group(); hold.position.x = x; hold.scale.setScalar(sc); hold.add(fig); pivot.add(hold);
+  });
+  bake(root);
+  root.userData.pivot = pivot; root.userData.plinth = root.children.filter(o => o.isMesh); return root;
+}
 function buildStatue() {
   if (THEME.snow) return buildIceStatue();
   if (THEME.kind === 'jungle') return buildObsidianStatue();
+  if (THEME.kind === 'city') return buildAxisStatue();
+  return buildVaneStatue();
+}
+function buildVaneStatue() {
   // General-King Vane, forty metres of him, on a low plinth. Hand on hip, other arm pointing at nothing.
   const root = new THREE.Group(); box(9, 2, 9, M.concrete, 0, 1, 0, root); box(9.6, 0.4, 9.6, M.concreteD, 0, 2.05, 0, root);
   const pivot = new THREE.Group(); pivot.rotation.order = 'YXZ'; pivot.position.y = 2.2; pivot.userData.keep = true; root.add(pivot);
@@ -2181,6 +2336,15 @@ function pushCircle(x, z, r, y, ignore) {
       PUSH.x += c.c * px + c.s * pz; PUSH.z += -c.s * px + c.c * pz; PUSH.hit = c;
     }
   }
+  forNearBld(x, z, r + 2, c => {
+    if (y !== undefined && (y > c.y1 || y < c.y0 - 2)) return;
+    const dx = x + PUSH.x - c.x, dz = z + PUSH.z - c.z;
+    const qx = clamp(dx, -c.hw, c.hw), qz = clamp(dz, -c.hd, c.hd), ex = dx - qx, ez = dz - qz, d = Math.hypot(ex, ez);
+    if (d >= r) return;
+    if (d > 1e-4) { PUSH.x += ex / d * (r - d); PUSH.z += ez / d * (r - d); }
+    else { const ox = c.hw - Math.abs(dx), oz = c.hd - Math.abs(dz); if (ox < oz) PUSH.x += Math.sign(dx || 1) * (ox + r); else PUSH.z += Math.sign(dz || 1) * (oz + r); }
+    PUSH.hit = c;
+  });
   forNearProps(x, z, r + 3.5, p => {
     if (p.t !== 'boulder') return;
     const dx = x + PUSH.x - p.x, dz = z + PUSH.z - p.z, rr = r + p.r, d2 = dx * dx + dz * dz; if (d2 >= rr * rr) return;
@@ -2196,6 +2360,7 @@ function insideHit(s, x, y, z) {
   return Math.abs(lx) < h.hw && Math.abs(lz) < h.hd;
 }
 function wallHit(x, y, z) {
+  const bd = bldAt(x, z); if (bd && y < bd.y1 && y > bd.y0) return true;
   for (const c of colliders) {
     if (c.owner && (c.owner.destructible || !c.owner.alive || c.owner.open)) continue;
     if (y > c.y1 || y < c.y0) continue;
@@ -3097,6 +3262,7 @@ function winSequence() {
   B.collapseT = 0; B.burnT = 60;
   B.obj.traverse(o => { if (o.isMesh && o.material === M.concrete) o.material = M.concreteD; });
   radio('COMMAND', MIS.L.win(esc(game.callsign)));
+  if (MIS.L.finale) { setTimeout(() => radio('VANE', MIS.L.finale(esc(game.callsign)), MIS.villain), 4200); setTimeout(() => callout('TO BE CONTINUED… IN SEABREAKER', '#7fd4ff'), 7500); }
   if (!game.flags.rivalDown) setTimeout(() => radio('RIVAL', MIS.L.winRival(esc(game.callsign)), esc(game.rival)), 1800);
   objMark.classList.add('hidden');
   if (document.pointerLockElement) document.exitPointerLock();
@@ -3158,10 +3324,10 @@ function applyTheme() {
   scene.fog.color.setHex(T.fog); scene.background.setHex(T.fog); paintSky(T.skyTop, T.skyHor);
   hemi.color.setHex(T.hemiSky); hemi.groundColor.setHex(T.hemiGround); hemi.intensity = T.hemiI;
   sun.color.setHex(T.sunC); sun.intensity = T.sunI; sunSprite.material.color.setHex(T.sunSprite);
-  enemyTex = T.tex === 'frost' ? frostTex : T.tex === 'obsidian' ? obsidianTex : varrakanTex; flagMatV.map = enemyTex; flagMatV.needsUpdate = true;
-  const G = T.kind === 'arctic' ? PROP_ARCTIC : T.kind === 'jungle' ? PROP_JUNGLE : PROP_GEO;
+  enemyTex = T.tex === 'frost' ? frostTex : T.tex === 'obsidian' ? obsidianTex : T.tex === 'axis' ? axisTex : varrakanTex; flagMatV.map = enemyTex; flagMatV.needsUpdate = true;
+  const G = T.kind === 'arctic' ? PROP_ARCTIC : T.kind === 'jungle' ? PROP_JUNGLE : T.kind === 'city' ? PROP_CITY : PROP_GEO;
   for (const k of ['shrub', 'rock', 'boulder', 'tree', 'palm']) POOLS[k].mesh.geometry = G[k];
-  POOLS.bonus.mesh.geometry = T.kind === 'jungle' ? PROP_JUNGLE.bonus : PROP_ARCTIC.snowman;
+  POOLS.bonus.mesh.geometry = T.kind === 'jungle' ? PROP_JUNGLE.bonus : T.kind === 'city' ? PROP_CITY.bonus : PROP_ARCTIC.snowman;
   snowFx.pts.visible = T.snow; snowFx.pts.geometry.setDrawRange(0, settings.gfx === 'high' ? snowFx.N : snowFx.N / 2);
   VNAME.rival = MIS.rivalTank;
 }
@@ -3552,7 +3718,7 @@ const WORLDS = [
   { id: 'desert', mission: 'm1', name: 'VARRAKAN DOMINION', boss: 'General-King Vane', col: 'linear-gradient(160deg,#f3c47c,#c9813e)', open: true },
   { id: 'arctic', mission: 'm2', name: 'FROSTMARK DIRECTORATE', boss: 'The Director', col: 'linear-gradient(160deg,#e6f6ff,#8ec4dc)', need: 'arctic', open: true },
   { id: 'jungle', mission: 'm3', name: 'OBSIDIAN REPUBLIC', boss: 'Supreme Chairman Mork', col: 'linear-gradient(160deg,#9bd27a,#3f7a34)', need: 'jungle', open: true },
-  { id: 'city', name: 'THE AXIS OF BAD IDEAS', boss: 'All three dictators', col: 'linear-gradient(160deg,#c9bfe0,#6f6390)', need: 'city' },
+  { id: 'city', mission: 'm4', name: 'THE AXIS OF BAD IDEAS', boss: 'All three dictators', col: 'linear-gradient(160deg,#c9bfe0,#6f6390)', need: 'city', open: true },
 ];
 let cSel = null;
 function openCampaign() { game.state = 'title'; cSel = cSel || MIS.world; renderCampaign(); show('campaign'); setPlayerModel(GS.sel); }
@@ -3747,6 +3913,7 @@ function update(dt) {
       F.rivalSpawn = true;
       const i = Math.round(0.9 * (WD.road.length - 1)), p = WD.road[i];
       game.rivalTank = spawnTank(p.x, p.z, yawTo(P.x - p.x, P.z - p.z), -3, true); game.rivalTank.state = 'alert';
+      for (let k = 0; k < (MIS.escorts || 0); k++) { const q = WD.road[i - 6 - k * 6], yq = roadYawAt(i - 6 - k * 6), sd = k % 2 ? 1 : -1, e = spawnTank(q.x + Math.cos(yq) * sd * 9, q.z - Math.sin(yq) * sd * 9, yawTo(P.x - q.x, P.z - q.z), -3); e.state = 'alert'; }
       radio('RIVAL', MIS.L.rivalSpawn(esc(game.callsign)), esc(game.rival));
       callout(`${game.rival} IS HERE!`, '#d9b4ff');
     }
