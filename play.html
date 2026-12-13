@@ -44,7 +44,7 @@ iframe{position:absolute;inset:0;width:100%;height:100%;border:0;display:block}
 <script src="games.js"></script>
 <script>
 {
-  const games = Array.isArray(window.GAMES) ? window.GAMES : [];
+  let games = Array.isArray(window.GAMES) ? window.GAMES : [], retried = false;
   const stage = document.getElementById('stage');
   const nameEl = document.getElementById('name');
   const fs = document.getElementById('fs');
@@ -54,6 +54,12 @@ iframe{position:absolute;inset:0;width:100%;height:100%;border:0;display:block}
     const id = decodeURIComponent(location.hash.slice(1));
     const g = games.find(x => x.id === id);
     stage.textContent = '';
+    if (!g && !retried) {   // the game list may not have arrived (or is an old saved copy): fetch a fresh one and look again
+      retried = true;
+      const sc = document.createElement('script'); sc.src = 'games.js?r=' + Date.now();
+      sc.onload = sc.onerror = () => { if (Array.isArray(window.GAMES)) games = window.GAMES; show(); };
+      document.body.appendChild(sc); return;
+    }
     if (!g) {
       nameEl.textContent = '';
       stage.innerHTML = '<div class="missing"><p>That game isn’t here (yet).<br><a href="index.html">Back to all games</a></p></div>';
