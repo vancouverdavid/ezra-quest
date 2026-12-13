@@ -62,7 +62,7 @@ iframe{position:absolute;inset:0;width:100%;height:100%;border:0;display:block}
     nameEl.textContent = g.title;
     document.title = g.title + ' · ' + site;
     const f = document.createElement('iframe');
-    f.src = 'games/' + encodeURIComponent(g.id) + '/index.html';
+    f.src = 'games/' + encodeURIComponent(g.id) + '/index.html' + (g.v ? '?v=' + encodeURIComponent(g.v) : '');   // a new v makes browsers fetch the updated game
     f.title = g.title;
     f.allow = 'fullscreen; autoplay; gamepad';
     f.allowFullscreen = true;
