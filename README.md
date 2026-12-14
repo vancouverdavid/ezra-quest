@@ -6,3 +6,7 @@
 4. Open `games.js`, copy one game's block, paste it at the top of the list and fill it in.
 
 That's it: the home page builds the tiles from `games.js`, and `play.html#<folder>` opens the game full window.
+
+## Search engines
+
+`sitemap.xml` lists the home page and each game for Google. When a game is added, add its line there too (or rerun the sitemap script).
