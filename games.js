@@ -33,7 +33,7 @@ window.GAMES = [
     title: "Landbreaker",
     teaser: "Part 2 of the Breaker saga, after Skybreaker. Drive a Canadian tank anywhere you like, topple statues into bridges, out-fight a rival tank commander and blow up each dictator's bunker. Four worlds: the desert, frozen Frostmark, a jungle with a live volcano, and the big finale in the Axis capital city. Earn coins for new tanks and paint.",
     tile: "games/landbreaker/tile.svg",
-    v: "5-tanks",
+    v: "6-maps",
     saga: "breaker", part: 2, realm: "Land",
     showTitle: true,
     added: "2026-12-13"

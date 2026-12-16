@@ -660,6 +660,7 @@ MISSIONS.m4 = { id: 'm4', n: 4, world: 'city', seed: 4242, country: 'THE AXIS OF
     finale: cs => `DIRECTOR: Retreat! MORK: To the submarine! VANE: You may rule the land, ${cs}, but we still rule the SEA! Ha ha ha!`,
     noTank: n => `The ${n} is built for snow and swamps, not city streets. It would get stuck on the first kerb.`,
   } };
+MISSIONS.m1.orient = { k: 0, m: false }; MISSIONS.m2.orient = { k: 1, m: false }; MISSIONS.m3.orient = { k: 2, m: true }; MISSIONS.m4.orient = { k: 3, m: true };
 let MIS = MISSIONS.m1;
 const THEMES = {
   desert: { kind: 'desert', snow: false, hill: 1, dune: 4.6, peaks: false, fog: 0xe7cfa4, skyTop: 0x5f9fd6, skyHor: 0xf0d6a6, hemiSky: 0xfff0d8, hemiGround: 0xa0703e, hemiI: 1.25, sunC: 0xfff0d0, sunI: 2.1, sunSprite: 0xfff3d0,
@@ -678,7 +679,7 @@ THEMES.jungle = { kind: 'jungle', snow: false, hill: 1.25, dune: 1.3, peaks: tru
 THEMES.city = { kind: 'city', snow: false, hill: 0.5, dune: 0.4, peaks: false, noMesas: true, city: true,
   bonus: { name: 'CAR CRUSH', line: "Did you just flatten one of the Axis staff cars? Excellent parking job! Five coins each." },
   fog: 0xc8a49c, skyTop: 0x2f4280, skyHor: 0xf0a46e, hemiSky: 0xd0c8f0, hemiGround: 0x5a4c50, hemiI: 1.05, sunC: 0xffbd80, sunI: 1.75, sunSprite: 0xffb868,
-  water: [0x2f4c5c, 0x6f98a6], dust: 0x9a9690, debris: { shrub: 0x4f7a34, palm: 0x3a3c40, tree: 0x4f7a34, bonus: 0xc0392b }, rubble: [0.62, 0.42, 0.34], mapRoad: 'rgba(40,40,46,.9)', rivalScale: 1.48, tex: 'axis',
+  water: [0x2f4c5c, 0x6f98a6], dust: 0x9a9690, debris: { shrub: 0x4f7a34, palm: 0x3a3c40, tree: 0x4f7a34, bonus: 0x8a8d92 }, rubble: [0.62, 0.42, 0.34], mapRoad: 'rgba(40,40,46,.9)', rivalScale: 1.48, tex: 'axis',
   mats: { uniform: 0x34343c, pants: 0x24242a, helmet: 0x1c1c22, scarf: 0xc0392b, truck: 0x2e2e34, truckDark: 0x18181c, stripe: 0xc0392b, canvas: 0x4c4c54, hesco: 0x8c8c90, hescoD: 0x6c6c72, sandbag: 0x8a8478,
     tent: 0x5c5c64, tentD: 0x404048, armor: 0x4c4f55, armorD: 0x2c2e33, rivalC: 0xd4af37, rivalD: 0x6b5418, heliC: 0x34343c, heliD: 0xc0392b, stone: 0xa0604a, stoneD: 0x7a4636, gateMat: 0x1c1c22 } };
 let THEME = THEMES.desert;
@@ -942,6 +943,11 @@ function buildWorldData(seed) {
   const n = 8;
   for (let i = 1; i < n; i++) { const t = i / n; ctrl.push({ x: clamp(lerp(start.x, gate.x, t) + (R() - 0.5) * 520, -950, 950), z: lerp(start.z - 40, gate.z + 60, t) + (R() - 0.5) * 50 }); }
   ctrl.push({ x: gate.x, z: gate.z + 60 }); ctrl.push(gate);
+  // each mission turns (and maybe mirrors) the whole layout, so the fort isn't always in the same corner of the map
+  const OR = MIS.orient || { k: 0, m: false };
+  const T = p => { let x = OR.m ? -p.x : p.x, z = p.z; for (let q = 0; q < OR.k; q++) { const t = x; x = -z; z = t; } return { x, z }; };
+  const Ti = p => { let x = p.x, z = p.z; for (let q = 0; q < OR.k; q++) { const t = z; z = -x; x = t; } return { x: OR.m ? -x : x, z }; };
+  { const seen = new Set(); for (const p of [...ctrl, start, gate]) if (!seen.has(p)) { seen.add(p); Object.assign(p, T(p)); } }
   const pts = [];
   for (let i = 0; i < ctrl.length - 1; i++) {
     const p0 = ctrl[Math.max(0, i - 1)], p1 = ctrl[i], p2 = ctrl[i + 1], p3 = ctrl[Math.min(ctrl.length - 1, i + 2)];
@@ -983,12 +989,12 @@ function buildWorldData(seed) {
   // the river, crossing the road about two-thirds of the way along
   const ci = Math.round(0.66 * (pts.length - 1)), C = pts[ci];
   const ph1 = R() * TAU, ph2 = R() * TAU;
-  const rz = x => C.z + 60 * (Math.sin((x - C.x) * 0.0055 + ph1) - Math.sin(ph1)) + 26 * (Math.sin((x - C.x) * 0.017 + ph2) - Math.sin(ph2));
+  const Cc = Ti(C), rz = x => Cc.z + 60 * (Math.sin((x - Cc.x) * 0.0055 + ph1) - Math.sin(ph1)) + 26 * (Math.sin((x - Cc.x) * 0.017 + ph2) - Math.sin(ph2));
   const riv = [];
-  for (let x = -1400; x <= 1400; x += 10) riv.push({ x, z: rz(x), f: 0 });
+  for (let x = -1400; x <= 1400; x += 10) riv.push({ ...T({ x, z: rz(x) }), f: 0 });
   riv.forEach(p => p.h = baseHeight(p.x, p.z) - CONFIG.river.valley);
   for (let pass = 0; pass < 6; pass++) { const hs = riv.map(p => p.h); for (let i = 0; i < riv.length; i++) { let s = 0, c = 0; for (let k = -10; k <= 10; k++) { const j = i + k; if (j >= 0 && j < riv.length) { s += hs[j]; c++; } } riv[i].h = s / c; } }
-  let cri = 0; riv.forEach((p, i) => { if (Math.abs(p.x - C.x) < Math.abs(riv[cri].x - C.x)) cri = i; });
+  let cri = 0; riv.forEach((p, i) => { if (Math.hypot(p.x - C.x, p.z - C.z) < Math.hypot(riv[cri].x - C.x, riv[cri].z - C.z)) cri = i; });
   const westFord = R() < 0.5, fi = clamp(cri + (westFord ? -52 : 52), 5, riv.length - 6);
   const mi = cri + (westFord ? -24 : 24), si = cri + (westFord ? 27 : -27);
   riv.forEach((p, i) => p.f = Math.exp(-(((i - fi) / 3.2) ** 2)));
@@ -999,8 +1005,9 @@ function buildWorldData(seed) {
     const z0 = Math.floor((Math.min(a.z, b.z) - 50) / RG), z1 = Math.floor((Math.max(a.z, b.z) + 50) / RG);
     for (let ix = x0; ix <= x1; ix++) for (let iz = z0; iz <= z1; iz++) { const k = rgKey(ix, iz); if (!WD.riverGrid.has(k)) WD.riverGrid.set(k, []); WD.riverGrid.get(k).push(i); }
   }
-  const nearN = i => { const a = riv[Math.max(0, i - 2)], b = riv[Math.min(riv.length - 1, i + 2)]; let tx = b.x - a.x, tz = b.z - a.z; const l = Math.hypot(tx, tz); tx /= l; tz /= l; let nx = -tz, nz = tx; if (nz < 0) { nx = -nx; nz = -nz; } return { nx, nz, tx, tz }; };
-  WD.ford = { x: riv[fi].x, z: riv[fi].z, i: fi, west: westFord, ...nearN(fi) };
+  const nearN = i => { const a = riv[Math.max(0, i - 2)], b = riv[Math.min(riv.length - 1, i + 2)]; let tx = b.x - a.x, tz = b.z - a.z; const l = Math.hypot(tx, tz); tx /= l; tz /= l; let nx = -tz, nz = tx; const V = T({ x: 0, z: 1 }); if (nx * V.x + nz * V.z < 0) { nx = -nx; nz = -nz; } return { nx, nz, tx, tz }; };
+  const fdx = riv[fi].x - C.x, fdz = riv[fi].z - C.z;
+  WD.ford = { x: riv[fi].x, z: riv[fi].z, i: fi, west: westFord, side: Math.abs(fdx) > Math.abs(fdz) ? (fdx < 0 ? 'west' : 'east') : (fdz < 0 ? 'north' : 'south'), ...nearN(fi) };
   const mn = nearN(mi), sn = nearN(si);
   WD.topplers = [
     { kind: 'mast', x: riv[mi].x + mn.nx * 21, z: riv[mi].z + mn.nz * 21, fall: yawTo(-mn.nx, -mn.nz), len: 46, w: 5.5 },
@@ -1031,7 +1038,7 @@ function buildWorldData(seed) {
   }
   gridRoad();
   {
-    const i = Math.min(pts.length - 1, ib + 6), p = pts[i], yaw = roadYawAt(i), side = westFord ? 1 : -1;
+    const i = Math.min(pts.length - 1, ib + 6), p = pts[i], yaw = roadYawAt(i), side = (westFord !== !!OR.m) ? 1 : -1;
     const rx = Math.cos(yaw), rz = -Math.sin(yaw);
     const o = { x: p.x + rx * side * 22, z: p.z + rz * side * 22, yaw, side, ri: i, idx: 2, h: p.h, road: { x: p.x, z: p.z }, bridge: true, ia, ib };
     WD.outposts.push(o); WD.flats.push({ x: o.x, z: o.z, r: 18, h: p.h, kind: 'outpost' });
@@ -1284,8 +1291,8 @@ const PROP_CITY = {
     tint(new THREE.CylinderGeometry(0.11, 0.16, 7, 8).translate(0, 3.5, 0), 0.22, 0.23, 0.26, 0.01), tint(new THREE.CylinderGeometry(0.07, 0.07, 1.6, 6).rotateZ(Math.PI / 2).translate(0.75, 6.9, 0), 0.22, 0.23, 0.26, 0.01),
     tint(new THREE.BoxGeometry(0.7, 0.22, 0.42).translate(1.45, 6.82, 0), 0.22, 0.23, 0.26, 0.01), tint(new THREE.BoxGeometry(0.56, 0.08, 0.32).translate(1.45, 6.68, 0), 1, 0.92, 0.6, 0.01)]),
   bonus: mergeGeometries([   // an Axis staff car
-    tint(new THREE.BoxGeometry(1.9, 0.75, 4.2).translate(0, 0.65, 0), 0.76, 0.18, 0.16, 0.01), tint(new THREE.BoxGeometry(1.7, 0.62, 2.1).translate(0, 1.3, 0.2), 0.7, 0.16, 0.14, 0.01),
-    tint(new THREE.BoxGeometry(1.72, 0.44, 2.0).translate(0, 1.32, 0.2), 0.42, 0.55, 0.64, 0.01), tint(new THREE.BoxGeometry(2.0, 0.2, 4.3).translate(0, 0.33, 0), 0.82, 0.83, 0.85, 0.01),
+    tint(new THREE.BoxGeometry(1.9, 0.75, 4.2).translate(0, 0.65, 0), 0.95, 0.95, 0.95, 0.01), tint(new THREE.BoxGeometry(1.7, 0.62, 2.1).translate(0, 1.3, 0.2), 0.88, 0.88, 0.88, 0.01),
+    tint(new THREE.BoxGeometry(1.72, 0.44, 2.0).translate(0, 1.32, 0.2), 0.3, 0.38, 0.46, 0.01), tint(new THREE.BoxGeometry(2.0, 0.2, 4.3).translate(0, 0.33, 0), 0.82, 0.83, 0.85, 0.01),
     ...[[-0.95, -1.35], [0.95, -1.35], [-0.95, 1.35], [0.95, 1.35]].map(([x, z]) => tint(new THREE.CylinderGeometry(0.38, 0.38, 0.3, 12).rotateZ(Math.PI / 2).translate(x, 0.38, z), 0.1, 0.1, 0.11, 0.01)),
     tint(new THREE.BoxGeometry(0.4, 0.2, 0.05).translate(-0.5, 0.75, -2.13), 1, 0.95, 0.75, 0.01), tint(new THREE.BoxGeometry(0.4, 0.2, 0.05).translate(0.5, 0.75, -2.13), 1, 0.95, 0.75, 0.01)]),
 };
@@ -1302,7 +1309,8 @@ class Pool {
   alloc() { if (!this.free.length) return -1; const i = this.free.pop(); if (i >= this.mesh.count) this.mesh.count = i + 1; return i; }   // only draw slots that have been used
   release(i) { this.mesh.setMatrixAt(i, ZERO_M); this.free.push(i); this.dirty = true; }
   set(i, m) { this.mesh.setMatrixAt(i, m); this.dirty = true; }
-  flush() { if (this.dirty) { this.mesh.instanceMatrix.needsUpdate = true; this.dirty = false; } }
+  tintAt(i, c) { this.mesh.setColorAt(i, c); this.cdirty = true; }
+  flush() { if (this.dirty) { this.mesh.instanceMatrix.needsUpdate = true; this.dirty = false; } if (this.cdirty && this.mesh.instanceColor) { this.mesh.instanceColor.needsUpdate = true; this.cdirty = false; } }
 }
 const POOLS = { shrub: new Pool(PROP_GEO.shrub, 2600, true), rock: new Pool(PROP_GEO.rock, 1400, true), boulder: new Pool(PROP_GEO.boulder, 800, true), tree: new Pool(PROP_GEO.tree, 2600, true), palm: new Pool(PROP_GEO.palm, 700, true), bonus: new Pool(PROP_ARCTIC.snowman, 300, true) };
 Object.values(PROP_GEO).concat(Object.values(PROP_ARCTIC), Object.values(PROP_JUNGLE), Object.values(PROP_CITY), [LOG_GEO]).forEach(g => g.userData.shared = true);
@@ -1314,7 +1322,9 @@ function placeProp(p) {
   else if (p.crushed) { _pe.set(1.45, p.fall, 0, 'YXZ'); _ps.setScalar(p.s); }
   else { _pe.set(0, p.rot, 0); _ps.setScalar(p.s); }
   _pq.setFromEuler(_pe); _pv.set(p.x, p.y, p.z); _pm.compose(_pv, _pq, _ps); POOLS[p.t].set(p.slot, _pm);
+  if (p.t === 'bonus') POOLS.bonus.tintAt(p.slot, THEME.kind === 'city' ? _carCol.setHex(CAR_COLS[Math.floor(Math.abs(Math.sin(p.x * 12.9898 + p.z * 78.233)) * 43758) % CAR_COLS.length]) : _carCol.setHex(0xffffff));
 }
+const CAR_COLS = [0xc0392b, 0x2f6fd0, 0xf2c230, 0xf4f4f4, 0x23252a, 0xa9aeb5, 0x2f8f4e, 0xe67e22, 0x7a3fb0, 0x5fb8e0], _carCol = new THREE.Color();
 
 /* =========================================================
    TERRAIN CHUNKS
@@ -3975,7 +3985,7 @@ function update(dt) {
     if (!F.rock && bunker && Math.hypot(bunker.x - P.x, bunker.z - P.z) < 480) { F.rock = true; radio('COMMAND', MIS.L.rock); }
     if (!F.base && bunker && Math.hypot(bunker.x - P.x, bunker.z - P.z) < CONFIG.baseAlarm) { F.base = true; alertGroup(99); }
     game.riverCheckT = (game.riverCheckT || 0) - dt;
-    if (!F.river && game.riverCheckT <= 0) { game.riverCheckT = 0.5; if (minRiverDist(P.x, P.z) < 270) { F.river = true; radio('COMMAND', MIS.L.river(PT.swim, WD.ford.west ? 'west' : 'east')); } }
+    if (!F.river && game.riverCheckT <= 0) { game.riverCheckT = 0.5; if (minRiverDist(P.x, P.z) < 270) { F.river = true; radio('COMMAND', MIS.L.river(PT.swim, WD.ford.side)); } }
     const st = structures.find(x => x.kind === 'statue');
     if (!F.statue && st && st.alive && Math.hypot(st.x - P.x, st.z - P.z) < 230) { F.statue = true; radio('VANE', MIS.L.statueSee, MIS.villain); }
     if (F.river && !F.heli1 && bunker && Math.hypot(bunker.x - P.x, bunker.z - P.z) < 860) { F.heli1 = true; const b = WD.bridge; const h = spawnHeli((b.bx + b.ax) / 2 + rand(-200, 200), (b.bz + b.az) / 2 - 320, -2); radio('COMMAND', 'Gunship coming in from the north! Hammer it with the machine gun, or lead it with a shell. Keep moving when it fires rockets.'); callout('GUNSHIP INBOUND!', '#ff8a5c'); }
