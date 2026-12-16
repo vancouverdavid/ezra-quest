@@ -20,11 +20,11 @@ window.GAMES = [
   {
     id: "seabreaker",
     title: "Seabreaker",
-    teaser: "Part 3, the finale of the Breaker saga. Sea 1: captain the frigate HMCS Vancouver through fog-bound North Pacific islands and sink a supply ship hiding in a fjord. Sea 2: dive the submarine HMCS Victoria under the Arctic ice by the northern lights, hunt enemy subs with sonar and torpedoes, and sink the Black Narwhal. Five more seas are on the way.",
+    teaser: "Part 3, the finale of the Breaker saga. Sea 1: the frigate HMCS Vancouver hunts raiders in North Pacific fog. Sea 2: the submarine HMCS Victoria sneaks under the Arctic ice. Sea 3: the destroyer HMCS Fraser guards an aircraft carrier through a North Atlantic storm against jets, missiles and subs. Four more seas are on the way.",
     tile: "games/seabreaker/tile.svg",
-    v: "phase-2",
+    v: "phase-3",
     saga: "breaker", part: 3, realm: "Sea",
-    progress: { done: 2, total: 7, unit: "seas" },
+    progress: { done: 3, total: 7, unit: "seas" },
     showTitle: true,
     added: "2026-12-15"
   },
