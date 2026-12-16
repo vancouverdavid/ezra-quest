@@ -1,0 +1,100 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300">
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#5f7d8f"/>
+      <stop offset=".7" stop-color="#b8c8ce"/>
+      <stop offset="1" stop-color="#d7e1e4"/>
+    </linearGradient>
+    <linearGradient id="sea" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#2d5a68"/>
+      <stop offset="1" stop-color="#0f2d38"/>
+    </linearGradient>
+    <linearGradient id="hull" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#a3adb3"/>
+      <stop offset="1" stop-color="#6c767c"/>
+    </linearGradient>
+    <radialGradient id="boom" cx=".5" cy=".5" r=".5">
+      <stop offset="0" stop-color="#fff2c0"/>
+      <stop offset=".45" stop-color="#ff9a3c"/>
+      <stop offset="1" stop-color="#ff5a1a" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="lamp" cx=".5" cy=".5" r=".5">
+      <stop offset="0" stop-color="#fff6c8"/>
+      <stop offset="1" stop-color="#fff6c8" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="fog" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#e6ecee" stop-opacity="0"/>
+      <stop offset=".5" stop-color="#e6ecee" stop-opacity=".85"/>
+      <stop offset="1" stop-color="#e6ecee" stop-opacity="0"/>
+    </linearGradient>
+  </defs>
+
+  <rect width="400" height="300" fill="url(#sky)"/>
+
+  <!-- snowy coast mountains far away -->
+  <path d="M0 150 L38 104 L62 122 L100 80 L138 128 L170 108 L214 150 Z" fill="#9fb2ba"/>
+  <path d="M100 80 L114 98 L104 95 L94 104 L88 94 Z M38 104 L48 117 L40 114 L32 120 Z" fill="#f3f7f8"/>
+  <path d="M250 150 L290 96 L318 118 L350 84 L400 132 L400 150 Z" fill="#a7b8bf"/>
+  <path d="M350 84 L364 100 L354 98 L344 106 L338 96 Z" fill="#f3f7f8"/>
+
+  <!-- forested islands -->
+  <path d="M-10 158 Q30 118 74 132 Q104 140 128 158 Z" fill="#2f4a2c"/>
+  <path d="M250 160 Q286 122 330 136 Q362 144 404 162 Z" fill="#35532f"/>
+  <g fill="#22391f">
+    <path d="M24 140 l6 -16 l6 16z M40 136 l7 -20 l7 20z M58 138 l6 -15 l6 15z M76 142 l5 -13 l5 13z"/>
+    <path d="M280 142 l6 -16 l6 16z M298 138 l7 -20 l7 20z M318 140 l6 -15 l6 15z M338 144 l5 -12 l5 12z"/>
+  </g>
+
+  <!-- lighthouse -->
+  <rect x="106" y="122" width="7" height="26" fill="#f3f3ef"/>
+  <rect x="105" y="130" width="9" height="4" fill="#c92a22"/>
+  <rect x="105" y="140" width="9" height="4" fill="#c92a22"/>
+  <path d="M104 122 L109.5 114 L115 122 Z" fill="#c92a22"/>
+  <circle cx="109.5" cy="119" r="12" fill="url(#lamp)"/>
+
+  <!-- sea -->
+  <rect y="156" width="400" height="144" fill="url(#sea)"/>
+  <rect x="120" y="150" width="280" height="22" fill="url(#fog)"/>
+  <g stroke="#cfe3e6" stroke-width="2" stroke-linecap="round" opacity=".35" fill="none">
+    <path d="M20 190 q14 -5 28 0"/><path d="M300 180 q12 -4 24 0"/><path d="M340 220 q16 -6 32 0"/><path d="M40 250 q18 -6 36 0"/><path d="M180 176 q10 -4 20 0"/>
+  </g>
+
+  <!-- raider boat getting hit -->
+  <g transform="translate(300 172)">
+    <path d="M-26 6 L22 6 L30 -2 L-28 -2 Z" fill="#26292c"/>
+    <rect x="-8" y="-10" width="14" height="8" rx="2" fill="#26292c"/>
+    <rect x="-24" y="1" width="40" height="2" fill="#b0221a"/>
+    <circle cx="4" cy="-6" r="20" fill="url(#boom)"/>
+  </g>
+
+  <!-- shell tracer from the frigate -->
+  <path d="M138 150 Q220 104 298 164" fill="none" stroke="#ffe7a0" stroke-width="3" stroke-linecap="round" opacity=".9"/>
+
+  <!-- the frigate -->
+  <g transform="translate(0 0)">
+    <path d="M14 214 L44 244 L236 244 L262 200 Z" fill="url(#hull)"/>
+    <path d="M44 244 L236 244 L238 240 L42 240 Z" fill="#1c1f21"/>
+    <rect x="62" y="184" width="118" height="22" rx="4" fill="#929ba1"/>
+    <rect x="148" y="170" width="30" height="16" rx="3" fill="#99a2a8"/>
+    <rect x="150" y="174" width="26" height="4" fill="#1a2a33"/>
+    <path d="M104 184 L108 164 L124 164 L128 184 Z" fill="#8a9399"/>
+    <rect x="105" y="160" width="22" height="5" fill="#1c1f21"/>
+    <rect x="138" y="124" width="4" height="48" fill="#3f4549"/>
+    <rect x="128" y="132" width="24" height="3" fill="#3f4549"/>
+    <circle cx="140" cy="146" r="6" fill="#e8eaea"/>
+    <rect x="130" y="121" width="20" height="4" rx="1" fill="#3f4549"/>
+    <!-- maple leaf ensign -->
+    <rect x="142" y="134" width="18" height="9" fill="#fff"/>
+    <rect x="142" y="134" width="4.5" height="9" fill="#d52b1e"/>
+    <rect x="155.5" y="134" width="4.5" height="9" fill="#d52b1e"/>
+    <path d="M151 135.5 l1 2 l1.5 -.8 l-.5 2.5 l1.5 -.5 l-1.5 1.8 h-1.5 v1.3 h-.4 v-1.3 h-1.5 l-1.5 -1.8 l1.5 .5 l-.5 -2.5 l1.5 .8 z" fill="#d52b1e"/>
+    <!-- bow gun -->
+    <path d="M196 196 L204 188 L218 188 L222 196 Z" fill="#7a848a"/>
+    <path d="M218 191 L246 178" stroke="#3f4549" stroke-width="3" stroke-linecap="round"/>
+    <circle cx="248" cy="177" r="6" fill="#ffd36a" opacity=".9"/>
+    <text x="214" y="228" font-family="Arial Black,Arial,sans-serif" font-weight="900" font-size="15" fill="#f4f4f4" stroke="#1d2124" stroke-width="1">331</text>
+    <!-- bow wave -->
+    <path d="M232 246 q18 -6 30 -2 q-10 8 -34 6 z" fill="#e8f2f4" opacity=".8"/>
+    <path d="M10 250 q60 10 120 4" stroke="#e8f2f4" stroke-width="3" fill="none" opacity=".5"/>
+  </g>
+</svg>

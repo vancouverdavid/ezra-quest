@@ -141,8 +141,35 @@ h1,h2{font-family:"Cinzel Decorative",Georgia,serif;font-weight:900;line-height:
 @media(max-width:600px){.soon{min-height:150px}}
 .soon b{display:block;color:var(--gold);font-size:19px;margin-bottom:4px}
 </style>
+<style>
+.saga{padding-top:clamp(28px,4vw,56px)}
+.sagaBox{position:relative;border:1px solid #f5c84b66;border-radius:18px;padding:clamp(16px,3vw,30px);background:radial-gradient(ellipse at 50% 0,#f5c84b1f,transparent 60%),linear-gradient(165deg,#1b1433,#0b0918 70%);box-shadow:0 0 0 1px #f5c84b22,0 0 48px #f5c84b1c}
+.sagaHead{display:flex;align-items:end;justify-content:space-between;gap:10px 20px;flex-wrap:wrap;margin-bottom:20px}
+.sagaHead h2{font-size:clamp(28px,4vw,44px);color:var(--gold);text-shadow:0 0 18px #f5c84b66}
+.sagaHead p{margin:4px 0 0;color:var(--soft);max-width:60ch}
+.sagaHead .realms{display:flex;gap:8px;flex-wrap:wrap}
+.sagaHead .realms span{border:1px solid #f5c84b66;color:var(--gold);border-radius:999px;padding:3px 12px;font-weight:700;font-size:14px}
+.sagaRow{display:grid;gap:30px;grid-template-columns:repeat(3,minmax(0,1fr))}
+@media(max-width:900px){.sagaRow{grid-template-columns:minmax(0,1fr);gap:22px}}
+.sagaRow .tile{border-color:#f5c84b55}
+.sagaRow .tile::before,.sagaRow .tile::after{border-color:var(--gold)}
+.sagaRow .tile:hover,.sagaRow .tile:focus-visible{border-color:var(--gold);box-shadow:0 0 0 1px #f5c84b88,0 0 32px #f5c84b44,0 18px 40px #0009}
+.sagaRow .art .name{text-shadow:0 0 12px #f5c84b99}
+.sagaRow .play{background:var(--gold);box-shadow:0 0 18px #f5c84b66}
+.part{position:absolute;left:34px;top:11px;z-index:3;background:#07060fcc;color:var(--gold);border:1px solid #f5c84b88;font-weight:700;font-size:13px;padding:2px 10px;border-radius:999px}
+.prog{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:14px;color:var(--gold)}
+.prog i{display:inline-block;width:12px;height:12px;border-radius:50%;border:1.5px solid var(--gold)}
+.prog i.on{background:var(--gold);box-shadow:0 0 8px #f5c84b}
+</style>
+<section class="saga wrap" id="saga" hidden>
+  <div class="sagaBox">
+    <div class="sagaHead"><div><h2>The Breaker Saga</h2><p>A trilogy. One war against the dictators, fought in the sky, on land, then at sea. Play them in order.</p></div><div class="realms"><span>I · Sky</span><span>II · Land</span><span>III · Sea</span></div></div>
+    <div class="sagaRow" id="sagaRow"></div>
+  </div>
+</section>
+
 <main class="games wrap" id="games">
-  <div class="bar"><h2>Missions</h2><span class="count" id="count"></span></div>
+  <div class="bar"><h2 id="moreTitle">Missions</h2><span class="count" id="count"></span></div>
   <div class="grid" id="grid"></div>
 </main>
 
@@ -197,19 +224,27 @@ h1,h2{font-family:"Cinzel Decorative",Georgia,serif;font-weight:900;line-height:
   const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const games = Array.isArray(window.GAMES) ? window.GAMES : [];
   const isNew = d => { const t = Date.parse(d + 'T12:00:00'); return t && (Date.now() - t) / 864e5 < 21; };
+  const ROMAN = ['', 'I', 'II', 'III', 'IV', 'V'];
+  const prog = p => p && p.total ? `<div class="prog" aria-label="${p.done} of ${p.total} ${esc(p.unit)} built">${Array.from({length: p.total}, (_, i) => `<i class="${i < p.done ? 'on' : ''}"></i>`).join('')}<span>${p.done} of ${p.total} ${esc(p.unit)} built</span></div>` : '';
   const tile = g => `
     <a class="tile" href="play.html#${encodeURIComponent(g.id)}" aria-label="Play ${esc(g.title)}">
       ${isNew(g.added) ? '<span class="new">NEW</span>' : ''}
+      ${g.saga ? `<span class="part">Part ${ROMAN[g.part] || esc(g.part)}${g.realm ? ' · ' + esc(g.realm) : ''}</span>` : ''}
       <div class="art">
         <img src="${esc(g.tile)}" alt="" loading="lazy">
         ${g.showTitle === false ? '' : `<div class="name">${esc(g.title)}</div>`}
       </div>
-      <div class="info"><p>${esc(g.teaser)}</p><span class="play">Play &#9656;</span></div>
+      <div class="info"><p>${esc(g.teaser)}</p>${prog(g.progress)}<span class="play">Play &#9656;</span></div>
     </a>`;
-  const render = list => {
+  const render = all => {
+    const saga = all.filter(g => g.saga === 'breaker').sort((a, b) => a.part - b.part);
+    const list = all.filter(g => g.saga !== 'breaker');
+    document.getElementById('saga').hidden = !saga.length;
+    document.getElementById('sagaRow').innerHTML = saga.map(tile).join('');
+    document.getElementById('moreTitle').textContent = saga.length ? 'More missions' : 'Missions';
     document.getElementById('grid').innerHTML = list.map(tile).join('') +
       '<div class="soon"><div><b>Next mission: classified</b>Ezra is building it right now.</div></div>';
-    document.getElementById('count').textContent = list.length === 1 ? '1 game ready' : `${list.length} games ready`;
+    document.getElementById('count').textContent = all.length === 1 ? '1 game ready' : `${all.length} games ready`;
   };
   render(games);
   // if the game list didn't arrive (a network blip, or mid-update), fetch it again instead of showing an empty arcade

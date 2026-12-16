@@ -11,15 +11,30 @@
    showTitle: false -> use when the tile picture already has the name on it
    added: the date it went up (YYYY-MM-DD). Shows a NEW badge for 3 weeks.
    v: optional. Change it when you update a game, so browsers load the new version.
+   saga: "breaker" puts the game in the Breaker saga section at the top
+         (with part: 1, 2, 3 and realm: its word). Leave it out for one-off games.
+   progress: optional, for a game still being built, e.g. { done: 1, total: 7, unit: "seas" }
    ============================================================ */
 
 window.GAMES = [
+  {
+    id: "seabreaker",
+    title: "Seabreaker",
+    teaser: "Part 3, the finale of the Breaker saga. Captain the Canadian frigate HMCS Vancouver through fog-bound North Pacific islands, sink Kraken raider boats and hunt down their supply ship hiding in a fjord. Six more seas are on the way: submarines under the Arctic ice, aircraft carriers, a beach landing and the last fortress.",
+    tile: "games/seabreaker/tile.svg",
+    v: "phase-1",
+    saga: "breaker", part: 3, realm: "Sea",
+    progress: { done: 1, total: 7, unit: "seas" },
+    showTitle: true,
+    added: "2026-12-15"
+  },
   {
     id: "landbreaker",
     title: "Landbreaker",
     teaser: "Part 2 of the Breaker saga, after Skybreaker. Drive a Canadian tank anywhere you like, topple statues into bridges, out-fight a rival tank commander and blow up each dictator's bunker. Four worlds: the desert, frozen Frostmark, a jungle with a live volcano, and the big finale in the Axis capital city. Earn coins for new tanks and paint.",
     tile: "games/landbreaker/tile.svg",
     v: "5-tanks",
+    saga: "breaker", part: 2, realm: "Land",
     showTitle: true,
     added: "2026-12-13"
   },
@@ -28,6 +43,7 @@ window.GAMES = [
     title: "Skybreaker",
     teaser: "Part 1 of the Breaker saga. Fly a Canadian Hornet through four worlds: a frozen fjord, volcano islands, a desert canyon and a flying fortress above the clouds. Dogfight a mercenary ace, bomb the dictators' doomsday machines, and earn coins for new jets, up to the legendary B-2.",
     tile: "games/skybreaker/tile.svg",
+    saga: "breaker", part: 1, realm: "Sky",
     showTitle: true,
     added: "2026-12-10"
   },
