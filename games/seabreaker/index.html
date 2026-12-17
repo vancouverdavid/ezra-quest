@@ -680,7 +680,7 @@ function updateObjCount(){if(!mission.waveOn)return;const s=W.stages[mission.sta
   $('#objTxt').textContent=s.final?(boss.dead?W.bossShort+' sunk!':'Sink '+W.bossName+(left?' ('+left+(left>1?' escorts left)':' escort left)'):'')):(s.killTxt||'Sink the raiders')+': '+left+' left'}
 
 /* ================= enemies ================= */
-const EHP={mother:650,rocket:55,gun:70,corvette:150,esub:110,narwhal:520,jet:95,cruiser:950},ECOIN={mother:150,rocket:25,gun:20,corvette:40,esub:50,narwhal:200,jet:30,cruiser:200},EHEAR={corvette:560,esub:470,narwhal:620};
+const EHP={mother:650,rocket:55,gun:70,corvette:150,esub:110,narwhal:520,jet:55,cruiser:950},ECOIN={mother:150,rocket:25,gun:20,corvette:40,esub:50,narwhal:200,jet:30,cruiser:200},EHEAR={corvette:560,esub:470,narwhal:620};
 function addEnemy(kind,x,z){const d=D();let m;
   if(kind==='mother')m=makeMother();else if(kind==='corvette')m=makeCorvette();else if(kind==='jet')m=makeKrakenJet();else if(kind==='cruiser')m=makeCruiser();else if(kind==='esub'||kind==='narwhal')m=makeSubModel(kind);else m=makeBoat(kind);scene.add(m.g);
   const hp=EHP[kind]*d.hp,sub=kind==='esub'||kind==='narwhal';
@@ -768,7 +768,7 @@ function d2t(pt){return pt.distanceTo(P.pos)/330}
 let mgSide=0;function fireMG(){if(P.mgCd>0||P.overheat||P.sinking)return;P.mgCd=.075;P.heat+=.032;if(P.heat>=1){P.overheat=true;hint('Machine guns overheated! Let them cool.',2.5)}
   let tgt=lockTarget?lockTarget.pos.clone().setY(lockTarget.air?lockTarget.pos.y:1.5).addScaledVector(lockTarget.vel,lockTarget.air?.9:.25):aimPoint.clone();
   if(W.ciws){let best=null,bd=650;for(const q of projs)if(q.kind==='asm'){const d=q.pos.distanceTo(P.pos);if(d<bd&&_v.copy(q.pos).sub(camera.position).normalize().dot(_dir)>.45){bd=d;best=q}}
-    if(best)tgt=best.pos.clone().addScaledVector(best.vel,d2t(best.pos)*.9);else for(const e of enemies)if(e.air&&!e.dead){const d=e.pos.distanceTo(P.pos);if(d<450&&_v.copy(e.pos).sub(camera.position).normalize().dot(_dir)>.6){tgt=e.pos.clone().addScaledVector(e.vel,d/330);break}}}
+    if(best)tgt=best.pos.clone().addScaledVector(best.vel,d2t(best.pos)*.9);else for(const e of enemies)if(e.air&&!e.dead){const d=e.pos.distanceTo(P.pos);if(d<700&&_v.copy(e.pos).sub(camera.position).normalize().dot(_dir)>.45){tgt=e.pos.clone().addScaledVector(e.vel,d/330);break}}}
   mgSide^=1;const o=ship.mgs[mgSide];o.getWorldPosition(_mz);const dir=tgt.clone().sub(_mz).normalize();dir.x+=rand(-.012,.012);dir.y+=rand(-.01,.012);dir.z+=rand(-.012,.012);
   addProj('bullet',_mz,dir.normalize().multiplyScalar(330).add(P.vel),3.6,{grav:3});sfx.mg();spawnSprite({pos:_mz.clone(),color:0xffc060,add:true,life:.06,s0:1.2,s1:2})}
 function fireEnemyBullet(e){fwdOf(e.yaw,_f);const from=e.pos.clone().add(_v.set(0,2.6,0)).addScaledVector(_f,e.kind==='gun'?-.5*e.L*.5:0);
@@ -874,7 +874,7 @@ function updateCamera(dt,menu){
   // aim ray
   lockTarget=null;let bt=1e9;const cp=camera.position;
   for(const e of enemies){if(e.dead||e.flee||!seen(e))continue;const ey0=e.sub?e.y:e.air?e.pos.y:2;const ex=e.pos.x-cp.x,ey=ey0-cp.y,ez=e.pos.z-cp.z;const t=ex*_dir.x+ey*_dir.y+ez*_dir.z;if(t<0||t>1100)continue;
-    const qx=cp.x+_dir.x*t,qy=cp.y+_dir.y*t,qz=cp.z+_dir.z*t;const dd=Math.hypot(qx-e.pos.x,qy-ey0,qz-e.pos.z);if(dd<e.L*.5+3+t*.012&&t<bt){bt=t;lockTarget=e}}
+    const qx=cp.x+_dir.x*t,qy=cp.y+_dir.y*t,qz=cp.z+_dir.z*t;const dd=Math.hypot(qx-e.pos.x,qy-ey0,qz-e.pos.z);if(dd<e.L*.5+3+t*(e.air?.035:.012)&&t<bt){bt=t;lockTarget=e}}
   if(AUTO){let b=1e9;for(const e of enemies)if(!e.dead&&!e.flee&&seen(e)&&(e!==boss||boss.active||!P.sub)){const d=e.pos.distanceTo(P.pos);if(d<b&&d<650){b=d;lockTarget=e}}}
   if(lockTarget)aimPoint.set(lockTarget.pos.x,lockTarget.sub?lockTarget.y:lockTarget.air?lockTarget.pos.y:2,lockTarget.pos.z);
   else if(P.sub&&P.depth>3){aimPoint.copy(cp).addScaledVector(_dir,420);aimPoint.y=clamp(aimPoint.y,-150,-4)}
@@ -1094,7 +1094,7 @@ function uwBoom(pos,size=1){const p=pos.clone();
 function tpos(e){return new THREE.Vector3(e.pos.x,e.sub?e.y:-2.5,e.pos.z)}
 function seen(e){if(!P.sub&&!W.sonar)return true;if(e.revealT>0)return true;const d=Math.hypot(e.pos.x-P.pos.x,e.pos.z-P.pos.z);
   if(e.sub)return Math.hypot(d,e.y-(P.y||0))<(P.sub?230:200);if(!P.sub||e.air)return true;return d<(P.depth<3?900:330)}
-function hitAny(e,p,pad=0){if(e.air)return Math.hypot(p.x-e.pos.x,p.y-e.pos.y,p.z-e.pos.z)<7+pad;return hitShip(e,p,pad)}
+function hitAny(e,p,pad=0){if(e.air)return Math.hypot(p.x-e.pos.x,p.y-e.pos.y,p.z-e.pos.z)<10+pad;return hitShip(e,p,pad)}
 
 /* ---- player submarine ---- */
 function updateSub(dt){const k=input.keys;
@@ -1420,7 +1420,7 @@ function fireASW(){if(P.torpCd>0||P.sinking)return;fwdOf(P.yaw,_f);let tgt=null,
   const goal=tpos(tgt),dir=goal.clone().sub(from).normalize();addProj('torp',from,dir.multiplyScalar(44),80,{speed:44,turn:1.3,max:16,target:tgt,goal});stats.shots++;splash(from,.7);sfx.torp()}
 function fireSAM(){if(P.samCd>0||P.sinking)return;let tgt=lockTarget&&lockTarget.air?lockTarget:null;
   if(!tgt){let best=1500;for(const q of projs)if(q.kind==='asm'){const d=q.pos.distanceTo(P.pos);if(d<best){best=d;tgt=q}}for(const e of enemies)if(!e.dead&&e.air){const d=e.pos.distanceTo(P.pos);if(d<best){best=d;tgt=e}}}
-  if(!tgt&&lockTarget)tgt=lockTarget;P.samCd=3.2;fwdOf(P.yaw,_f);const from=new THREE.Vector3(P.pos.x+_f.x*P.L*.3,ship.g.position.y+6,P.pos.z+_f.z*P.L*.3);
+  if(!tgt&&lockTarget)tgt=lockTarget;P.samCd=2.4;fwdOf(P.yaw,_f);const from=new THREE.Vector3(P.pos.x+_f.x*P.L*.3,ship.g.position.y+6,P.pos.z+_f.z*P.L*.3);
   addProj('sam',from,new THREE.Vector3(0,45,0),90,{target:tgt,max:9});stats.shots++;sfx.rocket(from);for(let i=0;i<5;i++)spawnSprite({tex:puffTex,pos:from.clone(),vel:_v.set(rand(-3,3),rand(2,6),rand(-3,3)),color:0xd0d0d0,life:2,s0:2,s1:8,a:.6})}
 function samStep(p,dt){const t=p.target;let tp=null;
   if(t){if(t.kind==='asm'){if(projs.includes(t)&&t.hp>0)tp=t.pos}else if(!t.dead)tp=t.air?t.pos:_w.set(t.pos.x,2,t.pos.z)}
@@ -1429,10 +1429,10 @@ function samStep(p,dt){const t=p.target;let tp=null;
   if(tp&&p.life>.3){const want=tp.clone().sub(p.pos).normalize(),cur=p.vel.clone().normalize(),ang=cur.angleTo(want),mx=3.4*dt;cur.lerp(want,ang>1e-4?clamp(mx/ang,0,1):1).normalize();p.vel.copy(cur).multiplyScalar(spd)}else p.vel.setLength(spd);
   p.pos.addScaledVector(p.vel,dt);if(Math.random()<dt*45)spawnSprite({tex:puffTex,pos:p.pos.clone(),color:0xe0e0e0,life:1.2,s0:1,s1:4,a:.55,drag:1});if(Math.random()<dt*30)spawnSprite({pos:p.pos.clone(),color:0xffb050,add:true,life:.07,s0:1.4,s1:2.2});
   for(const q of projs)if(q.kind==='asm'&&q.hp>0&&q.pos.distanceTo(p.pos)<9){q.hp=0;stats.hits++;return true}
-  for(const e of enemies)if(!e.dead&&(e.air?e.pos.distanceTo(p.pos)<10:hitShip(e,p.pos,2))){damageEnemy(e,e.air?p.dmg:18,p.pos);explosion(p.pos.clone(),1.1);stats.hits++;return true}
+  for(const e of enemies)if(!e.dead&&(e.air?e.pos.distanceTo(p.pos)<13:hitShip(e,p.pos,2))){damageEnemy(e,e.air?p.dmg:18,p.pos);explosion(p.pos.clone(),1.1);stats.hits++;return true}
   if(p.pos.y<waveH(p.pos.x,p.pos.z)){splash(p.pos,1);return true}
   return p.life>p.max}
-function desHUD(dt){$('#samBar').style.width=100*clamp(1-P.samCd/3.2,0,1)+'%';$('#samTxt').textContent=P.samCd>0?'Loading':'Ready';
+function desHUD(dt){$('#samBar').style.width=100*clamp(1-P.samCd/2.4,0,1)+'%';$('#samTxt').textContent=P.samCd>0?'Loading':'Ready';
   $('#dPingBar').style.width=100*clamp(1-P.pingCd/6,0,1)+'%';$('#dPingTxt').textContent=P.pingCd>0?'Charging':'Ready';
   $('#dTorpBar').style.width=100*clamp(1-P.torpCd/4,0,1)+'%';$('#dTorpTxt').textContent=P.torpCd>0?'Loading':'Ready';
   let inc=0,it=0;for(const p of projs){if(p.kind==='asm')inc++;if(p.kind==='etorp')it++}
