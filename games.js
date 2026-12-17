@@ -20,11 +20,11 @@ window.GAMES = [
   {
     id: "seabreaker",
     title: "Seabreaker",
-    teaser: "Part 3, the finale of the Breaker saga. Sea 1: the frigate HMCS Vancouver hunts raiders in North Pacific fog. Sea 2: the submarine HMCS Victoria sneaks under the Arctic ice. Sea 3: the destroyer HMCS Fraser guards an aircraft carrier through a North Atlantic storm. Sea 4: launch a Hornet off the carrier and blow up a radar base on the South Atlantic volcano islands. Three more seas are on the way.",
+    teaser: "Part 3, the finale of the Breaker saga. Five seas so far: hunt raiders in North Pacific fog, sneak a sub under the Arctic ice, guard a carrier through a North Atlantic storm, fly a Hornet over South Atlantic volcanoes, and slip a new Type 212CD sub through an Indian Ocean minefield. Two more seas are on the way.",
     tile: "games/seabreaker/tile.svg",
-    v: "phase-4b",
+    v: "phase-5",
     saga: "breaker", part: 3, realm: "Sea",
-    progress: { done: 4, total: 7, unit: "seas" },
+    progress: { done: 5, total: 7, unit: "seas" },
     showTitle: true,
     added: "2026-12-15"
   },

@@ -350,7 +350,7 @@ const SEAS=[
   {n:2,sea:'Arctic Ocean',name:'Under the Ice',v:'Victoria-class submarine',open:true},
   {n:3,sea:'North Atlantic',name:'Carrier Shield',v:'River-class destroyer',open:true},
   {n:4,sea:'South Atlantic',name:'Deck Launch',v:'CF-18 Hornet jet',open:true},
-  {n:5,sea:'Indian Ocean',name:'Minefield Hunt',v:'Submarine',phase:5},
+  {n:5,sea:'Indian Ocean',name:'Minefield Hunt',v:'Type 212CD submarine',open:true},
   {n:6,sea:'South Pacific',name:'Beach Day',v:'Landing craft → tank',phase:6},
   {n:7,sea:'Southern Ocean',name:'The Last Fortress',v:'Your pick → tank',phase:7}];
 
@@ -430,7 +430,7 @@ Object.assign(LEVEL1,{id:1,vessel:'frigate',shipName:'HMCS Vancouver',hq:'Pacifi
 function prepLevel(L){L.islands.forEach((I,i)=>I.s=100+i*13+(L.id-1)*500);L.wv=L.waves.map(([dx,dz,a,len])=>{const l=Math.hypot(dx,dz),k=2*Math.PI/len;return{dx:dx/l,dz:dz/l,a,k,w:Math.sqrt(9.8*k)}})}
 let W=LEVEL1;prepLevel(LEVEL1);
 
-function terrainH(x,z){let h=W.seabed||-70;if(W.seabedVar)h+=(fbm(x*.0035,z*.0035,77,3)-.5)*W.seabedVar;const isl=W.islands;
+function terrainH(x,z){let h=W.seabedFn?W.seabedFn(x,z):(W.seabed||-70);if(W.seabedVar)h+=(fbm(x*.0035,z*.0035,77,3)-.5)*W.seabedVar;const isl=W.islands;
   for(let i=0;i<isl.length;i++){const I=isl[i],dx=x-I.x,dz=z-I.z,rr=I.r*1.8;if(dx>rr||dx<-rr||dz>rr||dz<-rr)continue;
     const n=fbm(x*.011,z*.011,I.s,3);const d=Math.sqrt(dx*dx+dz*dz)/I.r*(0.8+0.5*n);let v;
     if(d<1){v=3+I.h*Math.pow(1-d*d,1.3)*(0.7+0.6*fbm(x*.03,z*.03,I.s+5,3));if(I.plateau&&v>I.plateau)v=I.plateau+(v-I.plateau)*.06;if(I.crater){const cd=Math.sqrt(dx*dx+dz*dz)/I.r;if(cd<.24)v-=Math.pow(1-cd/.24,1.6)*I.h*.42}}else v=3-(d-1)*110;if(v>h)h=v}
@@ -475,7 +475,7 @@ function buildWater(){
   g.setAttribute('color',new THREE.BufferAttribute(new Float32Array(g.attributes.position.count*3),3));
   water=new THREE.Mesh(g,new THREE.MeshPhongMaterial({vertexColors:true,specular:0x8fa9b3,shininess:70,side:THREE.DoubleSide}));
   water.receiveShadow=true;water.userData.cell=size/seg;water.frustumCulled=false;world.add(water);
-  if(!farWater){farWater=new THREE.Mesh(new THREE.PlaneGeometry(14000,14000).rotateX(-Math.PI/2),new THREE.MeshPhongMaterial({color:W.water,specular:0x6f8a93,shininess:40}));farWater.position.y=-2.4;world.add(farWater)}farWater.material.color.set(W.water)
+  if(!farWater){farWater=new THREE.Mesh(new THREE.PlaneGeometry(14000,14000).rotateX(-Math.PI/2),new THREE.MeshPhongMaterial({color:W.water,specular:0x6f8a93,shininess:40,side:THREE.DoubleSide}));farWater.position.y=-2.4;world.add(farWater)}farWater.material.color.set(W.water)
 }
 const wC=new THREE.Color(),fC=new THREE.Color();
 function updateWater(cx,cz){
@@ -701,9 +701,9 @@ function updateObjCount(){if(!mission.waveOn||mission.ret)return;const s=W.stage
   $('#objTxt').textContent=s.final?(boss.dead?W.bossShort+' sunk!':'Sink '+W.bossName+(left?' ('+left+(left>1?' escorts left)':' escort left)'):'')):(s.killTxt||'Sink the raiders')+': '+left+' left'}
 
 /* ================= enemies ================= */
-const EHP={mother:650,rocket:55,gun:70,corvette:150,esub:110,narwhal:520,jet:55,cruiser:950,fighter:70,radar:150,samsite:110,flak:80,dome:700},ECOIN={fighter:40,radar:30,samsite:35,flak:25,dome:200,mother:150,rocket:25,gun:20,corvette:40,esub:50,narwhal:200,jet:30,cruiser:200},EHEAR={corvette:560,esub:470,narwhal:620};
+const EHP={mother:650,rocket:55,gun:70,corvette:150,esub:110,narwhal:520,jet:55,cruiser:950,minelayer:600,fighter:70,radar:150,samsite:110,flak:80,dome:700},ECOIN={minelayer:200,fighter:40,radar:30,samsite:35,flak:25,dome:200,mother:150,rocket:25,gun:20,corvette:40,esub:50,narwhal:200,jet:30,cruiser:200},EHEAR={corvette:560,esub:470,narwhal:620};
 function addEnemy(kind,x,z){const d=D();let m;
-  if(kind==='mother')m=makeMother();else if(kind==='corvette')m=makeCorvette();else if(kind==='jet'||kind==='fighter')m=makeKrakenJet();else if(GROUND[kind])m=GROUND[kind]();else if(kind==='cruiser')m=makeCruiser();else if(kind==='esub'||kind==='narwhal')m=makeSubModel(kind);else m=makeBoat(kind);scene.add(m.g);
+  if(kind==='mother')m=makeMother();else if(kind==='corvette')m=makeCorvette();else if(kind==='minelayer')m=makeMinelayer();else if(kind==='jet'||kind==='fighter')m=makeKrakenJet();else if(GROUND[kind])m=GROUND[kind]();else if(kind==='cruiser')m=makeCruiser();else if(kind==='esub'||kind==='narwhal')m=makeSubModel(kind);else m=makeBoat(kind);scene.add(m.g);
   const hp=EHP[kind]*d.hp,sub=kind==='esub'||kind==='narwhal';
   const e={kind,m,pos:new THREE.Vector3(x,0,z),yaw:yawOf(P.pos.x-x,P.pos.z-z),speed:0,hp,maxHp:hp,L:m.L,B:m.B,top:m.top,fireCd:rand(1,3),burst:0,side:Math.random()<.5?-1:1,orbit:rand(110,170),state:'attack',st:0,dead:false,sink:0,hitT:0,vel:new THREE.Vector3(),
     sub,y:sub?-rand(42,62):0,cruise:sub?-rand(42,62):0,home:new THREE.Vector3(x,0,z),known:new THREE.Vector3(),alert:0,revealT:0,hear:EHEAR[kind]||0,pingCd:rand(3,10),dcCd:0,pa:rand(0,6.28),pr:rand(120,200),confuseT:0};
@@ -732,6 +732,7 @@ function updateEnemy(e,dt){const d=D();
   if(e.ground){updateGround(e,dt);return}
   if(e.air){updateJet(e,dt);return}
   if(e.kind==='cruiser'){updateCruiser(e,dt,dist);return}
+  if(e.kind==='minelayer'){updateMinelayer(e,dt,dist);return}
   if(e.kind==='corvette'){updateCorvette(e,dt,Math.hypot(dist,P.y-0));return}
   if(e.sub){updateESub(e,dt,Math.hypot(dist,P.y-e.y));return}
   let desired,tgtSpd;
@@ -817,6 +818,7 @@ function updateProjs(dt){const steps=2,h=dt/steps;
       if(p.enemy){if(hitShip(P,p.pos,p.kind==='eshell'?2:0)&&!P.sinking){hurtPlayer(p.dmg,p.pos);if(p.kind!=='ebullet')explosion(p.pos.clone(),p.kind==='eshell'?1:.8);else spawnSprite({pos:p.pos.clone(),color:0xffd080,add:true,life:.1,s0:1,s1:2});dead=true}
         else if(escort&&!escort.dead&&hitShip(escort,p.pos,1)){hurtEscort(p.dmg*.6);if(p.kind!=='ebullet')explosion(p.pos.clone(),1);dead=true}}
       else{for(const e of enemies){if(!e.dead&&hitAny(e,p.pos,p.kind==='shell'?1.5:.5)){damageEnemy(e,p.dmg,p.pos);if(p.kind==='shell'){explosion(p.pos.clone(),1);stats.hits++;splashDmg(p.pos,e)}else spawnSprite({pos:p.pos.clone(),color:0xffe0a0,add:true,life:.1,s0:1,s1:2.5});dead=true;break}}
+        if(!dead&&!p.enemy&&mines.length)for(const m of mines)if(m.alive&&m.surf&&m.pos.distanceTo(p.pos)<4){detonate(m);dead=true;break}
         if(!dead)for(const q of projs)if((q.kind==='rocket'||q.kind==='asm'||q.kind==='eaam')&&q.pos.distanceTo(p.pos)<(p.kind==='shell'?7:4.5)){q.hp=0;dead=true;break}}
       if(!dead){const g=terrainH(p.pos.x,p.pos.z);if(p.pos.y<g){if(p.kind!=='bullet'&&p.kind!=='ebullet')explosion(p.pos.clone(),.6,true);dead=true}
         else if(p.pos.y<waveH(p.pos.x,p.pos.z)&&g<-1){if(p.kind==='shell'||p.kind==='eshell'){splash(p.pos,1.1);sfx.splash(p.pos);if(p.kind==='shell')splashDmg(p.pos,null)}else if(p.kind==='rocket'){splash(p.pos,1)}else if(Math.random()<.35)splash(p.pos,.35);dead=true}}}
@@ -956,6 +958,7 @@ function drawMini(){const c=$('#mini'),g=c.getContext('2d'),S=360,sc=S/2300,tx=x
   enemies.forEach(e=>{if(e.dead||!seen(e))return;if(e===boss&&!e.active&&!W.stages[mission.stage].final)return;g.fillStyle=e.sub?'#ff8a3a':'#ff4a3a';g.beginPath();g.arc(tx(e.pos.x),tx(e.pos.z),e===boss?10:6,0,7);g.fill()});
   projs.forEach(p=>{if(p.kind==='etorp'||p.kind==='asm'){g.fillStyle='#ffb020';g.fillRect(tx(p.pos.x)-3,tx(p.pos.z)-3,6,6)}});
   if(escort&&!escort.dead){g.save();g.translate(tx(escort.pos.x),tx(escort.pos.z));g.rotate(-escort.yaw);g.fillStyle='#8af2ae';g.fillRect(-6,-16,12,32);g.restore()}
+  for(const m of mines)if(m.alive&&(m.rev>0||Math.hypot(m.pos.x-P.pos.x,m.pos.z-P.pos.z)<150)){g.fillStyle='#ff4030';g.fillRect(tx(m.pos.x)-2,tx(m.pos.z)-2,4,4)}
   if(W.carrierG){g.fillStyle='#8af2ae';g.fillRect(tx(W.carrierG.position.x)-6,tx(W.carrierG.position.z)-16,12,32)}
   planes.forEach(p=>{g.fillStyle='#bfe8ff';g.beginPath();g.arc(tx(p.pos.x),tx(p.pos.z),3,0,7);g.fill()});
   if(P.pingT&&T-P.pingT<1.8){g.strokeStyle='rgba(127,244,255,'+(1-(T-P.pingT)/1.8)+')';g.lineWidth=3;g.beginPath();g.arc(tx(P.pos.x),tx(P.pos.z),(T-P.pingT)/1.8*1100*sc,0,7);g.stroke()}
@@ -970,6 +973,7 @@ function updateWorld(dt){
   let fd=W.fogDensity;for(const z of W.fogZones){const d=Math.hypot(P.pos.x-z.x,P.pos.z-z.z);fd+=(z.d-W.fogDensity)*smooth(z.r,z.r*.45,d)}
   const under=camera.position.y<waveH(camera.position.x,camera.position.z)-.3;
   if(under){scene.fog.color.copy(fogUnder);scene.fog.density=W.underDensity||.011}else{scene.fog.color.copy(fogAir);scene.fog.density=lerp(scene.fog.density>.006?fd:scene.fog.density,fd,dt*1.5)}
+  if(water){if(under)water.material.emissive.copy(fogUnder).multiplyScalar(.9);else water.material.emissive.setRGB(0,0,0)}if(farWater){if(under)farWater.material.emissive.copy(fogUnder);else farWater.material.emissive.setRGB(0,0,0)}
   skyMat.uniforms.time.value=T;if(W.update)W.update(dt,under);
   sun.position.copy(P.pos).add(_v.set(W.sunDir[0],W.sunDir[1],W.sunDir[2]).multiplyScalar(300));sun.target.position.copy(P.pos);
   flashT-=dt;flash.intensity=flashT>0?flash.intensity*.85:0;
@@ -1085,10 +1089,10 @@ function buildBase(){const B=W.base,metal=std('#2b3036',.5,.6),lightM=new THREE.
   world.add(g)}
 
 /* ---- submarine & corvette models ---- */
-function makeSubModel(kind){const g=new THREE.Group();const isP=kind==='player',isB=kind==='narwhal';const L=isB?112:isP?70:56,R=isB?6.2:isP?3.8:3.3;
-  const hc=std(isB?'#2a2d34':isP?'#3a4349':'#3a3030',.42,.35,{emissive:isP?0x0a1216:0x0a0606}),dark=std('#101214',.6,.3),red=std('#8e1d16',.6,.1);
+function makeSubModel(kind){const g=new THREE.Group();const p212=kind==='p212',isP=kind==='player'||p212,isB=kind==='narwhal';const L=isB?112:p212?66:isP?70:56,R=isB?6.2:isP?3.8:3.3;
+  const hc=std(isB?'#2a2d34':p212?'#55606a':isP?'#3a4349':'#3a3030',.42,.35,{emissive:isP?0x0a1216:0x0a0606}),dark=std('#101214',.6,.3),red=std('#8e1d16',.6,.1);
   const pts=[];const N=30;for(let i=0;i<=N;i++){const t=i/N;let r;if(t<.1)r=R*Math.sqrt(Math.max(0,1-Math.pow((.1-t)/.1,2)));else if(t<.66)r=R;else r=R*(1-Math.pow((t-.66)/.34,1.5)*.9);pts.push(new THREE.Vector2(Math.max(r,.04),L/2-t*L))}
-  pts.reverse();const hull=new THREE.Mesh(new THREE.LatheGeometry(pts,32).rotateX(-Math.PI/2),hc);g.add(hull);
+  pts.reverse();const hull=new THREE.Mesh(new THREE.LatheGeometry(pts,p212?8:32).rotateX(-Math.PI/2),hc);g.add(hull);
   const sail=new THREE.Mesh(rboxGeo(R*.8,R*1.9,L*.15,R*.35),hc);sail.position.set(0,R+R*.9,-L*.17);g.add(sail);
   box(R*2.9,.22,2.2,hc,0,R+R*1.35,-L*.17-1,g,0);
   for(let i=0;i<4;i++){const a=Math.PI/4+i*Math.PI/2,f=new THREE.Mesh(new THREE.BoxGeometry(.25,R*.95,4),hc);f.position.set(Math.cos(a)*R*.62,Math.sin(a)*R*.62,L*.41);f.rotation.z=a-Math.PI/2;g.add(f)}
@@ -1187,7 +1191,8 @@ function torpStep(p,dt){let tgt=null;
   if(p.enemy){if(!P.sinking&&hitShip(P,p.pos,1.5)){hurtPlayer(p.dmg);uwBoom(p.pos,1.5);return true}
     if(escort&&!escort.dead&&hitShip(escort,p.pos,2)){hurtEscort(p.dmg*.55);uwBoom(p.pos,1.6);return true}
     for(const d of decoys)if(!d.dead&&d.pos.distanceTo(p.pos)<6){d.dead=true;uwBoom(p.pos,1.1);return true}}
-  else for(const e of enemies)if(!e.dead&&hitShip(e,p.pos,1.5)){damageEnemy(e,p.dmg,p.pos);stats.hits++;e.revealT=Math.max(e.revealT,4);uwBoom(p.pos,1.7);return true}
+  else{for(const m of mines)if(m.alive&&m.pos.distanceTo(p.pos)<5){detonate(m);return true}}
+  if(!p.enemy)for(const e of enemies)if(!e.dead&&hitShip(e,p.pos,1.5)){damageEnemy(e,p.dmg,p.pos);stats.hits++;e.revealT=Math.max(e.revealT,4);uwBoom(p.pos,1.7);return true}
   if(p.pos.y<terrainH(p.pos.x,p.pos.z)+1){uwBoom(p.pos,1);return true}
   const it=iceThick(p.pos.x,p.pos.z);if(it>0&&p.pos.y>-it){uwBoom(p.pos,1);return true}
   if(obstacleAt(p.pos.x,p.pos.y,p.pos.z,0)){uwBoom(p.pos,1.2);return true}
@@ -1200,7 +1205,7 @@ let pingFx=null;
 function sonarPing(){if(P.pingCd>0||P.sinking)return;P.pingCd=6;P.pingT=T;sfx.ping();let n=0;
   for(const e of enemies)if(!e.dead&&(e!==boss||boss.active||W.stages[mission.stage].final)){const d=Math.hypot(e.pos.x-P.pos.x,e.pos.z-P.pos.z);if(d<1100){e.revealT=12;n++}if(d<720&&e.hear&&(e!==boss||boss.active)){if(e.alert<=0)onDetected(e);e.alert=Math.max(e.alert,10);e.known.set(P.pos.x,P.y,P.pos.z)}}
   if(!pingFx){pingFx=new THREE.Mesh(new THREE.SphereGeometry(1,28,16),new THREE.MeshBasicMaterial({color:0x7ff4ff,wireframe:true,transparent:true,opacity:.5,depthWrite:false,blending:THREE.AdditiveBlending,fog:false}));scene.add(pingFx)}
-  pingFx.position.set(P.pos.x,P.y,P.pos.z);pingFx.visible=true;pingFx.userData.t=0;toast(n?n+(n>1?' contacts':' contact'):'No contacts','',1.2)}
+  pingFx.position.set(P.pos.x,P.y,P.pos.z);pingFx.visible=true;pingFx.userData.t=0;let nm=0;for(const m of mines)if(m.alive&&Math.hypot(m.pos.x-P.pos.x,m.pos.z-P.pos.z)<700){m.rev=14;nm++}toast(n?n+(n>1?' contacts':' contact'):'No contacts',nm?nm+' mines spotted':'',1.4)}
 function updatePingFx(dt){if(!pingFx||!pingFx.visible)return;const t=(pingFx.userData.t+=dt);pingFx.scale.setScalar(Math.max(t/1.8*1100,1));pingFx.material.opacity=.45*(1-t/1.8);if(t>1.8)pingFx.visible=false}
 const decoys=[];
 function dropDecoy(){if(P.decoyCd>0||P.sinking)return;P.decoyCd=10;fwdOf(P.yaw,_f);const pos=new THREE.Vector3(P.pos.x-_f.x*P.L*.55,Math.min(P.y,-4),P.pos.z-_f.z*P.L*.55);
@@ -1255,11 +1260,13 @@ function subHUD(dt){const dep=P.depth;$('#depthTxt').textContent=dep<1.5?'Surfac
   $('#decoyBar').style.width=100*clamp(1-P.decoyCd/10,0,1)+'%';$('#decoyTxt').textContent=P.decoyCd>0?'Reloading':'Ready';
   const det=enemies.some(e=>!e.dead&&e.alert>0&&e.hear);$('#noiseBar').style.width=clamp(P.noise/2,0,1)*100+'%';$('#noiseTxt').textContent=(P.noise<.5?'Quiet':P.noise<1.1?'Medium':'Loud')+(det?' · DETECTED':'');$('#noiseTxt').style.color=det?'#ff7b6e':'';
   let inc=0;for(const p of projs)if(p.kind==='etorp'){const d=Math.hypot(p.pos.x-P.pos.x,p.pos.z-P.pos.z);if(d<450)inc=1}
-  const w=$('#warn');if(inc&&!P.sinking){w.textContent=touchUI?'TORPEDO! Tap DECOY and turn hard':'TORPEDO! Press G for a decoy and turn hard';w.classList.remove('hide');alarmT-=dt;if(alarmT<=0){alarmT=.55;sfx.alarm()}}else w.classList.add('hide')}
+  let mn=0;if(mines.length){fwdOf(P.yaw,_f);for(const m of mines){if(!m.alive)continue;const dx=m.pos.x-P.pos.x,dz=m.pos.z-P.pos.z,d=Math.hypot(dx,dz);if(d<P.L*.5+45&&Math.abs(m.pos.y-P.y)<12&&(dx*_f.x+dz*_f.z)>0){mn=1;break}}}
+  const w=$('#warn');if((inc||mn)&&!P.sinking){w.textContent=inc?(touchUI?'TORPEDO! Tap DECOY and turn hard':'TORPEDO! Press G for a decoy and turn hard'):'MINE AHEAD! Steer or change depth';w.classList.remove('hide');alarmT-=dt;if(alarmT<=0){alarmT=inc?.55:.8;sfx.alarm()}}else w.classList.add('hide')}
 function autopilotSub(dt){let tgt=null,best=1e9;for(const e of enemies)if(!e.dead&&!e.flee&&(e!==boss||boss.active)){const d=Math.hypot(e.pos.x-P.pos.x,e.pos.z-P.pos.z);if(d<best){best=d;tgt=e}}
   const st=W.stages[mission.stage];const goal=tgt&&best<600?tgt.pos:st.wp>=0?_t.set(W.waypoints[st.wp].x,0,W.waypoints[st.wp].z):boss.pos;
   let want=yawOf(goal.x-P.pos.x,goal.z-P.pos.z);want=avoidLand({pos:P.pos,speed:20,sub:true,y:P.y,L:P.L},want);
-  P.throttle=tgt&&best<150?.4:1;const dv=P.depth<45?1:P.depth>55?-1:0;
+  P.throttle=tgt&&best<150?.4:1;let dv=P.depth<45?1:P.depth>55?-1:0;
+  if(mines.length){fwdOf(P.yaw,_f);for(const m of mines){if(!m.alive)continue;const dx=m.pos.x-P.pos.x,dz=m.pos.z-P.pos.z,d=Math.hypot(dx,dz);if(d<P.L*.5+60&&(dx*_f.x+dz*_f.z)>0&&Math.abs(m.pos.y-P.y)<10){const side=dx*-_f.z+dz*_f.x;want=wrap(P.yaw+(side>0?-1:1)*.9);dv=m.pos.y>P.y?1:-1;P.throttle=.5;break}}}
   if(P.pingCd<=0&&tgt&&best<900&&!seen(tgt))input.ping=true;
   input.fire=!!(tgt&&best<520&&lockTarget);
   if(projs.some(p=>p.kind==='etorp'&&p.pos.distanceTo(_w.set(P.pos.x,P.y,P.pos.z))<260))input.decoy=true;
@@ -1662,16 +1669,114 @@ function autopilotPlane(dt){let tgt=null,best=1e9;for(const e of enemies)if(!e.d
   if(projs.some(p=>p.kind==='eaam'&&p.pos.distanceTo(P.pos)<500))input.ping=true}
 $('#aMslLbl').textContent='Missile'+(touchUI?'':' (F)');$('#aBombLbl').textContent='Bomb'+(touchUI?'':' (G)');$('#aFlareLbl').textContent='Flares'+(touchUI?'':' (R)');
 
+/* ================= LEVEL 5: Indian Ocean ================= */
+const mines=[];let mineTpl=null;
+const LEVEL5={id:5,name:'Minefield Hunt',sea:'Indian Ocean',vessel:'sub',subModel:'p212',shipName:'Type 212CD submarine',hq:'Indian Ocean Command',
+  bossName:'the minelayer Barracuda',bossShort:'Barracuda',bossLabel:'Kraken minelayer Barracuda',
+  extraKinds:['esub','gun'],accLabel:'Torpedo accuracy',
+  winTitle:'Indian Ocean secured',winTxt:'The Barracuda is sunk and the minefield is mapped. Next stop: the South Pacific, and a beach landing!',
+  failTitle:'Submarine lost',failTxt:'Your sub was too badly damaged, but the whole crew got out in the escape pods and a fishing boat picked them up. Try again from your last checkpoint.',abandon:'Emergency! All crew to the escape pods!',
+  winRadio:()=>'The Barracuda is going down! No more mines in these waters. Brilliant work, '+cs()+'!',
+  water:'#138fa3',foam:'#f0fbfc',skyTop:'#2a86d8',skyHor:'#c6e7f2',fog:'#c8e6ef',fogDensity:.0006,underFog:'#188a96',underDensity:.0072,
+  sunDir:[.3,.85,.35],sunCol:'#fff6dc',sunSize:120,
+  light:{hemiSky:'#dff2fa',hemiGround:'#2f6a6a',hemi:1.4,sun:'#fff8e6',sunI:2.8},
+  waves:[[1,.3,.35,60],[.4,1,.22,36],[-.6,.6,.12,20],[.8,-.4,.06,10]],
+  trees:true,treeline:60,snow:999,
+  colors:{deep:'#1d3f4c',shal:'#cdbf8f',shore:'#efe0b0',forest:'#5d8a3e',forest2:'#7ca54a',rock:'#7a6e5d'},
+  canyon:[[90,560],[260,120],[330,-260],[210,-620],[-120,-800]],
+  seabedFn(x,z){let h=-30+(fbm(x*.006,z*.006,91,3)-.5)*14;const r=fbm(x*.02,z*.02,93,3);if(r>.6)h+=(r-.6)*75;
+    h=lerp(h,-135,smooth(600,780,z));const C=LEVEL5.canyon;let cd=1e9;for(let i=0;i<C.length-1;i++)cd=Math.min(cd,distSeg(x,z,C[i][0],C[i][1],C[i+1][0],C[i+1][1]));
+    const k=1-smooth(45,120,cd+(fbm(x*.01,z*.01,95,2)-.5)*40);return lerp(h,-175,k)},
+  islands:[{x:-720,z:110,r:90,h:30},{x:660,z:-110,r:80,h:26},{x:-230,z:-260,r:60,h:18},{x:790,z:690,r:70,h:22},{x:-820,z:-700,r:100,h:34}],
+  fogZones:[],start:{x:-60,z:910,yaw:0},
+  waypoints:[{x:0,z:130,name:'Reef Gate'},{x:325,z:-250,name:'Deep Canyon'},{x:-300,z:-610,name:'Barracuda'}],
+  route:[[-520,-450],[-140,-420],[-60,-720],[-400,-830]]};
+prepLevel(LEVEL5);LEVELS[5]=LEVEL5;
+LEVEL5.build=()=>{buildMines();buildCoral();buildFish()};
+LEVEL5.setup=()=>{resetMines();boss=addEnemy('minelayer',W.route[0][0],W.route[0][1]);boss.ri=1;boss.mineCd=4};
+LEVEL5.update=(dt,under)=>{updateMines(dt);updateFish(dt)};
+LEVEL5.stages=[
+  {obj:()=>'Sneak through the minefield to the Reef Gate',wp:0,
+    enter(){radio('Indian Ocean Command',cs()+', welcome aboard Canada\'s new Type 212CD submarine. The Kraken Directorate filled these reefs with sea mines. Sneak through to the Reef Gate.');
+      hint(touchUI?'Mines have red lights. Tap PING to show every mine nearby. Do not bump them!':'Mines have red lights. Press R to ping and show every mine nearby. Do not bump them!',12)},
+    trigger:()=>distWP(0)<170,wave:['gun','gun','rocket'],spawn:{min:120,max:300},killTxt:'Sink the patrol boats',
+    onWave(){radio('Indian Ocean Command','Kraken patrol boats above you! Torpedo them from below, or surface and use the deck gun.');hint(touchUI?'Tap RISE to surface, then GUN fires the deck gun.':'Press E to surface, then F fires the deck gun. Or torpedo them from below!',10)}},
+  {obj:()=>'Hunt the enemy subs in the Deep Canyon',wp:1,
+    enter(){radio('Indian Ocean Command','Boats sunk! Kraken submarines are hiding in the Deep Canyon to the north-east. It is the only deep water around, so dive into it.');save2cp()},
+    trigger:()=>distWP(1)<330,wave:['esub','esub'],spawn:{min:80,max:300},killTxt:'Sink the hunter subs',
+    onWave(){radio('Kraken Hunter','Nobody leaves the canyon. Fire!',true)}},
+  {obj:()=>'Sink the minelayer Barracuda',wp:2,final:true,
+    enter(){radio('Indian Ocean Command','Canyon is clear. Now the big one: the minelayer Barracuda is laying new mines to the north-west. Stop it!');save2cp()},
+    trigger:()=>distWP(2)<450||Math.hypot(P.pos.x-boss.pos.x,P.pos.z-boss.pos.z)<450,wave:['corvette'],spawn:{min:150,max:350},
+    onWave(){radio('Captain Moray','I am Captain Moray of the Barracuda. Every mine I drop has your name on it!',true);boss.active=true;boss.revealT=15;$('#boss').classList.remove('hide')}}];
+
+/* ---- mines ---- */
+function mineTemplate(){if(mineTpl)return mineTpl;const g=new THREE.Group(),m=std('#2a2d30',.45,.6,{emissive:0x080808});g.add(new THREE.Mesh(new THREE.SphereGeometry(2.1,16,12),m));
+  const sg=new THREE.ConeGeometry(.35,1.3,8);[[1,0,0],[-1,0,0],[0,1,0],[0,-1,0],[0,0,1],[0,0,-1],[.7,.7,0],[-.7,.7,0],[0,.7,.7],[0,.7,-.7]].forEach(d=>{const s=new THREE.Mesh(sg,m);const v=new THREE.Vector3(...d).normalize();s.position.copy(v).multiplyScalar(2.3);s.quaternion.setFromUnitVectors(_up,v);g.add(s)});
+  mineTpl=g;return g}
+function addMine(x,y,z,dyn){const sb=terrainH(x,z);const g=mineTemplate().clone();g.position.set(x,y,z);
+  if(y<-2){const ch=new THREE.Mesh(new THREE.CylinderGeometry(.08,.08,y-sb,4),std('#3a3a3a',.8,.4));ch.position.y=-(y-sb)/2;g.add(ch)}
+  const lt=new THREE.Sprite(new THREE.SpriteMaterial({map:softTex,color:0xff2a1a,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,fog:false}));lt.scale.set(7,7,1);lt.position.y=2.4;g.add(lt);
+  (dyn?scene:world).add(g);const m={pos:new THREE.Vector3(x,y,z),g,lt,alive:true,rev:0,dyn,surf:y>-2,ph:rand(0,6)};mines.push(m);return m}
+function buildMines(){mines.length=0;const R=mulberry(505);let n=0;
+  for(let t=0;t<400&&n<85;t++){const x=R()*1100-550,z=200+R()*370;const sb=terrainH(x,z);if(sb>-14)continue;if(Math.abs(x-W.start.x)<40&&z>520)continue;const surf=R()<.22;
+    const y=surf?.4:clamp(sb+7+R()*(-sb-16),sb+6,-7);addMine(x,y,z,false);n++}}
+function resetMines(){for(let i=mines.length-1;i>=0;i--){const m=mines[i];if(m.dyn){scene.remove(m.g);mines.splice(i,1)}else{m.alive=true;m.g.visible=true;m.rev=0}}}
+function detonate(m,chain){if(!m.alive)return;m.alive=false;m.g.visible=false;if(m.pos.y>-3)explosion(m.pos.clone(),1.6);else uwBoom(m.pos,1.6);
+  const d=Math.hypot(m.pos.x-P.pos.x,(m.pos.y-(P.y||0))*1.2,m.pos.z-P.pos.z);if(d<22&&!P.sinking)hurtPlayer(34*D().dmg*clamp(1.15-d/22,.2,1));
+  for(const e of enemies)if(!e.dead&&e!==boss&&Math.hypot(e.pos.x-m.pos.x,e.pos.z-m.pos.z)<16)damageEnemy(e,60);
+  for(const o of mines)if(o.alive&&o!==m&&o.pos.distanceTo(m.pos)<18)setTimeout(()=>{if(state==='play')detonate(o,true)},250+Math.random()*200)}
+function updateMines(dt){const pp=_w.set(P.pos.x,P.y||0,P.pos.z);for(const m of mines){if(!m.alive)continue;m.rev-=dt;
+    if(m.surf){m.g.position.y=waveH(m.pos.x,m.pos.z)+.3;m.pos.y=m.g.position.y}else m.g.position.y=m.pos.y+Math.sin(T*.8+m.ph)*.4;
+    const d=m.pos.distanceTo(pp);m.lt.visible=(d<150||m.rev>0)&&Math.sin(T*4+m.ph)>-.3;m.lt.material.opacity=m.rev>0?1:clamp(1.2-d/150,0,1);
+    if(state==='play'&&!P.sinking&&P.sub&&Math.abs(m.pos.y-P.y)<6.5&&axisDist(P,m.pos.x,m.pos.z).d<P.B/2+2.6){detonate(m);toast('Mine!','Steer around the red lights',1.6)}}}
+
+/* ---- reef life ---- */
+let fishIM=null;const schools=[];
+function buildCoral(){const R=mulberry(606),n=2600,im=new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1,1),new THREE.MeshStandardMaterial({roughness:.7,metalness:0}),n);
+  const M=new THREE.Matrix4(),q=new THREE.Quaternion(),sc=new THREE.Vector3(),ps=new THREE.Vector3(),c=new THREE.Color(),hues=[.95,.03,.08,.8,.14,.5,.58];let k=0;
+  for(let t=0;t<20000&&k<n;t++){const x=R()*2200-1100,z=R()*2200-1100,h=terrainH(x,z);if(h>-4||h<-48)continue;if(fbm(x*.03,z*.03,97,2)<.45)continue;
+    const s=1.2+R()*3.5;ps.set(x,h+s*.3,z);q.setFromAxisAngle(_up,R()*6);sc.set(s,s*(.5+R()*.9),s);M.compose(ps,q,sc);im.setMatrixAt(k,M);c.setHSL(hues[R()*hues.length|0],.65,.55+R()*.15);im.setColorAt(k,c);k++}
+  im.count=k;world.add(im)}
+function buildFish(){schools.length=0;const N=6,per=30,geo=new THREE.ConeGeometry(.35,1.4,6).rotateX(-Math.PI/2);fishIM=new THREE.InstancedMesh(geo,new THREE.MeshStandardMaterial({roughness:.5,metalness:.2}),N*per);
+  const R=mulberry(707),c=new THREE.Color();for(let s=0;s<N;s++){let x,z;do{x=R()*1600-800;z=R()*1400-700}while(terrainH(x,z)>-20);schools.push({x,z,y:clamp(terrainH(x,z)+10,-22,-8),r:30+R()*40,ph:R()*6,sp:.25+R()*.2});
+    for(let i=0;i<per;i++){c.setHSL([.15,.55,.08,.6][s%4],.9,.55);fishIM.setColorAt(s*per+i,c)}}
+  fishIM.frustumCulled=false;world.add(fishIM);
+  W.sharks=[0,1].map(i=>{const g=new THREE.Group(),m=std('#6f7f88',.5,.1);const b=new THREE.Mesh(new THREE.SphereGeometry(1,16,10),m);b.scale.set(1.1,1.1,5);g.add(b);
+    const f=new THREE.Mesh(new THREE.ConeGeometry(.6,2.6,8),m);f.position.set(0,1.6,0);f.rotation.x=-.3;g.add(f);const tl=new THREE.Mesh(new THREE.ConeGeometry(.9,2.6,8),m);tl.rotation.x=Math.PI/2;tl.position.z=5.6;tl.scale.x=.25;g.add(tl);world.add(g);return{g,ph:i*3,cx:i?-350:250,cz:i?380:680,r:90}})}
+function updateFish(dt){if(!fishIM)return;const M=new THREE.Matrix4(),q=new THREE.Quaternion(),sc=new THREE.Vector3(1,1,1),ps=new THREE.Vector3();
+  schools.forEach((s,si)=>{const a=T*s.sp+s.ph,cx=s.x+Math.cos(a)*s.r,cz=s.z+Math.sin(a)*s.r,yaw=Math.PI-a;q.setFromAxisAngle(_up,yaw);
+    for(let i=0;i<30;i++){const o=i*2.4;ps.set(cx+Math.sin(o*1.3+T*.7)*6,s.y+Math.sin(o+T)*2,cz+Math.cos(o*1.7+T*.6)*6);M.compose(ps,q,sc);fishIM.setMatrixAt(si*30+i,M)}});
+  fishIM.instanceMatrix.needsUpdate=true;
+  (W.sharks||[]).forEach(s=>{const a=T*.12+s.ph;s.g.position.set(s.cx+Math.cos(a)*s.r,-14+Math.sin(T*.5+s.ph)*2,s.cz+Math.sin(a)*s.r);s.g.rotation.y=Math.PI-a})}
+
+/* ---- minelayer boss ---- */
+function makeMinelayer(){const g=new THREE.Group(),L=70,B=12;const hc=std('#3a3530',.8,.25),red=std('#7e1e16',.8,.1),sup=std('#55504a',.7,.2),dark=std('#1c1c1c',.7,.3);
+  const hull=new THREE.Mesh(hullGeo(L,B,9,.36,.5),hc);hull.position.y=-4;g.add(hull);const band=new THREE.Mesh(hullGeo(L*1.004,B*1.02,.7,.36,.55),red);band.position.y=-.7;g.add(band);
+  box(B-1.5,7,14,sup,0,5.5+3.5,-8,g);box(B-2.5,3,8,sup,0,5.5+8.5,-10,g);box(B-2.8,1,.2,std('#203038',.2,.6),0,5.5+9,-14.1,g,0);cyl(1.8,2.2,6,dark,0,5.5+10,0,g,14);box(4,1,1,red,0,5.5+12.5,0,g,0);
+  for(const s of[-1,1]){box(.4,1,30,dark,s*2.4,5.6,18,g,0);for(let i=0;i<6;i++){const mm=mineTemplate().clone();mm.scale.setScalar(.7);mm.position.set(s*2.4,7.4,6+i*5);g.add(mm)}}
+  cyl(.5,.6,12,dark,4,5.5+6,8,g,8).rotation.z=.3;cyl(.12,.12,8,dark,0,5.5+16,-6,g,5);
+  const fl=new THREE.Mesh(new THREE.PlaneGeometry(5,2.5),new THREE.MeshBasicMaterial({map:krakenTex,side:THREE.DoubleSide,fog:true}));fl.position.set(0,5.5+19,-4);fl.rotation.y=Math.PI/2;g.add(fl);flags.push(fl);
+  g.traverse(o=>{if(o.isMesh)o.castShadow=true});return{g,L,B,top:26,mats:[hc,sup]}}
+function updateMinelayer(e,dt,dist){if(!e.active)return;const d=D();
+  const[tx,tz]=W.route[e.ri%W.route.length];if(Math.hypot(tx-e.pos.x,tz-e.pos.z)<60)e.ri++;
+  const fast=e.hp<e.maxHp*.6;moveEnemy(e,yawOf(tx-e.pos.x,tz-e.pos.z),fast?13:9,dt,.4);
+  e.mineCd-=dt;if(e.mineCd<=0){e.mineCd=rand(6,8)/d.rate;fwdOf(e.yaw,_f);const x=e.pos.x-_f.x*e.L*.6,z=e.pos.z-_f.z*e.L*.6,sb=terrainH(x,z);if(sb<-14){addMine(x,Math.random()<.3?.4:clamp(rand(sb+6,-8),sb+6,-8),z,true);splash(new THREE.Vector3(x,0,z),.8)}}
+  if(P.depth<2&&dist<420&&!P.sinking){e.fireCd-=dt;if(e.burst>0){e.bt-=dt;if(e.bt<=0){e.burst--;e.bt=.09;fireEnemyBullet(e)}}else if(e.fireCd<=0){e.burst=6;e.bt=0;e.fireCd=rand(2.4,3.2)/d.rate}}
+  if(fast&&!e.halfT){e.halfT=1;radio('Captain Moray','Full speed! Drop more mines behind us!',true)}
+  if(e.hp<e.maxHp*.5&&Math.random()<dt*6)spawnSprite({tex:puffTex,pos:e.pos.clone().add(_v.set(rand(-4,4),12,rand(-15,15))),vel:_v.set(rand(-1,1),rand(5,9),rand(-1,1)),color:0x2b2b2b,life:4,s0:6,s1:22,a:.7,drag:.3});
+  $('#bossBar').style.width=(100*e.hp/e.maxHp)+'%'}
+
 /* ================= flow ================= */
 function show(id){$$('.screen').forEach(s=>s.classList.toggle('show',s.id===id))}
 let backTo='title';
 function disposeTree(o){o.traverse(c=>{if(c.geometry)c.geometry.dispose();if(c.material){(Array.isArray(c.material)?c.material:[c.material]).forEach(m=>m.dispose())}})}
 let curLevel=0;
 function loadLevel(n){if(curLevel===n)return;curLevel=n;W=LEVELS[n];
-  while(world.children.length){const c=world.children.pop();disposeTree(c)}water=null;farWater=null;blinkers.length=0;floaters.length=0;orcas.length=0;obstacles.length=0;
+  mines.forEach(m=>{if(m.dyn)scene.remove(m.g)});mines.length=0;while(world.children.length){const c=world.children.pop();disposeTree(c)}water=null;farWater=null;blinkers.length=0;floaters.length=0;orcas.length=0;obstacles.length=0;
   for(let i=flags.length-1;i>=0;i--){let o=flags[i];while(o.parent)o=o.parent;if(o!==scene)flags.splice(i,1)}
   applyLook();buildTerrain();buildWater();W.build();buildMini();
-  if(ship){scene.remove(ship.g)}ship=W.vessel==='sub'?makeSubModel('player'):W.vessel==='destroyer'?makeDestroyer():W.vessel==='plane'?makePlayerJet():makeFrigate();scene.add(ship.g);Object.assign(P,{L:ship.L,B:ship.B,top:ship.top,sub:W.vessel==='sub',air:W.vessel==='plane',airP:W.vessel==='plane'});
+  if(ship){scene.remove(ship.g)}ship=W.vessel==='sub'?makeSubModel(W.subModel||'player'):W.vessel==='destroyer'?makeDestroyer():W.vessel==='plane'?makePlayerJet():makeFrigate();scene.add(ship.g);Object.assign(P,{L:ship.L,B:ship.B,top:ship.top,sub:W.vessel==='sub',air:W.vessel==='plane',airP:W.vessel==='plane'});
   $('#gAir').classList.toggle('hide',!P.air);$('#gFrig').classList.toggle('hide',P.sub||P.air);$('#touch').classList.toggle('isAir',P.air);
   $('#shipName').textContent=W.shipName;$('#bossName').textContent=W.bossLabel;$('#gSub').classList.toggle('hide',!P.sub);
   const des=W.vessel==='destroyer';P.maxHp=W.playerHp||100;$('#gDes').classList.toggle('hide',!des);$('#mgLbl').textContent=des?'CIWS gun'+(touchUI?'':' (F)'):'Machine guns';
