@@ -22,7 +22,7 @@ window.GAMES = [
     title: "Seabreaker",
     teaser: "Part 3, the finale of the Breaker saga. Five seas so far: hunt raiders in North Pacific fog, sneak a sub under the Arctic ice, guard a carrier through a North Atlantic storm, fly a Hornet over South Atlantic volcanoes, and slip a new Type 212CD sub through an Indian Ocean minefield. Two more seas are on the way.",
     tile: "games/seabreaker/tile.svg",
-    v: "phase-5",
+    v: "phase-5b",
     saga: "breaker", part: 3, realm: "Sea",
     progress: { done: 5, total: 7, unit: "seas" },
     showTitle: true,

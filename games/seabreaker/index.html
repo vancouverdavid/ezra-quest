@@ -827,7 +827,7 @@ function updateProjs(dt){const steps=2,h=dt/steps;
     if(dead){killProj(i);continue}
     p.m.position.copy(p.pos);if(p.kind!=='shell'&&p.kind!=='eshell')p.m.lookAt(_v.copy(p.pos).add(p.vel))}}
 function splashDmg(pos,skip){for(const e of enemies)if(e!==skip&&!e.dead){const d=axisDist(e,pos.x,pos.z).d;if(d<10)damageEnemy(e,18*(1-d/10))}}
-function hurtPlayer(dmg,pos){if(state!=='play'||P.sinking)return;P.hp=Math.max(0,P.hp-dmg);stats.taken+=dmg;$('#vign').style.opacity=clamp(dmg/10,.25,.8);vignT=.25;shake=Math.max(shake,clamp(dmg/12,.1,.8));if(dmg>4)sfx.hurt();
+function hurtPlayer(dmg,pos){if(state!=='play'||P.sinking)return;dmg*=W.dmgScale||1;P.hp=Math.max(0,P.hp-dmg);stats.taken+=dmg;$('#vign').style.opacity=clamp(dmg/10,.25,.8);vignT=.25;shake=Math.max(shake,clamp(dmg/12,.1,.8));if(dmg>4)sfx.hurt();
   if(P.hp<=0)playerDown()}
 let vignT=0;
 function playerDown(){P.sinking=.001;if(P.air){explosion(P.pos.clone(),2);chute(P.pos);radio(W.hq,W.abandon);return}if(P.sub){uwBoom(new THREE.Vector3(P.pos.x,P.y,P.pos.z),2.6);for(let i=0;i<3;i++){setTimeout(()=>uwBoom(new THREE.Vector3(P.pos.x+rand(-20,20),P.y,P.pos.z+rand(-20,20)),1.6),300+i*450)}}
@@ -1671,7 +1671,7 @@ $('#aMslLbl').textContent='Missile'+(touchUI?'':' (F)');$('#aBombLbl').textConte
 
 /* ================= LEVEL 5: Indian Ocean ================= */
 const mines=[];let mineTpl=null;
-const LEVEL5={id:5,name:'Minefield Hunt',sea:'Indian Ocean',vessel:'sub',subModel:'p212',shipName:'Type 212CD submarine',hq:'Indian Ocean Command',
+const LEVEL5={id:5,name:'Minefield Hunt',dmgScale:.75,sea:'Indian Ocean',vessel:'sub',subModel:'p212',shipName:'Type 212CD submarine',hq:'Indian Ocean Command',
   bossName:'the minelayer Barracuda',bossShort:'Barracuda',bossLabel:'Kraken minelayer Barracuda',
   extraKinds:['esub','gun'],accLabel:'Torpedo accuracy',
   winTitle:'Indian Ocean secured',winTxt:'The Barracuda is sunk and the minefield is mapped. Next stop: the South Pacific, and a beach landing!',
@@ -1692,22 +1692,26 @@ const LEVEL5={id:5,name:'Minefield Hunt',sea:'Indian Ocean',vessel:'sub',subMode
   waypoints:[{x:0,z:130,name:'Reef Gate'},{x:325,z:-250,name:'Deep Canyon'},{x:-300,z:-610,name:'Barracuda'}],
   route:[[-520,-450],[-140,-420],[-60,-720],[-400,-830]]};
 prepLevel(LEVEL5);LEVELS[5]=LEVEL5;
-LEVEL5.build=()=>{buildMines();buildCoral();buildFish()};
+LEVEL5.build=()=>{buildMines();buildCoral();buildFish();for(let i=0;i<4;i++){const o=makeOrca(i);o.o.traverse(c=>{if(c.isMesh)c.material=std(c.material.color.r>.5?'#e6ecef':'#7d8f9a',.4,.1)});o.o.scale.setScalar(.65);o.cx=-60;o.cz=820;o.r=40+i*8;orcas.push(o)}};
 LEVEL5.setup=()=>{resetMines();boss=addEnemy('minelayer',W.route[0][0],W.route[0][1]);boss.ri=1;boss.mineCd=4};
 LEVEL5.update=(dt,under)=>{updateMines(dt);updateFish(dt)};
 LEVEL5.stages=[
-  {obj:()=>'Sneak through the minefield to the Reef Gate',wp:0,
+  {obj:()=>'Sneak into the minefield',wp:0,spawnAt:()=>({x:P.pos.x,z:P.pos.z-160}),
     enter(){radio('Indian Ocean Command',cs()+', welcome aboard Canada\'s new Type 212CD submarine. The Kraken Directorate filled these reefs with sea mines. Sneak through to the Reef Gate.');
       hint(touchUI?'Mines have red lights. Tap PING to show every mine nearby. Do not bump them!':'Mines have red lights. Press R to ping and show every mine nearby. Do not bump them!',12)},
-    trigger:()=>distWP(0)<170,wave:['gun','gun','rocket'],spawn:{min:120,max:300},killTxt:'Sink the patrol boats',
-    onWave(){radio('Indian Ocean Command','Kraken patrol boats above you! Torpedo them from below, or surface and use the deck gun.');hint(touchUI?'Tap RISE to surface, then GUN fires the deck gun.':'Press E to surface, then F fires the deck gun. Or torpedo them from below!',10)}},
+    trigger:()=>P.pos.z<480,wave:['corvette','gun','gun'],spawn:{min:150,max:330},killTxt:'Ambush! Sink the attackers',
+    onWave(){radio('Kraken Patrol','Ha! We were waiting for you in the minefield!',true);radio('Indian Ocean Command','Ambush! That patrol ship drops depth charges. Keep moving and fire back!')}},
+  {obj:()=>'Sneak through the minefield to the Reef Gate',wp:0,
+    enter(){radio('Indian Ocean Command','Ambush beaten! Keep going north to the Reef Gate.');save2cp()},
+    trigger:()=>distWP(0)<170,wave:['gun','rocket','gun','rocket'],spawn:{min:120,max:320},killTxt:'Sink the Reef Gate guards',
+    onWave(){radio('Indian Ocean Command','The Reef Gate is guarded! Torpedo them from below, or surface and use the deck gun.');hint(touchUI?'Tap RISE to surface, then GUN fires the deck gun.':'Press E to surface, then F fires the deck gun. Or torpedo them from below!',10)}},
   {obj:()=>'Hunt the enemy subs in the Deep Canyon',wp:1,
-    enter(){radio('Indian Ocean Command','Boats sunk! Kraken submarines are hiding in the Deep Canyon to the north-east. It is the only deep water around, so dive into it.');save2cp()},
-    trigger:()=>distWP(1)<330,wave:['esub','esub'],spawn:{min:80,max:300},killTxt:'Sink the hunter subs',
-    onWave(){radio('Kraken Hunter','Nobody leaves the canyon. Fire!',true)}},
+    enter(){radio('Indian Ocean Command','Gate is clear! Kraken submarines are hiding in the Deep Canyon to the north-east. Dive in after them.');save2cp()},
+    trigger:()=>distWP(1)<330,wave:['esub','esub','esub'],spawn:{min:80,max:300},killTxt:'Sink the hunter subs',
+    onWave(){radio('Kraken Hunter','Three of us, one of you. Fire!',true)}},
   {obj:()=>'Sink the minelayer Barracuda',wp:2,final:true,
     enter(){radio('Indian Ocean Command','Canyon is clear. Now the big one: the minelayer Barracuda is laying new mines to the north-west. Stop it!');save2cp()},
-    trigger:()=>distWP(2)<450||Math.hypot(P.pos.x-boss.pos.x,P.pos.z-boss.pos.z)<450,wave:['corvette'],spawn:{min:150,max:350},
+    trigger:()=>distWP(2)<450||Math.hypot(P.pos.x-boss.pos.x,P.pos.z-boss.pos.z)<450,wave:['corvette','gun','rocket'],spawn:{min:150,max:350},
     onWave(){radio('Captain Moray','I am Captain Moray of the Barracuda. Every mine I drop has your name on it!',true);boss.active=true;boss.revealT=15;$('#boss').classList.remove('hide')}}];
 
 /* ---- mines ---- */
@@ -1761,9 +1765,9 @@ function makeMinelayer(){const g=new THREE.Group(),L=70,B=12;const hc=std('#3a35
 function updateMinelayer(e,dt,dist){if(!e.active)return;const d=D();
   const[tx,tz]=W.route[e.ri%W.route.length];if(Math.hypot(tx-e.pos.x,tz-e.pos.z)<60)e.ri++;
   const fast=e.hp<e.maxHp*.6;moveEnemy(e,yawOf(tx-e.pos.x,tz-e.pos.z),fast?13:9,dt,.4);
-  e.mineCd-=dt;if(e.mineCd<=0){e.mineCd=rand(6,8)/d.rate;fwdOf(e.yaw,_f);const x=e.pos.x-_f.x*e.L*.6,z=e.pos.z-_f.z*e.L*.6,sb=terrainH(x,z);if(sb<-14){addMine(x,Math.random()<.3?.4:clamp(rand(sb+6,-8),sb+6,-8),z,true);splash(new THREE.Vector3(x,0,z),.8)}}
+  e.mineCd-=dt;if(e.mineCd<=0){e.mineCd=rand(4,6)/d.rate;fwdOf(e.yaw,_f);const x=e.pos.x-_f.x*e.L*.6,z=e.pos.z-_f.z*e.L*.6,sb=terrainH(x,z);if(sb<-14){addMine(x,Math.random()<.3?.4:clamp(rand(sb+6,-8),sb+6,-8),z,true);splash(new THREE.Vector3(x,0,z),.8)}}
   if(P.depth<2&&dist<420&&!P.sinking){e.fireCd-=dt;if(e.burst>0){e.bt-=dt;if(e.bt<=0){e.burst--;e.bt=.09;fireEnemyBullet(e)}}else if(e.fireCd<=0){e.burst=6;e.bt=0;e.fireCd=rand(2.4,3.2)/d.rate}}
-  if(fast&&!e.halfT){e.halfT=1;radio('Captain Moray','Full speed! Drop more mines behind us!',true)}
+  if(fast&&!e.halfT){e.halfT=1;radio('Captain Moray','Full speed! And send in the gunboats!',true);spawnWave({x:e.pos.x,z:e.pos.z},['gun','gun',D().extra>0?'rocket':'gun'],{min:120,max:280});updateObjCount()}
   if(e.hp<e.maxHp*.5&&Math.random()<dt*6)spawnSprite({tex:puffTex,pos:e.pos.clone().add(_v.set(rand(-4,4),12,rand(-15,15))),vel:_v.set(rand(-1,1),rand(5,9),rand(-1,1)),color:0x2b2b2b,life:4,s0:6,s1:22,a:.7,drag:.3});
   $('#bossBar').style.width=(100*e.hp/e.maxHp)+'%'}
 
