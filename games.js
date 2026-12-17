@@ -20,9 +20,9 @@ window.GAMES = [
   {
     id: "seabreaker",
     title: "Seabreaker",
-    teaser: "Part 3, the finale of the Breaker saga. Six seas so far: hunt raiders in North Pacific fog, sneak a sub under the Arctic ice, guard a carrier through a North Atlantic storm, fly a Hornet over South Atlantic volcanoes, slip a Type 212CD sub through an Indian Ocean minefield, and storm a South Pacific beach in a landing craft, then drive the tank off the ramp to capture the jungle fort. One sea left: the final battle.",
+    teaser: "Part 3, the finale of the Breaker saga. Six seas so far: hunt raiders in North Pacific fog, sneak a sub under the Arctic ice, guard a carrier through a North Atlantic storm, fly a Hornet over South Atlantic volcanoes, slip a sub through an Indian Ocean minefield, and storm a big South Pacific jungle island: land your tank on Red Beach, then fight through Palm Village, Monkey Hill and the fuel depot to the Kraken fort. One sea left: the final battle.",
     tile: "games/seabreaker/tile.svg",
-    v: "phase-6-pad",
+    v: "phase-6b",
     saga: "breaker", part: 3, realm: "Sea",
     progress: { done: 6, total: 7, unit: "seas" },
     showTitle: true,
