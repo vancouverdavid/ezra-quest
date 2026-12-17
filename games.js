@@ -22,7 +22,7 @@ window.GAMES = [
     title: "Seabreaker",
     teaser: "Part 3, the finale of the Breaker saga. Six seas so far: hunt raiders in North Pacific fog, sneak a sub under the Arctic ice, guard a carrier through a North Atlantic storm, fly a Hornet over South Atlantic volcanoes, slip a Type 212CD sub through an Indian Ocean minefield, and storm a South Pacific beach in a landing craft, then drive the tank off the ramp to capture the jungle fort. One sea left: the final battle.",
     tile: "games/seabreaker/tile.svg",
-    v: "phase-6",
+    v: "phase-6-pad",
     saga: "breaker", part: 3, realm: "Sea",
     progress: { done: 6, total: 7, unit: "seas" },
     showTitle: true,
@@ -33,7 +33,7 @@ window.GAMES = [
     title: "Landbreaker",
     teaser: "Part 2 of the Breaker saga, after Skybreaker. Drive a Canadian tank anywhere you like, topple statues into bridges, out-fight a rival tank commander and blow up each dictator's bunker. Four worlds: the desert, frozen Frostmark, a jungle with a live volcano, and the big finale in the Axis capital city. Earn coins for new tanks and paint.",
     tile: "games/landbreaker/tile.svg",
-    v: "6-maps",
+    v: "6-maps-pad",
     saga: "breaker", part: 2, realm: "Land",
     showTitle: true,
     added: "2026-12-13"
@@ -43,6 +43,7 @@ window.GAMES = [
     title: "Skybreaker",
     teaser: "Part 1 of the Breaker saga. Fly a Canadian Hornet through four worlds: a frozen fjord, volcano islands, a desert canyon and a flying fortress above the clouds. Dogfight a mercenary ace, bomb the dictators' doomsday machines, and earn coins for new jets, up to the legendary B-2.",
     tile: "games/skybreaker/tile.svg",
+    v: "pad",
     saga: "breaker", part: 1, realm: "Sky",
     showTitle: true,
     added: "2026-12-10"
@@ -52,6 +53,7 @@ window.GAMES = [
     title: "High Ground",
     teaser: "A notebook-doodle battle. Pick your army to suit the ground, from rivers and swamps to the Moon, then watch them fight.",
     tile: "games/high-ground/tile.svg",
+    v: "pad",
     showTitle: true,
     added: "2026-12-10"
   },
@@ -60,6 +62,7 @@ window.GAMES = [
     title: "Spire Runner",
     teaser: "Fly a stealth jet through the neon canyons of 2090. Dodge, climb and dive past four bosses to reach the Spire.",
     tile: "games/spire-runner/tile.svg",
+    v: "pad",
     showTitle: true,
     added: "2026-12-09"
   },
@@ -68,6 +71,7 @@ window.GAMES = [
     title: "Jeff vs. the Apocalypse",
     teaser: "The last human alive. One antidote. A whole city of zombies in the way.",
     tile: "games/jeff/tile.svg",
+    v: "pad",
     showTitle: true,
     added: "2026-12-06"
   }
