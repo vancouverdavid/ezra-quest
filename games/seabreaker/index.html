@@ -248,7 +248,7 @@ input[type=range]{width:100%;accent-color:var(--teal)}
       <span><kbd>A</kbd> <kbd>D</kbd></span><span>Turn left / right</span>
       <span><kbd>Click</kbd> or <kbd>Space</kbd></span><span>Guns</span>
       <span><kbd>F</kbd> or <kbd>Right-click</kbd></span><span>Homing missile</span>
-      <span><kbd>G</kbd></span><span>Drop a bomb (it lands on the red ring)</span>
+      <span><kbd>G</kbd></span><span>Drop a bomb. When the ring turns green, it's locked on and the bomb steers itself.</span>
       <span><kbd>R</kbd></span><span>Flares to fool enemy missiles</span>
     </div>
     <h3>iPad</h3>
@@ -1513,8 +1513,8 @@ LEVEL4.stages=[
     onWave(){radio('Kraken Fighter','A Canadian Hornet? You picked the wrong island to fly over!',true);hint(touchUI?'GUNS fires, MSL fires a homing missile. FLARE fools enemy missiles.':'Click for guns. F fires a homing missile. R drops flares to fool enemy missiles.',10)}},
   {obj:()=>'Destroy the missile sites on Ember Island',wp:1,
     enter(){radio('Northstar Air Boss','Splash two! Next, Ember Island to the west has missile sites. Take them out with bombs or missiles.');save2cp()},
-    trigger:()=>distWP(1)<950,fixed:[['samsite',-605,-300],['samsite',-690,-375],['flak',-640,-255]],wave:[],killTxt:'Destroy the missile sites',
-    onWave(){radio('Northstar Air Boss','They are locking on! When a missile comes, drop flares and turn hard.');hint(touchUI?'Tap BOMB to drop a bomb. It lands on the red ring.':'G drops a bomb. It lands on the red ring, so fly over the target.',10)}},
+    trigger:()=>distWP(1)<950,bombHelp:1,fixed:[['samsite',-605,-300],['samsite',-690,-375],['flak',-640,-255]],wave:[],killTxt:'Destroy the missile sites',
+    onWave(){radio('Northstar Air Boss','They are locking on! When a missile comes, drop flares and turn hard.');hint(touchUI?'Fly toward a target. When the ring turns GREEN, tap BOMB. It steers itself!':'Fly toward a target. When the ring turns GREEN, press G. The bomb steers itself!',11)}},
   {obj:()=>'Bomb the radar towers on Skyeye Island',wp:2,
     enter(){radio('Northstar Air Boss','Ember Island is quiet. Now Skyeye Island, far to the north. Knock out its radar towers.');save2cp()},
     trigger:()=>distWP(2)<1000,fixed:[['radar',440,-815],['radar',525,-895],['radar',420,-915],['flak',500,-790],['flak',455,-950]],wave:['fighter'],spawn:{min:300,max:500},killTxt:'Destroy the radar towers',
@@ -1580,18 +1580,22 @@ function firePlaneMissile(){if(P.msCd>0||P.sinking)return;let tgt=lockTarget;fwd
   if(!tgt){let best=1300;for(const e of enemies)if(!e.dead&&!e.flee){const v=_v.copy(e.pos).sub(P.pos);const d=v.length();if(d<best&&v.normalize().dot(_dir)>.85){best=d;tgt=e}}}
   P.msCd=1.8;const side=(P.mside=-(P.mside||1));const from=P.pos.clone().add(_v.set(-_f.z*side*2.5,-1.2,_f.x*side*2.5));
   addProj('sam',from,_f.clone().multiplyScalar(P.speed),90,{target:tgt,max:8,v0:P.speed,vmax:215});stats.shots++;sfx.rocket(from)}
-function dropBomb(){if(P.bombCd>0||P.sinking)return;P.bombCd=.9;const from=P.pos.clone().add(_v.set(0,-2,0));addProj('pbomb',from,P.vel.clone().multiplyScalar(.95),110,{max:20});stats.shots++;sfx.decoy()}
-function pbombStep(p,dt){p.vel.y-=30*dt;p.pos.addScaledVector(p.vel,dt);const th=terrainH(p.pos.x,p.pos.z),g=Math.max(th,waveH(p.pos.x,p.pos.z));
+function dropBomb(){if(P.bombCd>0||P.sinking)return;P.bombCd=.7;const from=P.pos.clone().add(_v.set(0,-2,0));addProj('pbomb',from,P.vel.clone().multiplyScalar(.95),165,{max:20,tgt:bombTgt});stats.shots++;sfx.decoy();if(bombTgt)hint('Bomb locked on!',1.2)}
+function pbombStep(p,dt){p.vel.y-=30*dt;
+  if(p.tgt&&!p.tgt.dead){const gy=p.tgt.pos.y+p.tgt.h*.4,fall=Math.max(.2,(p.vel.y+Math.sqrt(Math.max(0,p.vel.y*p.vel.y+60*(p.pos.y-gy))))/30);const wx=(p.tgt.pos.x-p.pos.x)/fall,wz=(p.tgt.pos.z-p.pos.z)/fall;const k=clamp(dt*4,0,1);p.vel.x+=(wx-p.vel.x)*k;p.vel.z+=(wz-p.vel.z)*k;
+    if(Math.random()<dt*20)spawnSprite({pos:p.pos.clone(),color:0x60ff80,add:true,life:.1,s0:1.5,s1:2.5})}
+  p.pos.addScaledVector(p.vel,dt);const th=terrainH(p.pos.x,p.pos.z),g=Math.max(th,waveH(p.pos.x,p.pos.z));
   if(p.pos.y>g)return p.life>p.max;
   if(th>0)explosion(p.pos.clone(),2,false);else{splash(p.pos,1.6);explosion(p.pos.clone(),1.2,true)}
-  let hit=false;for(const e of enemies)if(!e.dead&&!e.air){const d=Math.hypot(p.pos.x-e.pos.x,p.pos.z-e.pos.z)-(e.r||e.B/2||0);if(d<26){damageEnemy(e,p.dmg*clamp(1-d/34,.25,1),p.pos);hit=true}}
+  let hit=false;for(const e of enemies)if(!e.dead&&!e.air){const d=Math.hypot(p.pos.x-e.pos.x,p.pos.z-e.pos.z)-(e.r||e.B/2||0);if(d<34){damageEnemy(e,p.dmg*clamp(1-d/44,.3,1),p.pos);hit=true}}
   if(hit)stats.hits++;return true}
-let bombRing=null;const bombPt=new THREE.Vector3();let bombOK=false;
+let bombRing=null,bombTgt=null;const bombPt=new THREE.Vector3();let bombOK=false;
 function updateBombRing(){if(!P.air||P.launch||P.sinking||state==='menu'){if(bombRing)bombRing.visible=false;return}
   if(!bombRing){bombRing=new THREE.Mesh(new THREE.RingGeometry(7,10,32).rotateX(-Math.PI/2),new THREE.MeshBasicMaterial({color:0xff3a2a,transparent:true,opacity:.75,depthWrite:false,fog:false}));scene.add(bombRing)}
   const p=_w.copy(P.pos).add(_v.set(0,-2,0)),v=P.vel.clone().multiplyScalar(.95);bombOK=false;
   for(let i=0;i<150;i++){v.y-=30*.06;p.addScaledVector(v,.06);const g=Math.max(terrainH(p.x,p.z),0);if(p.y<=g){bombPt.set(p.x,g+1,p.z);bombOK=true;break}}
-  bombRing.visible=bombOK;if(bombOK){bombRing.position.copy(bombPt);bombRing.scale.setScalar(1+.15*Math.sin(T*8))}}
+  bombTgt=null;if(bombOK){let bd=95;for(const e of enemies)if(!e.dead&&e.ground){const d=Math.hypot(e.pos.x-bombPt.x,e.pos.z-bombPt.z)-e.r;if(d<bd){bd=d;bombTgt=e}}}
+  bombRing.visible=bombOK;if(bombOK){bombRing.position.copy(bombPt);bombRing.scale.setScalar((bombTgt?1.5:1)+.15*Math.sin(T*8));bombRing.material.color.setHex(bombTgt?0x40ff70:0xff3a2a)}}
 function dropFlares(){if(P.flareCd>0||P.sinking)return;P.flareCd=5;sfx.decoy();for(let i=0;i<6;i++){const m=new THREE.Sprite(new THREE.SpriteMaterial({map:softTex,color:0xfff0a0,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending}));m.scale.set(6,6,1);
     const pos=P.pos.clone();m.position.copy(pos);scene.add(m);decoys.push({pos,m,life:0,dead:false,air:true,vel:P.vel.clone().multiplyScalar(.3).add(_v.set(rand(-15,15),rand(-5,8),rand(-15,15)))})}
   hint('Flares!',1)}
@@ -1609,7 +1613,7 @@ function eY(e){return e.sub?e.y:e.air?e.pos.y:e.ground?e.pos.y+e.h*.5:e.kind==='
 function airHUD(dt){const a=Math.max(0,P.alt||0);$('#altTxt').textContent=P.launch?'On deck':Math.round(a)+' m';$('#altBar').style.width=clamp(a/600*100,0,100)+'%';
   $('#aGunBar').style.width=P.heat*100+'%';$('#aGunTxt').textContent=P.overheat?'OVERHEATED':P.heat>.7?'Hot':'Cool';
   $('#aMslBar').style.width=100*clamp(1-P.msCd/1.8,0,1)+'%';$('#aMslTxt').textContent=P.msCd>0?'Loading':lockTarget?'LOCKED':'Ready';
-  $('#aBombBar').style.width=100*clamp(1-P.bombCd/.9,0,1)+'%';$('#aBombTxt').textContent=P.bombCd>0?'Loading':'Ready';
+  $('#aBombBar').style.width=100*clamp(1-P.bombCd/.9,0,1)+'%';$('#aBombTxt').textContent=P.bombCd>0?'Loading':bombTgt?'ON TARGET!':'Ready';$('#aBombTxt').style.color=bombTgt?'#6fff90':'';
   $('#aFlareBar').style.width=100*clamp(1-P.flareCd/5,0,1)+'%';$('#aFlareTxt').textContent=P.flareCd>0?'Reloading':'Ready';
   let inc=0;for(const p of projs)if(p.kind==='eaam'&&p.pos.distanceTo(P.pos)<700)inc++;
   const w=$('#warn');const low=!P.launch&&P.alt<45&&P.pitch<.08;
@@ -1763,7 +1767,7 @@ function frame(now){const dt=Math.min((now-lastFrame)/1000,.05);lastFrame=now;if
 
 /* ================= boot ================= */
 const SB=window.SB={manual:false,tick:(dt=1/60,n=1)=>{for(let i=0;i<n;i++)tick(dt)},state:()=>({state,level:curLevel,stage:mission&&mission.stage,hp:Math.round(P.hp),depth:Math.round(P.depth||0),pos:[P.pos.x|0,P.pos.z|0],enemies:enemies.filter(e=>!e.dead).map(e=>e.kind+':'+Math.round(e.hp)),coins:save.coins,time:missionTime|0,stats,projs:projs.length,esc:escort?[Math.round(escort.hp),escort.pos.x|0,escort.pos.z|0]:null}),
-  start:()=>startMission(false,curLevel),tp:(x,z,yaw)=>{P.pos.set(x,0,z);if(yaw!==undefined){P.yaw=yaw;aimYaw=yaw}},hurt:d=>hurtPlayer(d),killAll:(m)=>enemies.forEach(e=>!e.dead&&(m||e!==boss)&&damageEnemy(e,1e4)),level:n=>startMission(false,n),P,cam:camera,setAim:(y,p)=>{aimYaw=y;aimPitch=p}};
+  start:()=>startMission(false,curLevel),tp:(x,z,yaw)=>{P.pos.set(x,0,z);if(yaw!==undefined){P.yaw=yaw;aimYaw=yaw}},hurt:d=>hurtPlayer(d),add:(k,x,z)=>addEnemy(k,x,z),drop:()=>{input.decoy=true},bt:()=>!!bombTgt,killAll:(m)=>enemies.forEach(e=>!e.dead&&(m||e!==boss)&&damageEnemy(e,1e4)),level:n=>startMission(false,n),P,cam:camera,setAim:(y,p)=>{aimYaw=y;aimPitch=p}};
 setTimeout(()=>{
   loadLevel(+params.get('level')||1);resize();resetLevel(false);
   state='menu';refreshTitle();$('#loading').classList.add('hide');show('title');requestAnimationFrame(frame);
