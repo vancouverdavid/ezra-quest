@@ -469,13 +469,14 @@ input[type=text]{width:100%;font:inherit;font-size:17px;padding:10px 12px;border
 .keys kbd{font:600 14px "Barlow Semi Condensed";background:rgba(255,255,255,.12);border:1px solid var(--line);border-radius:6px;padding:2px 8px;white-space:nowrap}
 .card h3{font-size:16px;color:var(--teal);margin:16px 0 8px}
 #campaign .card{width:min(980px,100%)}
-#seas{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:10px;margin-top:6px}
+#seas,#pickList{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:10px;margin-top:6px}
 .sea{border:1px solid var(--line);border-radius:12px;padding:12px;background:rgba(255,255,255,.04);display:flex;flex-direction:column;gap:3px;text-align:left;min-height:130px}
 .sea b{font-family:"Russo One";font-weight:400;font-size:15px}
 .sea .n{color:var(--teal);font-size:13px}
 .sea .v{color:var(--dim);font-size:14px}
 .sea.open{background:linear-gradient(160deg,rgba(95,208,198,.22),rgba(255,255,255,.04));border-color:var(--teal)}
 .sea.lock{opacity:.55;cursor:default}
+.sea.on{box-shadow:0 0 0 2px var(--gold) inset}
 .sea .s{margin-top:auto;font-size:13px;color:var(--gold)}
 .stats{display:grid;grid-template-columns:1fr auto;gap:4px 16px;font-size:17px;margin:10px 0}
 .stats span:nth-child(even){text-align:right;font-family:"Russo One"}
@@ -501,6 +502,14 @@ input[type=range]{width:100%;accent-color:var(--teal)}
   <div class="card">
     <div class="row" style="align-items:center"><h2 style="margin:0">The seven seas</h2><button id="campBack" style="flex:0 0 auto">Back</button></div>
     <div id="seas"></div>
+  </div>
+</section>
+
+<section id="pick" class="screen">
+  <div class="card">
+    <div class="row" style="align-items:center"><h2 style="margin:0">Pick your ship for the final battle</h2><button id="pickBack" style="flex:0 0 auto">Back</button></div>
+    <p style="color:var(--dim);margin:6px 0 0">After the sea battle, your tank goes ashore to storm the fortress.</p>
+    <div id="pickList"></div>
   </div>
 </section>
 
@@ -651,7 +660,7 @@ const SEAS=[
   {n:4,sea:'South Atlantic',name:'Deck Launch',v:'CF-18 Hornet jet',open:true},
   {n:5,sea:'Indian Ocean',name:'Minefield Hunt',v:'Type 212CD submarine',open:true},
   {n:6,sea:'South Pacific',name:'Beach Day',v:'Landing craft → tank',open:true},
-  {n:7,sea:'Southern Ocean',name:'The Last Fortress',v:'Your pick → tank',phase:7}];
+  {n:7,sea:'Southern Ocean',name:'The Last Fortress',v:'Your pick → tank',open:true}];
 
 /* ================= three setup ================= */
 if(!window.THREE){$('#loadTxt').textContent='Could not load the 3D engine. Check the internet connection and reload.';throw new Error('no three')}
@@ -959,7 +968,7 @@ const K=k=>touchUI?k[1]:k[0];
 
 /* ================= mission script ================= */
 function cs(){return 'Captain '+save.callsign}
-function spawnOK(kind,x,z){if(kind==='etank'||kind==='jeep')return Math.hypot(x+20,z+230)<600&&Math.abs(z)<1000&&terrainH(x,z)>5&&terrainH(x+8,z)>5&&terrainH(x,z+8)>5&&!obstacleAt(x,terrainH(x,z)+2,z,12)&&(!W.fort||Math.hypot(x-W.fort.x,z-W.fort.z)>150);if(kind==='fighter')return Math.abs(x)<1450&&Math.abs(z)<1450;if(kind==='jet')return Math.abs(x)<1500&&Math.abs(z)<1500;if(Math.abs(x)>1050||Math.abs(z)>1050)return false;
+function spawnOK(kind,x,z){if((kind==='etank'||kind==='jeep')&&W.vehOK)return W.vehOK(x,z);if(kind==='etank'||kind==='jeep')return Math.hypot(x+20,z+230)<600&&Math.abs(z)<1000&&terrainH(x,z)>5&&terrainH(x+8,z)>5&&terrainH(x,z+8)>5&&!obstacleAt(x,terrainH(x,z)+2,z,12)&&(!W.fort||Math.hypot(x-W.fort.x,z-W.fort.z)>150);if(kind==='fighter')return Math.abs(x)<1450&&Math.abs(z)<1450;if(kind==='jet')return Math.abs(x)<1500&&Math.abs(z)<1500;if(Math.abs(x)>1050||Math.abs(z)>1050)return false;
   if(kind==='esub'||kind==='narwhal')return terrainH(x,z)<-100&&terrainH(x+30,z)<-90&&terrainH(x-30,z)<-90&&!obstacleAt(x,-50,z,25);
   for(const[ox,oz]of[[0,0],[22,0],[-22,0],[0,22],[0,-22]])if(iceThick(x+ox,z+oz)>0)return false;if(obstacleAt(x,0,z,25))return false;
   return terrainH(x,z)<-12&&terrainH(x+15,z)<-8&&terrainH(x-15,z)<-8&&terrainH(x,z+15)<-8&&terrainH(x,z-15)<-8}
@@ -989,25 +998,26 @@ function save2cp(){checkpoint={tank:!!P.tank,stage:mission.stage,x:P.pos.x,z:P.p
 function setStage(i){mission.stage=i;mission.waveOn=false;mission.t0=T;const s=W.stages[i];$('#objTxt').textContent=s.obj();s.enter()}
 function updateMission(dt){const s=W.stages[mission.stage];
   if(!mission.waveOn&&s.trigger()){mission.waveOn=true;if(s.preWave)s.preWave();if(s.fixed){s.fixed.forEach(([k,x,z])=>addEnemy(k,x,z));const ex=waveList([]);if(ex.length)spawnWave(W.waypoints[s.wp],ex,s.spawn||{min:300,max:500})}spawnWave(s.spawnAt?s.spawnAt():W.waypoints[s.wp<0?W.waypoints.length-1:s.wp],waveList(s.wave),s.spawn);s.onWave();updateObjCount()}
-  if(mission.waveOn){const left=enemies.filter(e=>!e.dead&&e!==boss).length;
-    if(!s.final&&left===0){mission.waveOn=false;setStage(mission.stage+1)}
+  if(mission.waveOn){const left=enemies.filter(e=>!e.dead&&e!==boss&&!e.flee).length;
+    if(!s.final&&(s.bossStage?(boss&&boss.dead):left===0)){mission.waveOn=false;if(s.bossStage)enemies.forEach(e=>{if(e.dead)return;if(e.air){e.dead=true;e.gone=true;scene.remove(e.m.g)}else e.flee=true});setStage(mission.stage+1)}
     else if(s.final&&W.returnHome&&boss.dead){if(!mission.ret){mission.ret=true;radio(W.hq,W.retRadio());enemies.forEach(e=>{if(!e.dead&&e!==boss)e.flee=true});$('#objTxt').textContent=W.retText||'Fly back and land on the Northstar'}
       const h=W.waypoints[W.waypoints.length-1];if(!mission.won&&Math.hypot(P.pos.x-h.x,P.pos.z-h.z)<(W.retRange||230)&&P.pos.y<170&&!P.sinking){mission.won=true;winAt=T+(W.retWait||2);radio(W.hq,W.winRadio());toast(...(W.retToast||['Landed!','Welcome back aboard']),2)}}
     else if(s.final){updateObjCount();if(boss.dead&&!mission.won){mission.won=true;winAt=T+4;radio(W.hq,W.winRadio());enemies.forEach(e=>{if(!e.dead&&e!==boss)e.flee=true})}}}
   if(mission.won&&T>winAt&&state==='play')win()}
 let winAt=0;
 function updateObjCount(){if(!mission.waveOn||mission.ret)return;const s=W.stages[mission.stage];const left=enemies.filter(e=>!e.dead&&e!==boss&&!e.flee).length;
+  if(s.bossStage){$('#objTxt').textContent=s.obj()+(left?' ('+left+(left>1?' escorts':' escort')+')':'');return}
   $('#objTxt').textContent=s.final?(boss.dead?W.bossShort+(W.bossDone||' sunk!'):(W.bossVerb||'Sink')+' '+W.bossName+(left?' ('+left+(left>1?' '+(W.escWord||'escorts')+' left)':' '+(W.escWord1||'escort')+' left)'):'')):(s.killTxt||'Sink the raiders')+': '+left+' left'}
 
 /* ================= enemies ================= */
 const EHP={bunker:120,mgnest:70,fortgun:240,fortkeep:760,etank:130,jeep:55,mother:650,rocket:55,gun:70,corvette:150,esub:110,narwhal:520,jet:55,cruiser:950,minelayer:600,fighter:70,radar:150,samsite:110,flak:80,dome:700},ECOIN={bunker:30,mgnest:20,fortgun:45,fortkeep:250,etank:40,jeep:20,minelayer:200,fighter:40,radar:30,samsite:35,flak:25,dome:200,mother:150,rocket:25,gun:20,corvette:40,esub:50,narwhal:200,jet:30,cruiser:200},EHEAR={corvette:560,esub:470,narwhal:620};
 function addEnemy(kind,x,z){const d=D();let m;
-  if(kind==='mother')m=makeMother();else if(kind==='corvette')m=makeCorvette();else if(kind==='minelayer')m=makeMinelayer();else if(kind==='jet'||kind==='fighter')m=makeKrakenJet();else if(GROUND[kind])m=GROUND[kind]();else if(kind==='cruiser')m=makeCruiser();else if(kind==='esub'||kind==='narwhal')m=makeSubModel(kind);else m=makeBoat(kind);scene.add(m.g);
+  if(kind==='mother')m=makeMother();else if(kind==='corvette')m=makeCorvette();else if(kind==='minelayer')m=makeMinelayer();else if(kind==='jet'||kind==='fighter')m=makeKrakenJet();else if(GROUND[kind])m=GROUND[kind]();else if(kind==='cruiser')m=makeCruiser();else if(kind==='leviathan')m=makeLeviathan();else if(kind==='esub'||kind==='narwhal')m=makeSubModel(kind);else m=makeBoat(kind);scene.add(m.g);
   const hp=EHP[kind]*d.hp,sub=kind==='esub'||kind==='narwhal';
   const e={kind,m,pos:new THREE.Vector3(x,0,z),yaw:yawOf(P.pos.x-x,P.pos.z-z),speed:0,hp,maxHp:hp,L:m.L,B:m.B,top:m.top,fireCd:rand(1,3),burst:0,side:Math.random()<.5?-1:1,orbit:rand(110,170),state:'attack',st:0,dead:false,sink:0,hitT:0,vel:new THREE.Vector3(),
     sub,y:sub?-rand(42,62):0,cruise:sub?-rand(42,62):0,home:new THREE.Vector3(x,0,z),known:new THREE.Vector3(),alert:0,revealT:0,hear:EHEAR[kind]||0,pingCd:rand(3,10),dcCd:0,pa:rand(0,6.28),pr:rand(120,200),confuseT:0};
   if(kind==='jet'){e.air=true;e.alt=rand(70,115);e.pos.y=e.alt;e.speed=62;e.fireCd=rand(0,2);e.state='attack';e.bs=1}
-  if(kind==='cruiser'){e.orbit=620;e.msCd=6;e.fireCd=4}
+  if(kind==='cruiser'){e.orbit=620;e.msCd=6;e.fireCd=4}if(kind==='leviathan'){e.orbit=470;e.msCd=8;e.fireCd=4}
   if(kind==='fighter'){e.air=true;e.alt=rand(150,250);e.pos.y=e.alt;e.speed=92;e.pitch=0;e.state='attack';e.fireCd=rand(1,3);e.msCd=rand(5,9);e.yaw=yawOf(P.pos.x-x,P.pos.z-z)}
   if(GROUND[kind]){e.ground=true;e.r=e.m.r;e.h=e.m.h;e.pos.y=terrainH(x,z)-.5;e.m.g.position.copy(e.pos);e.fireCd=rand(2,5)}
   enemies.push(e);return e}
@@ -1034,6 +1044,7 @@ function updateEnemy(e,dt){const d=D();
   if(e.ground){updateGround(e,dt);return}
   if(e.air){updateJet(e,dt);return}
   if(e.kind==='cruiser'){updateCruiser(e,dt,dist);return}
+  if(e.kind==='leviathan'){updateLeviathan(e,dt,dist);return}
   if(e.kind==='minelayer'){updateMinelayer(e,dt,dist);return}
   if(e.kind==='corvette'){updateCorvette(e,dt,Math.hypot(dist,P.y-0));return}
   if(e.sub){updateESub(e,dt,Math.hypot(dist,P.y-e.y));return}
@@ -1065,13 +1076,14 @@ function updateMother(e,dt,dist){if(!e.active&&dist<480)e.active=true;if(!e.acti
   const bt=$('#bossBar');bt.style.width=(100*e.hp/e.maxHp)+'%'}
 function axisDist(s,x,z){fwdOf(s.yaw,_t);const dx=x-s.pos.x,dz=z-s.pos.z;let a=dx*_t.x+dz*_t.z;a=clamp(a,-s.L/2,s.L/2);const cx=s.pos.x+_t.x*a,cz=s.pos.z+_t.z*a;return{d:Math.hypot(x-cx,z-cz),cx,cz}}
 function hitShip(s,p,pad=0){if(s.tankP)return Math.hypot(p.x-s.pos.x,(p.y-s.pos.y-2)*1.3,p.z-s.pos.z)<5+pad;if(s.airP)return Math.hypot(p.x-s.pos.x,p.y-s.pos.y,p.z-s.pos.z)<6.5+pad;const y0=s.sub?s.y-s.B/2-1-pad:-3,y1=s.sub?s.y+s.B/2+3+pad:s.top;if(p.y>y1||p.y<y0)return false;return axisDist(s,p.x,p.z).d<s.B/2+.6+pad}
-function damageEnemy(e,dmg,pos){if(e.dead)return;if(e.kind==='fortkeep'&&enemies.some(o=>o.kind==='fortgun'&&!o.dead)){dmg*=.2;if(pos&&T-(W.shT||0)>5){W.shT=T;hint('The keep is too strong! Knock out the two big fort guns first.',3)}}e.hp-=dmg;e.hitT=.12;if(pos)flashHit();
+function damageEnemy(e,dmg,pos){if(e.dead)return;if((e.kind==='fortkeep'||e.kind==='citadel')&&enemies.some(o=>o.kind==='fortgun'&&!o.dead)){dmg*=.2;if(pos&&T-(W.shT||0)>5){W.shT=T;hint('Too strong! Knock out the big guns around it first.',3)}}e.hp-=dmg;e.hitT=.12;if(pos)flashHit();
   if(e.hp<=0){e.dead=true;e.sinkY=e.m.g.position.y;stats.sunk++;const c=Math.round(ECOIN[e.kind]*D().coins);stats.coins+=c;coinPop(c);
     if(e===boss)$('#boss').classList.add('hide');
     if(e.kind==='mother'){for(let i=0;i<6;i++)setTimeout(()=>explosion(e.pos.clone().add(_v.set(rand(-5,5),rand(4,14),rand(-30,30))),2.2),i*350)}
     else if(e.sub){const n=e===boss?5:2;for(let i=0;i<n;i++)setTimeout(()=>uwBoom(new THREE.Vector3(e.pos.x+rand(-1,1)*e.L*.3,e.y,e.pos.z+rand(-1,1)*e.L*.3),e===boss?2.4:1.8),i*300)}
     else if(e.air){explosion(e.pos.clone(),1.3);chute(e.pos)}
     else if(e.ground){explosion(e.pos.clone().setY(e.pos.y+e.h*.5),e===boss?3:2);if(e===boss)for(let i=0;i<5;i++)setTimeout(()=>explosion(e.pos.clone().add(_v.set(rand(-20,20),rand(5,25),rand(-20,20))),2),i*300)}
+    else if(e.kind==='leviathan'){shake=Math.max(shake,.9);for(let i=0;i<12;i++)setTimeout(()=>explosion(e.pos.clone().add(_v.set(rand(-10,10),rand(4,24),rand(-70,70))),2.8),i*280)}
     else if(e.kind==='cruiser'){for(let i=0;i<6;i++)setTimeout(()=>explosion(e.pos.clone().add(_v.set(rand(-5,5),rand(4,14),rand(-30,30))),2.2),i*350)}
     else explosion(e.pos.clone().setY(2),e.kind==='corvette'?2:1.6);
     if(!e.air&&!e.ground&&(Math.random()<.4||P.hp<P.maxHp*.5&&Math.random()<.7)){if(!e.sub&&!iceThick(e.pos.x,e.pos.z))makeCrate(e.pos.x+rand(-6,6),e.pos.z+rand(-6,6));else if(e.sub){P.hp=Math.min(P.maxHp,P.hp+12);toast('Salvaged parts: +12 repair','',1.6)}}
@@ -1090,9 +1102,11 @@ function addProj(kind,pos,vel,dmg,extra={}){const m=getProj(kind);m.position.cop
 function killProj(i){const p=projs[i];scene.remove(p.m);pools[p.kind].push(p.m);projs.splice(i,1)}
 function ballistic(from,to,v,g){const dx=to.x-from.x,dz=to.z-from.z,h=Math.hypot(dx,dz)||1,t=h/v;return new THREE.Vector3(dx/t,(to.y-from.y+.5*g*t*t)/t,dz/t)}
 const _mz=new THREE.Vector3();
-function fireMain(){if(P.gunCd>0||!inArc||P.sinking)return;P.gunCd=P.tank?1.1:.85;ship.muzzle.getWorldPosition(_mz);let tgt=aimPoint.clone();const GV=P.tank?TANK_SHELL:GUN_V,GG=P.tank?GRAV*.25:GRAV;
+function fireMain(){if(P.gunCd>0||!inArc||P.sinking)return;P.gunCd=P.tank?1.1:(ship.gunCd||.85);ship.muzzle.getWorldPosition(_mz);let tgt=aimPoint.clone();const GV=P.tank?TANK_SHELL:GUN_V,GG=P.tank?GRAV*.25:GRAV;
   if(lockTarget){const t=_mz.distanceTo(lockTarget.pos)/GV;tgt.copy(lockTarget.pos).addScaledVector(lockTarget.vel,t);tgt.y=lockTarget.air?lockTarget.pos.y:lockTarget.ground?eY(lockTarget):1.5}
   const v=ballistic(_mz,tgt,GV,GG);addProj('shell',_mz,v,P.tank?50:W.gunDmg||36,{grav:GG,tgtDist:_mz.distanceTo(tgt)});stats.shots++;
+  if(!P.tank&&ship.salvo>1){const sp=3+_mz.distanceTo(tgt)*.012;for(let i=1;i<ship.salvo;i++){const t2=tgt.clone().add(_v.set(rand(-1,1)*sp,0,rand(-1,1)*sp));addProj('shell',_mz,ballistic(_mz,t2,GV,GG),W.gunDmg||36,{grav:GG,tgtDist:_mz.distanceTo(t2)});stats.shots++}}
+  if(!P.tank&&ship.spin){P.yaw=wrap(P.yaw+rand(.18,.32)*(Math.random()<.5?-1:1));if(T-(P.spinT||-99)>20){P.spinT=T;hint('The Popovka spins when it fires! It really did that in 1873.',3)}}
   spawnSprite({pos:_mz.clone(),color:0xffc060,add:true,life:.12,s0:3,s1:6});for(let i=0;i<3;i++)spawnSprite({tex:puffTex,pos:_mz.clone(),vel:v.clone().normalize().multiplyScalar(rand(4,9)).add(_v.set(0,2,0)),color:0x9a9a9a,life:1.6,s0:2,s1:9,a:.55});
   sfx.gun();shake=Math.max(shake,.35);ship.barrel.position.z=-.6;}
 function d2t(pt){return pt.distanceTo(P.pos)/330}
@@ -1149,7 +1163,7 @@ function updatePlayer(dt){if(P.tank){updateTank(dt);return}if(P.air){updatePlane
   if(Math.abs(P.throttle)<.04&&!thr&&!input.tActive)P.throttle=0;
   P.rudder=lerp(P.rudder,clamp(rud,-1,1),dt*3);
   const target=P.throttle*(W.maxSpd||MAXSPD);P.speed=lerp(P.speed,target,dt*(target>P.speed?.32:.5));
-  const turnEff=clamp(Math.abs(P.speed)/(MAXSPD*.35),.25,1)*Math.sign(P.speed||1);P.yaw=wrap(P.yaw+P.rudder*.42*turnEff*dt);
+  const turnEff=clamp(Math.abs(P.speed)/(MAXSPD*.35),.25,1)*Math.sign(P.speed||1);P.yaw=wrap(P.yaw+P.rudder*.42*(W.turnMul||1)*turnEff*dt);
   fwdOf(P.yaw,_f);P.vel.copy(_f).multiplyScalar(P.speed);
   let nx=P.pos.x+P.vel.x*dt,nz=P.pos.z+P.vel.z*dt;
   // grounding check at bow/stern/sides
@@ -1167,8 +1181,8 @@ function updatePlayer(dt){if(P.tank){updateTank(dt);return}if(P.air){updatePlane
   ship.g.position.set(P.pos.x,y*.85,P.pos.z);ship.g.rotation.set(0,0,0);ship.g.rotateY(P.yaw);ship.g.rotateX(P.pitch);ship.g.rotateZ(P.roll);
   ship.radar.rotation.y+=dt*2.4;ship.barrel.position.z=lerp(ship.barrel.position.z,-1.2,dt*6);
   // turret aim
-  ship.turret.getWorldPosition(_mz);const rel=wrap(yawOf(aimPoint.x-_mz.x,aimPoint.z-_mz.z)-P.yaw);inArc=Math.abs(rel)<2.55;
-  ship.turret.rotation.y=lerp(ship.turret.rotation.y,clamp(rel,-2.55,2.55),dt*8);
+  ship.turret.getWorldPosition(_mz);const rel=wrap(yawOf(aimPoint.x-_mz.x,aimPoint.z-_mz.z)-P.yaw);inArc=Math.abs(rel)<(ship.arc||2.55);
+  ship.turret.rotation.y=lerp(ship.turret.rotation.y,clamp(rel,-(ship.arc||2.55),ship.arc||2.55),dt*8);
   const hd=Math.hypot(aimPoint.x-_mz.x,aimPoint.z-_mz.z);ship.barrel.rotation.x=lerp(ship.barrel.rotation.x,clamp(Math.atan2(aimPoint.y-_mz.y,hd)+hd*.0011,-.15,.7),dt*8);
   // weapons
   P.gunCd-=dt;P.mgCd-=dt;P.heat=Math.max(0,P.heat-dt*(P.overheat?.3:.38));if(P.overheat&&P.heat<.3)P.overheat=false;
@@ -1183,7 +1197,7 @@ function updatePlayer(dt){if(P.tank){updateTank(dt);return}if(P.air){updatePlane
   if(engG)engG.gain.value=.05+sp/MAXSPD*.12,engOsc.frequency.value=34+sp*1.4;
 }
 /* autopilot (testing) */
-function autopilot(dt,thr,rud){if(W.escortLevel)return autopilotEsc(dt);let tgt=null,best=1e9;for(const e of enemies)if(!e.dead&&!e.flee){const d=e.pos.distanceTo(P.pos);if(d<best){best=d;tgt=e}}
+function autopilot(dt,thr,rud){if(W.vessel==='destroyer')input.sam=enemies.some(e=>!e.dead&&e.air&&e.pos.distanceTo(P.pos)<1300);if(W.escortLevel)return autopilotEsc(dt);let tgt=null,best=1e9;for(const e of enemies)if(!e.dead&&!e.flee){const d=e.pos.distanceTo(P.pos);if(d<best){best=d;tgt=e}}
   const wp=W.stages[mission.stage].wp;let goal=tgt&&best<500?tgt.pos:wp>=0?new THREE.Vector3(W.waypoints[wp].x,0,W.waypoints[wp].z):boss.pos;
   if(W.stages[mission.stage].final&&!tgt)goal=boss.pos;
   let want=yawOf(goal.x-P.pos.x,goal.z-P.pos.z);want=avoidLand({pos:P.pos,speed:20,kind:'ship'},want);
@@ -1232,7 +1246,7 @@ function updateHUD(dt){
   const zero=1/1.4;const f=$('#teleFill');if(th>=0){f.style.bottom=(100*(1-zero))+'%';f.style.height=(th*zero*100)+'%';f.style.top=''}else{f.style.top=(zero*100)+'%';f.style.height=(-th/.4*(1-zero)*100)+'%';f.style.bottom=''}
   if(W.vessel==='destroyer')desHUD(dt);
   if(P.air)airHUD(dt);
-  if(!P.sub&&!P.air){$('#gunbar').style.width=(100*clamp(1-P.gunCd/(P.tank?1.1:.85),0,1))+'%';$('#gunTxt').textContent=P.gunCd>0?'Loading':inArc?'Ready':'Out of arc';
+  if(!P.sub&&!P.air){$('#gunbar').style.width=(100*clamp(1-P.gunCd/(P.tank?1.1:(ship.gunCd||.85)),0,1))+'%';$('#gunTxt').textContent=P.gunCd>0?'Loading':inArc?'Ready':'Out of arc';
   $('#mgbar').style.width=(P.heat*100)+'%';$('#mgTxt').textContent=P.overheat?'OVERHEATED':P.heat>.7?'Hot':'Cool'}else subHUD(dt);
   hitmT-=dt;$('#hitm').style.opacity=hitmT>0?1:0;vignT-=dt;if(vignT<=0)$('#vign').style.opacity=0;
   hintT-=dt;if(hintT<=0)$('#hint').classList.add('hide');toastT-=dt;if(toastT<=0)$('#toast').style.opacity=0;
@@ -2116,7 +2130,7 @@ function initRoad6(){W.roadEnd=0;const c=W.carve;W.carve=null;const F=W.fort;W.r
   for(let i=0;i<40&&i<n;i++){const k=n-1-i;pr[k]=lerp(pr[k],W.roadEnd,1-i/40)}pr[0]=Math.min(pr[0],3);W.roadProf=pr;
   W.pads.forEach(p=>{p.h=roadH(roadInfo(p.x,p.z).t)});W.carve=c}
 function carve6(x,z,h){if(W.roadEnd===undefined)initRoad6();const ax=Math.abs(x);
-  if(ax<300&&z>150&&z<460){const bw=(1-smooth(190,260,ax))*(z>300?1-smooth(410,450,z):smooth(160,240,z));if(bw>0){const bt=clamp((405-z)/170*15-3,-3,13);h=lerp(h,bt,bw)}}
+  if(ax<300&&z>150&&z<540){const bw=(1-smooth(190,260,ax))*(z>300?1-smooth(475,530,z):smooth(160,240,z));if(bw>0){const bt=clamp((405-z)/170*15-3,-3,13);h=lerp(h,bt,bw)}}
   if(x>-500&&x<440&&z<420&&z>-660){const r=roadInfo(x,z);if(r.d<30)h=lerp(h,roadH(r.t),1-smooth(13,30,r.d))}
   for(const p of W.pads){const d=Math.hypot(x-p.x,z-p.z);if(d<p.r)h=lerp(h,p.h,1-smooth(p.r*.62,p.r,d))}
   const fd=Math.hypot(x-W.fort.x,z-W.fort.z);if(fd<145)h=lerp(h,W.roadEnd,1-smooth(102,145,fd));return h}
@@ -2357,7 +2371,7 @@ function updateTank(dt){const k=input.keys;
   if(Math.abs(P.speed)>3&&Math.random()<dt*14)spawnSprite({tex:puffTex,pos:P.pos.clone().addScaledVector(_f,-5*sg).add(_v.set(rand(-2,2),.5,rand(-2,2))),vel:_v.set(0,2,0),color:0xc9b48a,life:1.6,s0:2,s1:7,a:.5});
   for(let i=crates.length-1;i>=0;i--){const c=crates[i];if(c.m.position.distanceTo(P.pos)<8){crates.splice(i,1);scene.remove(c.m);P.hp=Math.min(P.maxHp,P.hp+40);sfx.pick();toast('Repaired +40','',1.4)}}
   if(engG)engG.gain.value=.06+Math.abs(P.speed)/TANK_SPD*.1,engOsc.frequency.value=30+Math.abs(P.speed)*2}
-function tankCamera(dt){if(mission&&mission.won&&W.flagM){camT+=dt*.3;const F=W.fort;camera.position.lerp(_v.set(F.x+Math.sin(camT)*95,W.fortY+42,F.z-14+Math.cos(camT)*95),1-Math.exp(-dt*2.5));camera.lookAt(F.x,W.fortY+18,F.z-14);return}_dir.set(-Math.sin(aimYaw)*Math.cos(aimPitch),Math.sin(aimPitch),-Math.cos(aimYaw)*Math.cos(aimPitch));
+function tankCamera(dt){if(mission&&mission.won&&W.flagM){camT+=dt*.3;const big=!!W.flagPos,F=W.flagPos||{x:W.fort.x,z:W.fort.z-14},Rr=big?140:95;camera.position.lerp(_v.set(F.x+Math.sin(camT)*Rr,W.fortY+(big?62:42),F.z+Math.cos(camT)*Rr),1-Math.exp(-dt*2.5));camera.lookAt(F.x,W.fortY+(big?32:18),F.z);return}_dir.set(-Math.sin(aimYaw)*Math.cos(aimPitch),Math.sin(aimPitch),-Math.cos(aimYaw)*Math.cos(aimPitch));
   camPos.copy(P.pos).add(_v.set(0,4,0)).addScaledVector(_dir,-24);camPos.y+=7.5;const gh=Math.max(terrainH(camPos.x,camPos.z),waveH(camPos.x,camPos.z));if(camPos.y<gh+2.5)camPos.y=gh+2.5;
   if(obstacleAt(camPos.x,camPos.y,camPos.z,1))camPos.lerp(_w.copy(P.pos).add(_v.set(0,6,0)),.6);
   camera.position.lerp(camPos,1-Math.exp(-dt*10));if(shake>0){camera.position.x+=rand(-1,1)*shake;camera.position.y+=rand(-1,1)*shake;shake=Math.max(0,shake-dt*1.6)}camera.lookAt(_v.copy(camera.position).add(_dir));
@@ -2385,6 +2399,8 @@ function groundFire(e,dt,dist){const d=D();const top=_w.set(e.pos.x,e.pos.y+e.h,
   if(e.kind==='howitzer'&&e.fireCd<=0&&dist<950&&P.tank){e.fireCd=rand(5.5,7.5)/d.rate;lobShell(top.clone().add(_v.set(0,2,0)),11,200,true)}
   if(e.kind==='mgnest'){if(e.burst>0){e.bt-=dt;if(e.bt<=0){e.burst--;e.bt=.1;fireAirBullet(top.clone(),d.acc*.7,P.tank?.6:.75)}}else if(e.fireCd<=0&&dist<(P.tank?460:300)){e.burst=8;e.bt=0;e.fireCd=rand(2.2,3.2)/d.rate}}}
 function updateVehicle(e,dt){const d=D();if(e.flee)return;const dx=P.pos.x-e.pos.x,dz=P.pos.z-e.pos.z,dist=Math.hypot(dx,dz);e.fireCd-=dt;
+  // a tank that has been stuck far away for a long time comes back along the road, so it is never impossible to find
+  if(P.tank&&!P.sinking){e.farT=dist>230?(e.farT||0)+dt:0;if(e.farT>25){e.farT=0;const pr=roadInfo(P.pos.x,P.pos.z);for(const off of[170,-170,230,-230]){const t=clamp(pr.t+off,0,pr.tot),p=roadPoint(t);if(terrainH(p.x,p.z)>2&&!obstacleAt(p.x,terrainH(p.x,p.z)+2,p.z,6)){e.pos.set(p.x,terrainH(p.x,p.z),p.z);e.rev=0;e.stuck=0;break}}}}
   let desired=e.yaw,spd=0;const tank=e.kind==='etank';
   if(P.tank&&!P.sinking){
     if(e.rev>0){e.rev-=dt;spd=-4;desired=wrap(e.yaw+e.side*.9)}
@@ -2394,8 +2410,8 @@ function updateVehicle(e,dt){const d=D();if(e.flee)return;const dx=P.pos.x-e.pos
       if(dist<pref*.6){desired=yawOf(-dx,-dz)+e.side*.6}}}
   const turn=clamp(wrap(desired-e.yaw),-1,1)*(tank?.9:1.6)*dt;e.yaw=wrap(e.yaw+turn);fwdOf(e.yaw,_f);
   const nx=e.pos.x+_f.x*spd*dt,nz=e.pos.z+_f.z*spd*dt,sg=Math.sign(spd)||1,h1=terrainH(nx+_f.x*4.5*sg,nz+_f.z*4.5*sg),h0=terrainH(e.pos.x,e.pos.z);
-  let ok=spd!==0&&h1>.8&&(h1-h0)/4.5<1.3&&!obstacleAt(nx+_f.x*3*sg,h0+2,nz+_f.z*3*sg,2.5)&&Math.hypot(nx-P.pos.x,nz-P.pos.z)>10;
-  if(ok)for(const o of enemies)if(o!==e&&!o.dead&&o.ground&&Math.hypot(o.pos.x-nx,o.pos.z-nz)<(o.r||5)+4.5){ok=false;break}
+  let ok=spd!==0&&h1>.8&&(h1-h0)/4.5<1.3&&!obstacleAt(nx+_f.x*3*sg,h0+2,nz+_f.z*3*sg,2.5)&&(Math.hypot(nx-P.pos.x,nz-P.pos.z)>10||Math.hypot(nx-P.pos.x,nz-P.pos.z)>dist);
+  if(ok)for(const o of enemies){if(o===e||o.dead||!o.ground)continue;const nd=Math.hypot(o.pos.x-nx,o.pos.z-nz);if(nd<(o.r||5)+4.5&&nd<Math.hypot(o.pos.x-e.pos.x,o.pos.z-e.pos.z)){ok=false;break}}
   if(ok){e.pos.x=nx;e.pos.z=nz;e.stuck=0}else if(spd!==0){e.stuck=(e.stuck||0)+dt;if(e.stuck>.8){e.stuck=0;e.rev=1.1;e.side*=-1}}
   e.pos.y=terrainH(e.pos.x,e.pos.z);e.vel.copy(_f).multiplyScalar(ok?spd:0);const hx=(terrainH(e.pos.x+2,e.pos.z)-terrainH(e.pos.x-2,e.pos.z))/4,hz=(terrainH(e.pos.x,e.pos.z+2)-terrainH(e.pos.x,e.pos.z-2))/4;
   e.m.g.position.copy(e.pos);e.m.g.rotation.set(0,0,0);e.m.g.rotateY(e.yaw);e.m.g.rotateX(Math.atan(hx*_f.x+hz*_f.z));e.m.g.rotateZ(Math.atan(hx*-_f.z+hz*_f.x));
@@ -2413,13 +2429,188 @@ function autopilotCraft(dt){if(W.laneX===undefined){let bx=0,bs=-1;for(let x=-18
   if(Math.abs(P.speed)<2&&P.pos.z<700)P.cstk=(P.cstk||0)+dt;else P.cstk=0;if(P.cstk>1.5){P.crev=2;P.cstk=0}if(P.crev>0){P.crev-=dt;P.throttle=-.4;return{thr:0,rud:1}}
   P.throttle=1;input.mg=!!(lockTarget&&lockTarget.pos.distanceTo(P.pos)<300);if(lockTarget)aimYaw=yawOf(lockTarget.pos.x-P.pos.x,lockTarget.pos.z-P.pos.z);return{thr:0,rud:clamp(wrap(want-P.yaw)*2,-1,1)}}
 function autopilotTank(dt){let tgt=null,best=1e9;for(const e of enemies)if(!e.dead&&!e.flee){const d=Math.hypot(e.pos.x-P.pos.x,e.pos.z-P.pos.z);if(d<best){best=d;tgt=e}}
-  const st=W.stages[mission.stage],last=W.waypoints[W.waypoints.length-1];let goal;const eng=tgt&&best<420;P.engT=eng?(P.engT||0)+dt:0;if(mission.ret)goal=last;else if(eng&&P.engT<20&&best>60)goal=P.pos;else{const w=W.waypoints[Math.max(0,st.wp)];goal=w;if(Math.hypot(w.x-P.pos.x,w.z-P.pos.z)>60){const ri=roadInfo(P.pos.x,P.pos.z);goal=roadPoint(Math.min(ri.t+(ri.d>20?0:22),ri.tot))}}
+  const st=W.stages[mission.stage],last=W.waypoints[W.waypoints.length-1];let goal;const eng=tgt&&best<420;P.engT=eng?(P.engT||0)+dt:0;if(mission.ret)goal=last;else if(eng&&P.engT<20&&best>60)goal=P.pos;else{const w=W.waypoints[Math.max(0,st.wp)];goal=w;if(Math.hypot(w.x-P.pos.x,w.z-P.pos.z)>60){const ri=roadInfo(P.pos.x,P.pos.z);goal=roadPoint(Math.min(ri.t+(ri.d>20?0:38),ri.tot))}}
   const want=yawOf(goal.x-P.pos.x,goal.z-P.pos.z),gd=Math.hypot(goal.x-P.pos.x,goal.z-P.pos.z);
   if(tgt&&best<560){aimYaw=yawOf(tgt.pos.x-P.pos.x,tgt.pos.z-P.pos.z);const dy=eY(tgt)-P.pos.y-4;aimPitch=clamp(Math.atan2(dy,best)-.03,-.4,.2);input.fire=true;input.mg=best<200}else{input.fire=false;input.mg=false;aimYaw=P.yaw}
-  if(P.stuckT===undefined)P.stuckT=0;if(Math.abs(P.speed)<1.5&&gd>30)P.stuckT+=dt;else P.stuckT=Math.max(0,P.stuckT-dt);
+  if(P.stuckT===undefined)P.stuckT=0;if(Math.abs(P.speed)<1.5&&gd>8)P.stuckT+=dt;else P.stuckT=Math.max(0,P.stuckT-dt);
   if(P.stuckT>2){P.unstick=1.4;P.stuckT=0}if(P.unstick>0){P.unstick-=dt;return{thr:-1,rud:.8}}
   return{thr:gd>12?1:0,rud:gd>12?clamp(wrap(want-P.yaw)*2,-1,1):0}}
 
+
+/* ================= LEVEL 7: Southern Ocean (finale) ================= */
+const SHIPS7={
+  fraser:{name:'HMCS Fraser',spd:27,hp:150,dmg:36,turn:1,cd:.85,make:()=>makeDestroyer()},
+  iowa:{name:'Battleship Iowa',spd:20,hp:260,dmg:44,turn:.7,cd:1.6,salvo:3,make:()=>makeIowa()},
+  popovka:{name:'Popovka',spd:12,hp:220,dmg:40,turn:1.6,cd:1.1,salvo:2,spin:true,make:()=>makePopovka()}};
+function l7Ship(){const k=save.l7ship;return SHIPS7[k]&&(k!=='popovka'||save.beaten>=7)?k:'fraser'}
+const LEVEL7={id:7,name:'The Last Fortress',sea:'Southern Ocean',vessel:'destroyer',shipName:'HMCS Fraser',hq:'Southern Command',playerHp:150,dmgScale:.8,ciws:true,sonar:true,
+  returnHome:true,retText:'Drive to the Citadel and raise the flag!',retRange:58,retWait:6,retToast:['The Citadel has fallen!','Raising the flag'],
+  bossName:'the Kraken Citadel',bossShort:'The Citadel',bossVerb:'Destroy',bossDone:' destroyed!',escWord:'defenders',escWord1:'defender',sunkLbl:'Enemies destroyed',bossLabel:'Leviathan',
+  extraKinds:['gun','rocket'],accLabel:'Hit accuracy',
+  winTitle:'Victory! The Breaker saga is complete',winTxt:'The Leviathan is on the bottom, the Kraken Citadel has fallen and the Canadian flag flies over the last fortress. Skybreaker won the skies, Landbreaker won the land, and Seabreaker has won all seven seas. Game designed by Ezra.',
+  failTitle:'Mission failed',failTxt:'You were knocked out, but your crew got away safely. Try again from your last checkpoint.',abandon:'Abandon ship! Everybody into the boats!',
+  winRadio:()=>'The Kraken Directorate is finished! The flag is up over the last fortress. All seven seas are free. Outstanding, '+cs()+'!',retRadio:()=>'The Citadel is destroyed! Drive up to it and raise the flag!',
+  water:'#2a4a5a',foam:'#e9f2f6',skyTop:'#56687a',skyHor:'#c5ced6',fog:'#bfc9d1',fogDensity:.0009,underFog:'#163040',underDensity:.012,
+  sunDir:[.4,.3,-.6],sunCol:'#ffe8d0',sunSize:70,
+  light:{hemiSky:'#d0dbe4',hemiGround:'#4a5662',hemi:1.25,sun:'#fff1e2',sunI:2.3},
+  waves:[[1,.25,.7,80],[.3,1,.45,50],[-.7,.5,.2,24],[.8,-.4,.1,12]],
+  trees:false,treeline:900,snow:5,seabed:-60,
+  colors:{deep:'#0e2433',shal:'#2b5566',shore:'#c3d0d8',forest:'#e6edf2',forest2:'#dbe5ec',rock:'#8fb0c4',snow:'#f3f7fa'},
+  islands:[],
+  mainland(x,z){const coast=-430+Math.sin(x*.006)*28+(fbm(x*.01,7.3,91,2)-.5)*40,bw=110+Math.max(0,Math.min(110,z+560))*.7,bay=1-smooth(bw,bw+60,Math.abs(x)),cz=lerp(coast,-560,bay),into=cz-z;
+    const top=48+(fbm(x*.012,z*.012,93,3)-.5)*8;let h=lerp(-45,top,smooth(-6,30,into));
+    if(bay>0){let q;if(into<0)q=lerp(-32,3,smooth(-10,0,into));else q=into<32?3:lerp(3,top,clamp((into-32)/180,0,1));h=lerp(h,q,bay)}
+    return h},
+  road:[[0,-585],[85,-622],[-80,-672],[62,-722],[0,-762],[0,-850]],fort:{x:0,z:-905},pads:[],carve:(x,z,h)=>carve7(x,z,h),
+  vehOK:(x,z)=>Math.abs(x)<300&&z<-570&&z>-1040&&terrainH(x,z)>2&&!obstacleAt(x,terrainH(x,z)+2,z,10),
+  flagPos:{x:0,z:-950},
+  tint(x,z,h,c){if(z<-552&&z>-880&&Math.abs(x)<140&&h>1.5){if(roadDist(x,z)<9)c.set('#5d636b');else if(h<4.5)c.set('#7c838b')}},
+  fogZones:[],start:{x:0,z:1000,yaw:0},
+  waypoints:[{x:0,z:380,name:'Iceberg Alley'},{x:0,z:-60,name:'Kraken waters'},{x:0,z:-260,name:'The Leviathan'},{x:0,z:-548,name:'Kraken harbour'},{x:-10,z:-690,name:'Defence line'},{x:0,z:-775,name:'Fortress gate'},{x:0,z:-950,name:'The Citadel'}]};
+// tabular icebergs: flat tops, steep blue-white cliffs
+{const R=mulberry(707);let tries=0;while(LEVEL7.islands.length<15&&tries++<400){const x=R()*1500-750,z=R()*900-130,r=55+R()*70;
+  if(Math.hypot(x,z-1000)<260||LEVEL7.waypoints.slice(0,2).some(w=>Math.hypot(x-w.x,z-w.z)<r+120)||Math.abs(x)<r+40&&R()<.6)continue;if(LEVEL7.islands.some(I=>Math.hypot(I.x-x,I.z-z)<I.r+r+70))continue;
+  LEVEL7.islands.push({x,z,r,h:62,plateau:24+R()*14})}}
+prepLevel(LEVEL7);LEVELS[7]=LEVEL7;
+function carve7(x,z,h){if(W.roadEnd===undefined)initRoad6();
+  if(z<-560&&z>-870&&Math.abs(x)<150){const r=roadInfo(x,z);if(r.d<30)h=lerp(h,roadH(r.t),1-smooth(11,30,r.d))}
+  const fd=Math.max(Math.abs(x-W.fort.x),Math.abs(z-W.fort.z));if(fd<175)h=lerp(h,W.roadEnd,1-smooth(140,175,fd));return h}
+
+/* ---- ships you can pick ---- */
+function makeIowa(){const g=new THREE.Group(),L=110,B=17,DK=6;const hc=std('#5d6670',.6,.3),dk=std('#2e3338',.7,.3),deck=std('#8b7b63',.9,0),sup=std('#6c757e',.6,.25);
+  const hull=new THREE.Mesh(hullGeo(L,B,10,.4,.5),hc);hull.position.y=-4;g.add(hull);const dek=new THREE.Mesh(hullGeo(L*.98,B*.96,.3,.4,.2),deck);dek.position.y=DK;g.add(dek);
+  box(11,8,30,sup,0,DK+4,4,g);box(8,6,14,sup,0,DK+11,0,g);box(5,7,6,sup,0,DK+17,-2,g);box(7.5,1,.2,std('#203038',.2,.6),0,DK+12.5,-7.1,g,0);
+  for(const z of[8,18]){const f=cyl(2.2,2.6,9,dk,0,DK+12,z,g,12);f.rotation.x=-.12}cyl(.3,.5,14,dk,0,DK+27,-2,g,6);box(6,.8,.8,dk,0,DK+30,-2,g,0);
+  const mk=(z,y,rot)=>{const t=new THREE.Group();t.position.set(0,DK+y,z);t.rotation.y=rot;g.add(t);cyl(4.2,4.6,1.4,sup,0,.7,0,t,18);box(7,3.2,8,sup,0,2.6,.6,t);const b=new THREE.Group();b.position.set(0,2.6,-1.2);t.add(b);
+    for(const s of[-1,0,1]){const m=new THREE.Mesh(new THREE.CylinderGeometry(.32,.42,13,8).rotateX(Math.PI/2),dk);m.position.set(s*1.6,0,-8.6);b.add(m)}return{t,b}};
+  const A=mk(-34,0,0),Bt=mk(-22,3.2,0),C=mk(30,0,Math.PI);const muzzle=new THREE.Object3D();muzzle.position.set(0,0,-15.2);A.b.add(muzzle);
+  for(const s of[-1,1])for(const z of[-10,0,10]){const sg=cyl(1.1,1.2,1.4,sup,s*6.2,DK+1.2,z,g,10);box(.3,.3,3,dk,s*6.2,DK+2,z-1.6,g,0)}
+  const mgs=[];for(const s of[-1,1]){const o=new THREE.Object3D();o.position.set(s*5.5,DK+9,-6);g.add(o);mgs.push(o)}const radar=new THREE.Group();radar.position.set(0,DK+30.5,-2);g.add(radar);box(4,1,.5,dk,0,0,0,radar,0);
+  const fl=new THREE.Mesh(new THREE.PlaneGeometry(4,2),new THREE.MeshStandardMaterial({map:flagTex,side:THREE.DoubleSide}));fl.position.set(0,DK+29,0.4);fl.rotation.y=Math.PI/2;g.add(fl);flags.push(fl);
+  g.traverse(o=>{if(o.isMesh&&o.geometry.type!=='PlaneGeometry')o.castShadow=true});
+  return{g,L,B,top:22,turret:A.t,barrel:A.b,muzzle,radar,mgs,extraTurrets:[Bt.t,C.t],salvo:3}}
+function makePopovka(){const g=new THREE.Group(),R=15,DK=3;const hc=std('#4d5a63',.6,.3),dk=std('#2a2f33',.7,.3),sup=std('#c9c2ae',.6,.2);
+  cyl(R,R*.92,6,hc,0,0,0,g,32);cyl(R*.97,R*.97,.4,std('#8b7b63',.9,0),0,DK+.1,0,g,32);const band=cyl(R*1.01,R*1.01,.8,std('#8e1d16',.7,.1),0,DK-.6,0,g,32);
+  const t=new THREE.Group();t.position.set(0,DK,0);g.add(t);cyl(5.5,6,3.4,sup,0,1.7,0,t,20);const b=new THREE.Group();b.position.set(0,2.6,-1.2);t.add(b);for(const s of[-1,1]){const m=new THREE.Mesh(new THREE.CylinderGeometry(.35,.45,9,8).rotateX(Math.PI/2),dk);m.position.set(s*1.5,0,-5.3);b.add(m)}
+  const muzzle=new THREE.Object3D();muzzle.position.set(0,0,-10);b.add(muzzle);
+  for(let i=0;i<6;i++){const a=i/6*Math.PI*2;cyl(.9,1,6,dk,Math.cos(a)*10,DK+3,Math.sin(a)*10,g,10)}box(3,4,3,sup,0,DK+5.5,6,g);cyl(.15,.15,8,dk,0,DK+10,6,g,5);
+  const fl=new THREE.Mesh(new THREE.PlaneGeometry(3,1.5),new THREE.MeshStandardMaterial({map:flagTex,side:THREE.DoubleSide}));fl.position.set(0,DK+13,7.5);fl.rotation.y=Math.PI/2;g.add(fl);flags.push(fl);
+  const mgs=[];for(const s of[-1,1]){const o=new THREE.Object3D();o.position.set(s*8,DK+2,-6);g.add(o);mgs.push(o)}
+  g.traverse(o=>{if(o.isMesh)o.castShadow=true});return{g,L:2*R,B:2*R,top:14,turret:t,barrel:b,muzzle,radar:new THREE.Object3D(),mgs,salvo:2,arc:3.14}}
+
+/* ---- the Leviathan, Admiral Kraken's super-battleship ---- */
+function makeLeviathan(){const g=new THREE.Group(),L=172,B=30,DK=8;const hc=std('#2a2e33',.6,.35),red=std('#8e1d16',.7,.1),sup=std('#3d4349',.6,.3),dark=std('#141618',.7,.3),glow=std('#ff3010',.4,0,{emissive:0xff2a10});
+  const hull=new THREE.Mesh(hullGeo(L,B,13,.4,.6),hc);hull.position.y=-5;g.add(hull);const band=new THREE.Mesh(hullGeo(L*1.004,B*1.02,1,.4,.6),red);band.position.y=-.8;g.add(band);
+  box(18,10,52,sup,0,DK+5,8,g);box(14,9,26,sup,0,DK+14,2,g);box(10,10,12,sup,0,DK+23,-2,g);box(12.2,1.4,.3,glow,0,DK+16,-11.2,g,0);
+  for(const z of[16,28]){const f=cyl(3.6,4.2,14,dark,0,DK+20,z,g,12);f.rotation.x=-.18}
+  cyl(.6,1,24,dark,0,DK+38,-2,g,8);box(12,1.2,1.2,dark,0,DK+44,-2,g,0);box(8,1.2,1.2,dark,0,DK+40,-2,g,0);
+  const turrets=[[-58,0],[-42,4],[52,0]].map(([z,y],i)=>{const t=new THREE.Group();t.position.set(0,DK+y,z);g.add(t);cyl(6,6.6,2,sup,0,1,0,t,20);box(10,4.4,11,sup,0,3.6,.6,t);box(10.2,.7,.4,red,0,4.6,-4.9,t,0);
+    for(const s of[-1,0,1]){const m=new THREE.Mesh(new THREE.CylinderGeometry(.45,.6,16,8).rotateX(Math.PI/2),dark);m.position.set(s*2.4,3.6,-12);t.add(m)}return t});
+  for(const s of[-1,1])for(const z of[-20,-6,12,30]){const sg=new THREE.Group();sg.position.set(s*12,DK+3,z);g.add(sg);cyl(1.4,1.6,1.6,sup,0,.8,0,sg,10);box(.4,.4,4,dark,0,1.6,-2,sg,0)}
+  for(const s of[-1,1]){const c=box(3,3,9,dark,s*8,DK+10.5,32,g,0);c.rotation.x=-.5}
+  cyl(.16,.16,12,dark,0,DK+52,-2,g,5);const fl=new THREE.Mesh(new THREE.PlaneGeometry(9,4.5),new THREE.MeshBasicMaterial({map:krakenTex,side:THREE.DoubleSide,fog:true}));fl.position.set(0,DK+55,2.6);fl.rotation.y=Math.PI/2;g.add(fl);flags.push(fl);
+  for(const[x,y,z,c]of[[-15.2,DK+3,0,0xff3020],[15.2,DK+3,0,0x30ff60],[0,DK+45,-2,0xff2010]]){const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:softTex,color:c,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,fog:false}));sp.scale.set(7,7,1);sp.position.set(x,y,z);g.add(sp)}
+  g.traverse(o=>{if(o.isMesh)o.castShadow=true});return{g,L,B,top:44,turrets,mats:[hc,sup]}}
+function leviShell(e,t){const from=new THREE.Vector3();t.getWorldPosition(from);from.y+=5;const acc=D().acc,spd=165,fl=from.distanceTo(P.pos)/spd;
+  const tgt=P.pos.clone().addScaledVector(P.vel,fl*clamp(acc*.8,.2,1)).add(_v.set(rand(-1,1)*26/acc,0,rand(-1,1)*26/acc));tgt.y=1;
+  addProj('eshell',from,ballistic(from,tgt,spd,GRAV),7*D().dmg,{grav:GRAV,enemy:true});spawnSprite({pos:from,color:0xffa050,add:true,life:.18,s0:6,s1:12});sfx.boom(.6,from);
+  spawnSprite({pos:new THREE.Vector3(tgt.x,1.2,tgt.z),color:0xff2a10,add:true,life:Math.max(1.4,fl*1.05),s0:14,s1:5})}
+function updateLeviathan(e,dt,dist){const d=D(),dx=P.pos.x-e.pos.x,dz=P.pos.z-e.pos.z,td=Math.hypot(dx,dz)||1;let desired,spd;
+  if(!e.active)return;
+  if(td>e.orbit+90){desired=yawOf(dx,dz);spd=e.rage?13:10}else{const tx=-dz/td*e.side,tz=dx/td*e.side,rad=(td-e.orbit)/90;desired=yawOf(tx+dx/td*rad,tz+dz/td*rad);spd=e.rage?12:8}
+  moveEnemy(e,desired,spd,dt,.22);
+  e.m.turrets.forEach(t=>{t.getWorldPosition(_w);t.rotation.y=wrap(yawOf(P.pos.x-_w.x,P.pos.z-_w.z)-e.yaw)});
+  e.fireCd-=dt;if(e.fireCd<=0&&dist<950&&!P.tank){e.fireCd=rand(4.4,5.6)/d.rate*(e.rage?.75:1);e.m.turrets.forEach((t,i)=>setTimeout(()=>{if(!e.dead&&state==='play')leviShell(e,t)},i*450))}
+  e.msCd-=dt;if(e.msCd<=0&&dist<1150&&!P.tank){e.msCd=rand(14,17)/d.rate;const n=d.extra>0?3:2;for(let i=0;i<n;i++)setTimeout(()=>{if(!e.dead&&state==='play')fireASM(e,true)},i*450);if(Math.random()<.5)radio('Admiral Kraken',['Missiles, fire!','Shoot down all of these, little ship!','The Leviathan never misses twice!'][Math.random()*3|0],true)}
+  if(e.hp<e.maxHp*.6&&!e.p2){e.p2=1;fwdOf(P.yaw,_f);makeCrate(P.pos.x+_f.x*60,P.pos.z+_f.z*60);radio('Admiral Kraken','You scratched my Leviathan! Jets, get airborne!',true);spawnWave({x:e.pos.x,z:e.pos.z},['jet','jet'],{jet:{min:600,max:800},min:300,max:400});updateObjCount()}
+  if(e.hp<e.maxHp*.3&&!e.p3){e.p3=1;e.rage=true;fwdOf(P.yaw,_f);makeCrate(P.pos.x+_f.x*60,P.pos.z+_f.z*60);radio('Admiral Kraken','ALL GUNS! FULL SPEED! Gunboats, swarm them!',true);spawnWave({x:e.pos.x,z:e.pos.z},['gun','rocket',d.extra>0?'rocket':'gun'],{min:150,max:300});updateObjCount()}
+  if(e.hp<e.maxHp*.5&&Math.random()<dt*8)spawnSprite({tex:puffTex,pos:e.pos.clone().add(_v.set(rand(-8,8),16,rand(-40,40))),vel:_v.set(rand(-1,1),rand(5,9),rand(-1,1)),color:0x232323,life:4,s0:8,s1:30,a:.7,drag:.3});
+  if(e.rage&&Math.random()<dt*10)spawnSprite({pos:e.pos.clone().add(_v.set(rand(-6,6),10,rand(-50,50))),color:0xff6a20,add:true,life:.5,s0:3,s1:7});
+  $('#bossBar').style.width=(100*e.hp/e.maxHp)+'%'}
+
+/* ---- the fortress ---- */
+function buildFortress7(){const F=W.fort,y0=W.roadEnd,S=125,H=24,T=8,DEEP=20,stone=std('#4b5058',.85,.1),dark=std('#33373d',.85,.1),cap=std('#6b717a',.85,.1),red=std('#8e1d16',.7,.1),g=new THREE.Group();g.position.set(F.x,y0,F.z);
+  const wall=(x,z,w,d)=>{box(w,H+DEEP,d,stone,x,(H-DEEP)/2,z,g,0);box(w+1,1,d+1,cap,x,H+.3,z,g,0);obstacles.push({x0:F.x+x-w/2,x1:F.x+x+w/2,y0:-50,y1:400,z0:F.z+z-d/2,z1:F.z+z+d/2})};
+  const gap=17;wall(0,-S,S*2,T);wall(-S,0,T,S*2);wall(S,0,T,S*2);wall(-(S+gap)/2,S,S-gap,T);wall((S+gap)/2,S,S-gap,T);
+  for(let i=-S+4;i<=S-4;i+=8){box(4,3,T+.4,stone,i,H+2,-S,g,0);if(Math.abs(i)>gap+2)box(4,3,T+.4,stone,i,H+2,S,g,0);box(T+.4,3,4,stone,-S,H+2,i,g,0);box(T+.4,3,4,stone,S,H+2,i,g,0)}
+  for(const s of[-1,1]){box(16,H+DEEP+14,16,dark,s*(gap+8),(H+14-DEEP)/2,S,g,0);obstacles.push({x0:F.x+s*(gap+8)-8,x1:F.x+s*(gap+8)+8,y0:-50,y1:400,z0:F.z+S-8,z1:F.z+S+8});
+    const bn=new THREE.Mesh(new THREE.PlaneGeometry(7,12),new THREE.MeshBasicMaterial({map:krakenTex,side:THREE.DoubleSide,fog:true}));bn.position.set(s*(gap+8),H+2,S+8.2);g.add(bn)}
+  box(2*gap+2,5,9,dark,0,H+11.5,S,g,0);
+  for(const[x,z]of[[-S,-S],[S,-S],[-S,S],[S,S]]){cyl(14,16,H+DEEP+22,dark,x,(H+22-DEEP)/2,z,g,14);cyl(15,15,1.4,cap,x,H+22.7,z,g,14);const c=new THREE.Mesh(new THREE.ConeGeometry(15,14,14),red);c.position.set(x,H+30,z);g.add(c);
+    obstacles.push({x0:F.x+x-15,x1:F.x+x+15,y0:-50,y1:400,z0:F.z+z-15,z1:F.z+z+15})}
+  g.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true}});world.add(g);W.fortY=y0}
+Object.assign(GROUND,{
+  fgate(){const g=new THREE.Group(),m=std('#3b3f45',.5,.6),r=std('#8e1d16',.6,.2);box(34,26,5,m,0,12,0,g,0);for(let i=-3;i<=3;i++)box(1.2,26,5.6,std('#26292d',.5,.6),i*4.6,12,0,g,0);box(10,10,.4,r,0,15,2.9,g,0);
+    const em=new THREE.Mesh(new THREE.PlaneGeometry(9,4.5),new THREE.MeshBasicMaterial({map:krakenTex,side:THREE.DoubleSide,fog:true}));em.position.set(0,15,3.2);g.add(em);const tur=new THREE.Object3D();g.add(tur);g.traverse(o=>{if(o.isMesh)o.castShadow=true});return{g,r:17,h:26,turret:tur,mats:[m]}},
+  citadel(){const g=new THREE.Group(),m=std('#3e434a',.8,.2),dk=std('#26292d',.8,.2),r=std('#8e1d16',.7,.1),eye=std('#ff2a10',.3,0,{emissive:0xff2010});
+    box(44,34,44,m,0,9,0,g,0);box(32,30,32,dk,0,41,0,g,0);box(20,26,20,m,0,69,0,g,0);const sp=new THREE.Mesh(new THREE.ConeGeometry(10,26,4),r);sp.position.y=95;sp.rotation.y=Math.PI/4;g.add(sp);
+    const ey=new THREE.Mesh(new THREE.SphereGeometry(4,16,12),eye);ey.position.set(0,70,10.4);g.add(ey);for(const[x,z]of[[-22,-22],[22,-22],[-22,22],[22,22]])cyl(5,6,46,m,x,15,z,g,10);
+    const bn=new THREE.Mesh(new THREE.PlaneGeometry(14,26),new THREE.MeshBasicMaterial({map:krakenTex,side:THREE.DoubleSide,fog:true}));bn.position.set(0,40,16.2);g.add(bn);
+    const tur=new THREE.Group();tur.position.y=58;g.add(tur);cyl(.8,1,12,std('#222'),0,0,-6,tur,8).rotation.x=Math.PI/2;g.traverse(o=>{if(o.isMesh)o.castShadow=true});return{g,r:30,h:80,turret:tur,mats:[m,dk]}}});
+Object.assign(EHP,{leviathan:3200,citadel:900,fgate:380});Object.assign(ECOIN,{leviathan:400,citadel:400,fgate:60});
+let snow7=null;
+function buildSnow(){const n=1600,p=new Float32Array(n*3);for(let i=0;i<n*3;i++)p[i]=(Math.random()-.5)*300;const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(p,3));
+  snow7=new THREE.Points(g,new THREE.PointsMaterial({map:softTex,color:0xffffff,size:1.4,transparent:true,opacity:.9,depthWrite:false}));world.add(snow7)}
+function updateSnow(dt){if(!snow7)return;const a=snow7.geometry.attributes.position,c=camera.position;for(let i=0;i<a.count;i++){let y=a.getY(i)-dt*(9+(i%7));if(y<-60)y+=120;a.setY(i,y);let x=a.getX(i)+dt*3;if(x>150)x-=300;a.setX(i,x)}a.needsUpdate=true;snow7.position.copy(c)}
+
+LEVEL7.build=()=>{W.roadEnd=undefined;initRoad6();buildFortress7();buildSnow();
+  {const tpl=new THREE.Group(),m=std('#3c3f44',.5,.7);for(let i=0;i<3;i++){const b=new THREE.Mesh(new THREE.BoxGeometry(.8,.8,6),m);b.rotation.set(i===0?.6:i===1?-.6:0,i===2?Math.PI/2:0,i===2?.6:0);tpl.add(b)}
+   const R2=mulberry(717);for(let i=0;i<60;i++){const x=R2()*240-120,z=-610-R2()*150,h=terrainH(x,z);if(roadDist(x,z)<13||h<4)continue;const g=tpl.clone();g.position.set(x,h+2,z);g.rotation.y=R2()*3;world.add(g);obstacles.push({x0:x-2.4,x1:x+2.4,y0:-20,y1:h+6,z0:z-2.4,z1:z+2.4})}}
+  const R=mulberry(77);for(let i=0;i<70;i++){const x=R()*1600-800,z=R()*1300-350;if(terrainH(x,z)>-8)continue;const m=new THREE.Mesh(new THREE.DodecahedronGeometry(2+R()*4,0),std('#eef4f8',.6,0,{flatShading:true}));m.scale.y=.45;m.position.set(x,0,z);world.add(m);floaters.push({o:m,ph:R()*6})}};
+LEVEL7.setup=()=>{const cp=W._cp,k=l7Ship(),sp=SHIPS7[k];
+  if(P.tank||W.shipKey!==k){scene.remove(ship.g);const old=W.craftLeft;if(P.tank&&old&&W.shipKey===k)ship=old;else{ship=sp.make();if(old)scene.remove(old.g)}W.craftLeft=null;scene.add(ship.g);P.tank=false;P.tankP=false;Object.assign(P,{L:ship.L,B:ship.B,top:ship.top});
+    $('#gDes').classList.remove('hide');$('#touch').classList.add('isDes');$('#mgLbl').textContent='CIWS gun'+(touchUI?'':' (F)');$('#tMG').textContent='CIWS';$('#spd small').textContent='knots';$('#gunLbl').textContent='Main guns'}
+  W.shipKey=k;ship.gunCd=sp.cd;ship.salvo=sp.salvo||0;ship.spin=!!sp.spin;W.maxSpd=sp.spd;W.gunDmg=sp.dmg;W.turnMul=sp.turn;W.shipName=sp.name;$('#shipName').textContent=sp.name;P.maxHp=sp.hp;if(!cp)P.hp=P.maxHp;else P.hp=Math.min(P.hp,P.maxHp);
+  if(W.flagM){world.remove(W.flagM.parent);W.flagM=null}W.flagUp=undefined;P.landed=false;P.landT=0;$('#bossName').textContent='Leviathan';
+  if(cp&&cp.tank){toTank(cp);$('#gDes').classList.add('hide');$('#touch').classList.remove('isDes');$('#tMG').textContent='MG'}};
+LEVEL7.update=(dt,under)=>{updateSnow(dt);
+  (ship.extraTurrets||[]).forEach((t,i)=>{if(!P.tank)t.rotation.y=i===1?wrap(ship.turret.rotation.y+Math.PI):ship.turret.rotation.y});
+  if(state==='play'&&mission.stage===3&&!P.tank&&!P.landed&&!P.sinking&&Math.hypot(P.pos.x-W.waypoints[3].x,P.pos.z-W.waypoints[3].z)<70){P.landed=true;P.landT=0;P.throttle=0;toast('Alongside the quay!','The tank is rolling ashore',2);$('#gDes').classList.add('hide');$('#touch').classList.remove('isDes');$('#tMG').textContent='MG'}
+  if(mission&&mission.won&&W.flagUp===undefined){W.flagUp=0;const F=W.flagPos,g=new THREE.Group();cyl(.4,.5,44,std('#ddd',.5,.5),0,22,0,g,8);const fl=new THREE.Mesh(new THREE.PlaneGeometry(12,6),new THREE.MeshStandardMaterial({map:flagTex,side:THREE.DoubleSide}));fl.position.set(6.1,0,0);g.add(fl);flags.push(fl);W.flagM=fl;W.flagBase=10;g.position.set(F.x,W.fortY,F.z);world.add(g);sfx.pick()}
+  if(W.flagUp!==undefined&&W.flagM){W.flagUp=Math.min(1,W.flagUp+dt*.22);W.flagM.position.y=W.flagBase+W.flagUp*30}};
+LEVEL7.stages=[
+  {obj:()=>'Sail south through Iceberg Alley',wp:0,
+    enter(){radio('Southern Command',cs()+', this is it: the final battle. The Kraken Directorate has one fortress left, on the ice at the bottom of the world. Sail south through the icebergs and smash their fleet.');
+      hint(touchUI?'Steer around the icebergs. Hitting one at speed hurts!':'Steer around the icebergs with A and D. Hitting one at speed hurts!',9)},
+    trigger:()=>distWP(0)<380,wave:['corvette','gun','gun','rocket'],spawn:{min:350,max:550},killTxt:'Break the picket line',
+    onWave(){radio('Kraken Picket','Canadian warship in the ice! All boats, attack!',true)}},
+  {obj:()=>'Keep heading south into Kraken waters',wp:1,
+    enter(){radio('Southern Command','Picket line broken! Keep going. Watch the sky and the water.');save2cp()},
+    trigger:()=>distWP(1)<420,wave:['jet','jet','esub','rocket'],spawn:{jet:{min:900,max:1100},min:400,max:600},killTxt:'Stop the strike',
+    onWave(){radio('Southern Command','Jets inbound, and a submarine under the ice! CIWS for missiles, sonar for the sub!')}},
+  {obj:()=>e7Boss()?'Sink the Leviathan':'Find the Kraken flagship',wp:2,bossStage:true,
+    enter(){radio('Southern Command','Here she comes. The Leviathan, Admiral Kraken\'s super-battleship. It is the biggest ship on the ocean. Sink it and the fortress is open!');save2cp()},
+    trigger:()=>T-mission.t0>6,wave:['gun'],spawn:{min:300,max:450},
+    preWave(){if(boss&&!boss.dead)return;const p=spawnOK('cruiser',320,-300)?[320,-300]:[-320,-300];boss=addEnemy('leviathan',p[0],p[1]);boss.active=true;boss.revealT=1e6;$('#bossName').textContent='Leviathan';$('#boss').classList.remove('hide')},
+    onWave(){radio('Admiral Kraken','I am Admiral Kraken, ruler of the Southern Ocean. My Leviathan will crush your little boat like an eggshell!',true)}},
+  {obj:()=>P.tank?'Clear the harbour':'Sail into the harbour and tie up at the quay',wp:3,
+    enter(){radio('Southern Command','The Leviathan is sinking! Admiral Kraken has run back to his Citadel. Sail into the harbour and tie up at the quay. Your tank goes ashore from there.');if(!P.tank){P.hp=Math.min(P.maxHp,P.hp+P.maxHp*.5);toast('Repair crews: +50%','',2)}save2cp();
+      [['bunker',-85,-582],['bunker',85,-582],['mgnest',-48,-590],['mgnest',48,-590]].forEach(([k,x,z])=>{if(terrainH(x,z)>2)addEnemy(k,x,z)})},
+    trigger:()=>P.tank,wave:[],killTxt:'Clear the harbour',
+    onWave(){radio('Southern Command','Tank ashore! Knock out the harbour guns, then drive up the ramp to the fortress.');hint(touchUI?'Left stick drives. Drag the right side to turn the turret. FIRE shoots the cannon.':'W and S drive, A and D turn. The mouse turns the turret. Click fires the cannon at the crosshair.',9)}},
+  {obj:()=>'Drive up the ice road and break the defence line',wp:4,
+    enter(){radio('Southern Command','Harbour clear! Follow the zigzag road up the ice. The Kraken have a defence line on the slope, and big guns on the cliffs.');save2cp();crateAhead();
+      [[-100,-718],[104,-712]].forEach(([x,z])=>addEnemy('howitzer',x,z))},
+    trigger:()=>distWP(4)<170,wave:['etank','jeep'],spawn:{min:90,max:170},preWave(){[['bunker',-105,-700],['mgnest',-40,-708],['mgnest',40,-650]].forEach(([k,x,z])=>{if(roadDist(x,z)>12)addEnemy(k,x,z)})},killTxt:'Break the defence line',
+    onWave(){radio('Kraken Defence Line','Hold the slope! Push them back into the sea!',true)}},
+  {obj:()=>'Smash the fortress gate',wp:5,
+    enter(){radio('Southern Command','The defence line is broken! Now the Great Gate. It is huge, so blast it open!');save2cp();crateAhead()},
+    trigger:()=>distWP(5)<210,wave:[],preWave(){addEnemy('fgate',0,-780);[['fortgun',-46,-762],['fortgun',46,-762]].forEach(([k,x,z])=>addEnemy(k,x,z));const p=roadPoint(roadInfo(0,-740).t-60);addEnemy('etank',p.x,p.z)},killTxt:'Break through the gate',
+    onWave(){radio('Kraken Gate Guard','Nobody gets through the Great Gate! Fire!',true)}},
+  {obj:()=>'Storm the fortress and destroy the Citadel',wp:6,final:true,
+    enter(){radio('Southern Command','The gate is down! Charge in! Knock out the guns around the Citadel and then bring it down. This is it!');save2cp();crateAhead()},
+    trigger:()=>distWP(6)<230,wave:['etank','jeep','etank'],spawn:{min:60,max:110},fixed:[['fortgun',-62,-892],['fortgun',62,-892],['mgnest',-30,-860],['mgnest',30,-860]],
+    preWave(){boss=addEnemy('citadel',W.flagPos.x,W.flagPos.z);boss.active=true;$('#bossName').textContent='Kraken Citadel';$('#bossBar').style.width='100%'},
+    onWave(){radio('Admiral Kraken','You will never take my Citadel! Every tank, every gun, FIRE!',true);$('#boss').classList.remove('hide')}}];
+function e7Boss(){return boss&&!boss.dead&&boss.kind==='leviathan'}
+
+/* ---- picking your ship for the finale ---- */
+function showPicker(){const box=$('#pickList');box.innerHTML='';const cur=l7Ship();
+  [['fraser','HMCS Fraser','Destroyer','Fast and nimble. CIWS gun, SAM missiles, sonar and torpedoes.',true],
+   ['iowa','Battleship Iowa','Legendary battleship','Three huge gun turrets fire together. Very tough, but slow to turn.',true],
+   ['popovka','Popovka','Secret round ship','A real round warship from 1873! Slow, tough, guns all the way round, and it spins when it fires.',save.beaten>=7]].forEach(([k,n,t,d,ok])=>{
+    const b=document.createElement('button');b.className='sea '+(ok?'open':'lock')+(k===cur?' on':'');const h=document.createElement('b');h.textContent=ok?n:'???';const a=document.createElement('span');a.className='n';a.textContent=ok?t:'Secret ship';const c=document.createElement('span');c.className='v';c.textContent=ok?d:'Beat the final battle to unlock it.';
+    b.append(h,a,c);if(ok)b.onclick=()=>{save.l7ship=k;persist();startMission(false,7)};else b.disabled=true;box.append(b)});show('pick')}
 
 /* ================= flow ================= */
 function show(id){$$('.screen').forEach(s=>s.classList.toggle('show',s.id===id))}
@@ -2430,7 +2621,7 @@ function loadLevel(n){if(curLevel===n)return;curLevel=n;W=LEVELS[n];
   mines.forEach(m=>{if(m.dyn)scene.remove(m.g)});mines.length=0;while(world.children.length){const c=world.children.pop();disposeTree(c)}water=null;farWater=null;blinkers.length=0;floaters.length=0;orcas.length=0;obstacles.length=0;
   for(let i=flags.length-1;i>=0;i--){let o=flags[i];while(o.parent)o=o.parent;if(o!==scene)flags.splice(i,1)}
   applyLook();buildTerrain();buildWater();W.build();buildMini();
-  if(ship){scene.remove(ship.g)}if(LEVEL6.craftLeft){scene.remove(LEVEL6.craftLeft.g);LEVEL6.craftLeft=null}{const at=$('#arcTxt');if(at.dataset.o)at.textContent=at.dataset.o}P.tank=P.tankP=P.landed=false;ship=W.vessel==='craft'?makeCraft():W.vessel==='sub'?makeSubModel(W.subModel||'player'):W.vessel==='destroyer'?makeDestroyer():W.vessel==='plane'?makePlayerJet():makeFrigate();scene.add(ship.g);Object.assign(P,{L:ship.L,B:ship.B,top:ship.top,sub:W.vessel==='sub',air:W.vessel==='plane',airP:W.vessel==='plane'});
+  if(ship){scene.remove(ship.g)}[LEVEL6,LEVEL7].forEach(L=>{if(L.craftLeft){scene.remove(L.craftLeft.g);L.craftLeft=null}});LEVEL7.shipKey=undefined;{const at=$('#arcTxt');if(at.dataset.o)at.textContent=at.dataset.o}P.tank=P.tankP=P.landed=false;ship=W.vessel==='craft'?makeCraft():W.vessel==='sub'?makeSubModel(W.subModel||'player'):W.vessel==='destroyer'?makeDestroyer():W.vessel==='plane'?makePlayerJet():makeFrigate();scene.add(ship.g);Object.assign(P,{L:ship.L,B:ship.B,top:ship.top,sub:W.vessel==='sub',air:W.vessel==='plane',airP:W.vessel==='plane'});
   $('#gAir').classList.toggle('hide',!P.air);$('#gFrig').classList.toggle('hide',P.sub||P.air);$('#touch').classList.toggle('isAir',P.air);
   $('#shipName').textContent=W.shipName;$('#spd small').textContent='knots';$('#gunLbl').textContent=W.gunLbl||'Bow gun';$('#bossName').textContent=W.bossLabel;$('#gSub').classList.toggle('hide',!P.sub);
   const des=W.vessel==='destroyer';P.maxHp=W.playerHp||100;$('#gDes').classList.toggle('hide',!des);$('#mgLbl').textContent=des?'CIWS gun'+(touchUI?'':' (F)'):'Machine guns';
@@ -2464,7 +2655,7 @@ function syncSettings(){$$('.diffSeg button').forEach(b=>b.classList.toggle('on'
   $$('#gfxSeg button').forEach(b=>b.classList.toggle('on',b.dataset.g===save.gfx));$('#sens').value=save.sens;$('#invert').checked=save.invert;$('#sound').checked=save.sound}
 function renderSeas(){const box=$('#seas');box.innerHTML='';SEAS.forEach(s=>{const b=document.createElement('button');b.className='sea '+(s.open?'open':'lock');
   const t=document.createElement('b');t.textContent=s.n+'. '+s.sea;const n=document.createElement('span');n.className='n';n.textContent=s.name;const v=document.createElement('span');v.className='v';v.textContent=s.v;const st=document.createElement('span');st.className='s';
-  st.textContent=s.open?((save.done&&save.done[s.n])||(s.n===1&&save.beaten>=1)?'Completed · play again':'Play'):'Coming in build phase '+s.phase;b.append(t,n,v,st);if(s.open)b.onclick=()=>startMission(false,s.n);else b.disabled=true;box.append(b)})}
+  st.textContent=s.open?((save.done&&save.done[s.n])||(s.n===1&&save.beaten>=1)?'Completed · play again':'Play'):'Coming in build phase '+s.phase;b.append(t,n,v,st);if(s.open)b.onclick=()=>s.n===7?showPicker():startMission(false,s.n);else b.disabled=true;box.append(b)})}
 
 /* ================= input ================= */
 const cv=renderer.domElement;
@@ -2512,7 +2703,7 @@ $$('.backBtn').forEach(b=>b.onclick=()=>show(backTo));
 $('#resumeBtn').onclick=resume;$('#pauseBtn').onclick=pause;
 $('#pRestart').onclick=()=>startMission(false);$('#pQuit').onclick=toMenu;
 $('#retryBtn').onclick=()=>startMission(true);$('#fRestart').onclick=()=>startMission(false);$('#fQuit').onclick=toMenu;
-$('#wCamp').onclick=()=>{toMenu();renderSeas();show('campaign')};$('#wNext').onclick=()=>startMission(false,W.id+1);$('#wReplay').onclick=()=>startMission(false);
+$('#wCamp').onclick=()=>{toMenu();renderSeas();show('campaign')};$('#pickBack').onclick=()=>show('campaign');$('#wNext').onclick=()=>W.id+1===7?showPicker():startMission(false,W.id+1);$('#wReplay').onclick=()=>startMission(false);
 
 /* ================= main loop ================= */
 let lastFrame=performance.now();
