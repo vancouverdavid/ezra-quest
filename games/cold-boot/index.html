@@ -23,7 +23,7 @@ button{font:700 17px "IBM Plex Sans",sans-serif;min-height:46px;padding:8px 22px
 (() => {
   const K = 'coldboot.key', $ = i => document.getElementById(i), say = t => { $('m').textContent = t; };
   let vault;
-  const load = () => vault || (vault = fetch('vault.bin?v=efdf45c9').then(r => { if (!r.ok) throw new Error('net'); return r.arrayBuffer(); }).then(b => new Uint8Array(b)).catch(e => { vault = null; throw new Error('net'); }));
+  const load = () => vault || (vault = fetch('vault.bin?v=c65ba014').then(r => { if (!r.ok) throw new Error('net'); return r.arrayBuffer(); }).then(b => new Uint8Array(b)).catch(e => { vault = null; throw new Error('net'); }));
   /* vault.bin = 16 bytes salt, 12 bytes nonce, then the encrypted, gzipped files */
   const open = async (raw, v) => {
     const key = await crypto.subtle.importKey('raw', raw, 'AES-GCM', false, ['decrypt']);
@@ -43,7 +43,7 @@ button{font:700 17px "IBM Plex Sans",sans-serif;min-height:46px;padding:8px 22px
     if (document.getElementById('upd') || Date.now() - last < 20000) return; last = Date.now();
     try {
       const m = (await (await fetch('./?now=' + Date.now(), { cache: 'no-store' })).text()).match(/vault\.bin\?v=([0-9a-f]{8})/);
-      if (!m || m[1] === 'efdf45c9' || document.getElementById('upd')) return;
+      if (!m || m[1] === 'c65ba014' || document.getElementById('upd')) return;
       const b = document.createElement('button'); b.id = 'upd'; b.textContent = 'New version ready. Click to update (your progress is safe)';
       b.style.cssText = 'position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:9;background:#f4c95d;color:#2a2418;box-shadow:0 4px 18px #000a;max-width:calc(100% - 28px)';
       b.onclick = () => location.reload(); document.body.append(b);
