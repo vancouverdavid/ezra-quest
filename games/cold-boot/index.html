@@ -23,7 +23,7 @@ button{font:700 17px "IBM Plex Sans",sans-serif;min-height:46px;padding:8px 22px
 (() => {
   const K = 'coldboot.key', $ = i => document.getElementById(i), say = t => { $('m').textContent = t; };
   let vault;
-  const load = () => vault || (vault = fetch('vault.bin?v=d92fc987').then(r => { if (!r.ok) throw new Error('net'); return r.arrayBuffer(); }).then(b => new Uint8Array(b)).catch(e => { vault = null; throw new Error('net'); }));
+  const load = () => vault || (vault = fetch('vault.bin?v=47f5e26e').then(r => { if (!r.ok) throw new Error('net'); return r.arrayBuffer(); }).then(b => new Uint8Array(b)).catch(e => { vault = null; throw new Error('net'); }));
   /* vault.bin = 16 bytes salt, 12 bytes nonce, then the encrypted, gzipped files */
   const open = async (raw, v) => {
     const key = await crypto.subtle.importKey('raw', raw, 'AES-GCM', false, ['decrypt']);
