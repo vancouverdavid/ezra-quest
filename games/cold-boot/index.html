@@ -3,68 +3,26 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="robots" content="noindex,nofollow">
-<title>Restricted area</title>
+<meta name="build" content="69776fda">
+<!-- tells tabs still open on the old locked page to refresh: vault.bin?v=69776fda -->
+<title>Cold Boot</title>
+<meta name="claude:search" content="Cold Boot is a spy-themed game that teaches how computers work and how to code. The player restores an underground base over nine missions and three bonus ones, typing terminal commands, solving hardware and network puzzles, and writing real Python that runs in the page to drive a robot and a foam-dart turret. It looks like a cutaway military bunker with a sarcastic 1987 computer as the guide. Also: learn to code game, hacker training, beginner Python. Ends with a short animated debrief.">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans:wght@400;600;700&family=Saira+Stencil+One&display=swap">
-<!-- The game is stored encrypted (AES-256-GCM) in vault.bin. The password is not in this file or anywhere in this project. -->
-<style id="lockcss">
-html,body{height:100%}body{margin:0;background:#4b553a;color:#2a2418;font:17px/1.5 "IBM Plex Sans",system-ui,sans-serif}
-main{min-height:100%;display:grid;place-items:center;padding:24px 16px;box-sizing:border-box}
-form{background:#ecdcb4;padding:clamp(24px,5vw,44px);border-radius:3px;box-shadow:0 4px 0 #0003;width:min(100%,460px);box-sizing:border-box}
-h1{font:400 clamp(34px,7vw,48px)/1.05 "Saira Stencil One",Impact,sans-serif;margin:0 0 10px}p{margin:0 0 18px}label{font-weight:700;display:block}
-input{width:100%;box-sizing:border-box;margin:6px 0 14px;padding:11px 13px;font:18px "IBM Plex Mono",monospace;border:2px solid #2a241866;border-radius:5px;background:#fff9;color:inherit}
-button{font:700 17px "IBM Plex Sans",sans-serif;min-height:46px;padding:8px 22px;border:0;border-radius:6px;background:#ff6a3d;color:#2a0f04;cursor:pointer}button:disabled{opacity:.6}
-:focus-visible{outline:3px solid #a8452b;outline-offset:2px}#m{min-height:1.5em;margin:14px 0 0;font-weight:600;color:#8f2c0d}a{color:#8f2c0d}
-</style>
+<link rel="stylesheet" href="style.css?v=69776fda">
 </head>
 <body>
-<main id="lock"><form id="f"><h1>Restricted area</h1><p>Authorized personnel only. Everyone else, please pretend you did not see this door.</p><label for="p">Password</label><input id="p" type="password" autocomplete="current-password" autocapitalize="off" autocorrect="off" spellcheck="false" required><button id="b">Open the door</button><p id="m" role="status"></p></form></main>
-<script>
-(() => {
-  const K = 'coldboot.key', $ = i => document.getElementById(i), say = t => { $('m').textContent = t; };
-  let vault;
-  const load = () => vault || (vault = fetch('vault.bin?v=c65ba014').then(r => { if (!r.ok) throw new Error('net'); return r.arrayBuffer(); }).then(b => new Uint8Array(b)).catch(e => { vault = null; throw new Error('net'); }));
-  /* vault.bin = 16 bytes salt, 12 bytes nonce, then the encrypted, gzipped files */
-  const open = async (raw, v) => {
-    const key = await crypto.subtle.importKey('raw', raw, 'AES-GCM', false, ['decrypt']);
-    const zip = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: v.slice(16, 28) }, key, v.slice(28));
-    return JSON.parse(await new Response(new Blob([zip]).stream().pipeThrough(new DecompressionStream('gzip'))).text());
-  };
-  const start = files => {
-    $('lock').remove(); $('lockcss').remove();
-    const css = document.createElement('style'); css.textContent = files.css; document.head.append(css);
-    document.body.insertAdjacentHTML('afterbegin', files.html);
-    for (const code of files.js) { const s = document.createElement('script'); s.textContent = code; document.body.append(s); }
-    addEventListener('focus', fresh); document.addEventListener('visibilitychange', () => { if (!document.hidden) fresh(); }); setInterval(fresh, 300000); fresh();
-  };
-  /* a tab left open keeps running the old game, so say when there is a newer one */
-  let last = 0;
-  const fresh = async () => {
-    if (document.getElementById('upd') || Date.now() - last < 20000) return; last = Date.now();
-    try {
-      const m = (await (await fetch('./?now=' + Date.now(), { cache: 'no-store' })).text()).match(/vault\.bin\?v=([0-9a-f]{8})/);
-      if (!m || m[1] === 'c65ba014' || document.getElementById('upd')) return;
-      const b = document.createElement('button'); b.id = 'upd'; b.textContent = 'New version ready. Click to update (your progress is safe)';
-      b.style.cssText = 'position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:9;background:#f4c95d;color:#2a2418;box-shadow:0 4px 18px #000a;max-width:calc(100% - 28px)';
-      b.onclick = () => location.reload(); document.body.append(b);
-    } catch (x) {}
-  };
-  const b64 = a => btoa(String.fromCharCode(...a)), un = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
-  $('f').onsubmit = async e => {
-    e.preventDefault(); $('b').disabled = true; say('Checking...');
-    try {
-      const v = await load(), word = $('p').value.toLowerCase().replace(/[^a-z0-9]/g, '');
-      const base = await crypto.subtle.importKey('raw', new TextEncoder().encode(word), 'PBKDF2', false, ['deriveBits']);
-      const raw = new Uint8Array(await crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt: v.slice(0, 16), iterations: 600000 }, base, 256));
-      const files = await open(raw, v);
-      try { localStorage.setItem(K, b64(raw)); } catch (x) {}
-      start(files);
-    } catch (x) { $('b').disabled = false; say(x.message === 'net' ? 'The vault did not load. Check your internet and try again.' : 'Access denied. Check the password and try again.'); $('p').select(); }
-  };
-  /* this computer has already been let in */
-  let k = null; try { k = localStorage.getItem(K); } catch (x) {}
-  if (k) { say('Welcome back. Opening...'); load().then(v => open(un(k), v)).then(start).catch(() => say('')); } else $('p').focus();
-})();
-</script>
+<div id="app"><p class="loading">Waking the base computer...</p></div>
+<dialog id="dlg"></dialog>
+<script src="skulpt.min.js?v=69776fda"></script>
+<script src="skulpt-stdlib.js?v=69776fda"></script>
+<script src="engine.js?v=69776fda"></script>
+<script src="scenes.js?v=69776fda"></script>
+<script src="widgets.js?v=69776fda"></script>
+<script src="terminal.js?v=69776fda"></script>
+<script src="missions.js?v=69776fda"></script>
+<script src="bonus.js?v=69776fda"></script>
+<script src="show.js?v=69776fda"></script>
+<script src="app.js?v=69776fda"></script>
+<script src="update.js?v=69776fda"></script>
 </body>
 </html>

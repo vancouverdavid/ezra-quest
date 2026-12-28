@@ -18,6 +18,15 @@
 
 window.GAMES = [
   {
+    id: "cold-boot",
+    title: "Cold Boot",
+    teaser: "Be a white hat hacker. Bring a dead spy base back to life with real commands, then write real Python to drive a bomb robot, a dart turret and a drone. Best on a computer with a keyboard.",
+    tile: "games/cold-boot/tile.svg",
+    v: "1",
+    showTitle: true,
+    added: "2026-12-28"
+  },
+  {
     id: "seabreaker",
     title: "Seabreaker",
     teaser: "Part 3, the finale of the Breaker saga, now complete! Seven seas: hunt raiders in North Pacific fog, sneak a sub under the Arctic ice, guard a carrier through a North Atlantic storm, fly a Hornet over South Atlantic volcanoes, slip a sub through an Indian Ocean minefield, storm a South Pacific jungle island, and in the Southern Ocean pick your ship (even the legendary battleship Iowa), sink the super-battleship Leviathan and drive your tank into the last Kraken fortress.",
