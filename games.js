@@ -18,6 +18,15 @@
 
 window.GAMES = [
   {
+    id: "glitch-city",
+    title: "Glitch City",
+    teaser: "A glitch has taken over the city's robots. Go anywhere, drive anything, and reboot them all into flying cubes: buses, sports cars, and one very brave lawnmower. Best on a computer, but tablets and phones work too.",
+    tile: "games/glitch-city/tile.jpg",
+    v: "0.12.1",
+    showTitle: true,
+    added: "2027-01-01"
+  },
+  {
     id: "cold-boot",
     title: "Cold Boot",
     teaser: "Be a white hat hacker. Bring a dead spy base back to life with real commands, then write real Python to drive a bomb robot, a dart turret and a drone. Best on a computer with a keyboard.",
